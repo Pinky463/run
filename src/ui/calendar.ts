@@ -85,7 +85,7 @@ function activityCell(k: string, today: string, dim: boolean, dayRuns?: Run[]): 
   return `<span class="cal-cell"><span class="cal-dot${k === today ? ' is-today' : ''}${dimClass}"></span></span>`;
 }
 
-/** Today and Plan pages: dates, runs as filled circles, plans as dashed rings. */
+/** Today and Plan pages: dates, runs as filled circles, plans as dashed rings; tap an empty day (today or later) to plan a run. */
 function detailedCell(d: Date, k: string, today: string, dim: boolean, dayRuns?: Run[], plan?: PlannedRun): string {
   const n = d.getDate();
   const classes = ['cal-day', dim ? 'is-dim' : '', k === today ? 'is-today' : ''].filter(Boolean).join(' ');
@@ -96,6 +96,9 @@ function detailedCell(d: Date, k: string, today: string, dim: boolean, dayRuns?:
   } else if (plan) {
     const missed = k < today ? ' is-missed' : '';
     inner = `<button class="${classes} is-plan${missed}" style="--ink: ${typeInk(plan.type)}" data-action="edit-plan" data-id="${plan.id}" aria-label="${shortDate(d.getTime())}: planned ${plan.distance} km ${plan.type ?? ''}">${n}</button>`;
+  } else if (k >= today) {
+    // An empty day from today on: tap to plan a run on that date.
+    inner = `<button class="${classes} is-free" data-action="new-plan-on" data-date="${k}" aria-label="${shortDate(d.getTime())}: plan a run">${n}</button>`;
   } else {
     inner = `<span class="${classes}">${n}</span>`;
   }

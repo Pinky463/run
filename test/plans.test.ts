@@ -109,3 +109,12 @@ describe('Plan page', () => {
     expect(editing).toContain('delete-plan');
   });
 });
+
+describe('calendar: tap a free day to plan', () => {
+  it('empty days from today on can be tapped, past empty days cannot', () => {
+    const html = calendarHtml({ id: 'plan', look: 'detailed', view: { year: 2026, month: 10, open: true }, runs: [], plans: [], now: noon(2026, 10, 22) });
+    expect(html).toContain('data-action="new-plan-on" data-date="2026-11-22"');
+    expect(html).toContain('data-action="new-plan-on" data-date="2026-11-30"');
+    expect(html).not.toContain('data-date="2026-11-21"');
+  });
+});

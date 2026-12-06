@@ -1078,3 +1078,18 @@ button.link {
   flex-direction: column;
   gap: 2px;
 }
+
+/* empty future day in the calendar: tap to plan a run */
+.cal-day.is-free {
+  cursor: pointer;
+}
+
+.cal-day.is-free:active {
+  background: var(--tint);
+}
+
+@media (hover: hover) {
+  .cal-day.is-free:hover {
+    background: var(--tint);
+  }
+}

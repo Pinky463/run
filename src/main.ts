@@ -279,6 +279,9 @@ app.addEventListener('click', async (e) => {
     case 'new-plan':
       openOverlay(() => (state.planDraft = { date: freeDay(), distance: '', type: '' }));
       break;
+    case 'new-plan-on':
+      if (el.dataset.date) openOverlay(() => (state.planDraft = { date: el.dataset.date!, distance: '', type: '' }));
+      break;
     case 'new-plan-today':
       openOverlay(() => (state.planDraft = { date: dayKey(new Date()), distance: '', type: '' }));
       break;
