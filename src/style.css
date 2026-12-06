@@ -874,16 +874,22 @@ button.link {
   padding: 12px 0;
 }
 
-.date-dow {
+.stub-km {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.stub-unit {
   font-size: 11px;
   font-weight: 700;
-  text-transform: uppercase;
   opacity: 0.85;
 }
 
-.date-num {
-  font-size: 22px;
-  font-weight: 800;
+.ticket-date {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--heading);
 }
 
 .ticket-tear {
@@ -930,12 +936,6 @@ button.link {
   top: env(safe-area-inset-top, 0px);
   z-index: 10;
   background: var(--bg);
-}
-
-.plan-km {
-  font-size: 20px;
-  font-weight: 800;
-  color: var(--heading);
 }
 
 .chip {

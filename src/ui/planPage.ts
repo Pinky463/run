@@ -36,37 +36,39 @@ export function planPageHtml(runs: Run[], plans: PlannedRun[], view: CalendarVie
 }
 
 function planRowHtml(p: PlannedRun, today: string, done: boolean): string {
-  let status = dayStatus(p.date, today, false);
-  if (done) status += ' · done';
-  else if (p.skipped) status += ' · skipped';
+  let sub = relativeDay(p.date, today);
+  if (done) sub += ' · done';
+  else if (p.skipped) sub += ' · skipped';
   return `
     <li><button class="card plan-row plan-ticket${done || p.skipped ? ' is-past' : ''}" data-action="edit-plan" data-id="${p.id}"
-        style="${ticketVars(p.type)}">${ticketInner(p.date, `${formatPlanKm(p.distance)} km`, status, p.type)}</button></li>`;
+        style="${ticketVars(p.type)}">${ticketInner(formatPlanKm(p.distance), dateText(p.date), sub, p.type)}</button></li>`;
 }
 
-/** "Today", "Tomorrow", or the date ("8 December", or with `long` "Tuesday 8 December"). */
-function dayStatus(date: string, today: string, long: boolean): string {
-  if (date === today) return 'Today';
-  const d = new Date(date + 'T12:00');
-  if (dayKey(new Date(d.getTime() - 24 * 3600 * 1000)) === today) return 'Tomorrow';
-  return d.toLocaleDateString('en-GB', long ? { weekday: 'long', day: 'numeric', month: 'long' } : { day: 'numeric', month: 'long' });
+/** "Tue 8 December" */
+const dateText = (date: string) =>
+  new Date(date + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long' });
+
+/** "Today", "Tomorrow", "In 5 days" (or "Yesterday", "3 days ago"). */
+function relativeDay(date: string, today: string): string {
+  const days = Math.round((new Date(date + 'T12:00').getTime() - new Date(today + 'T12:00').getTime()) / (24 * 3600 * 1000));
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Tomorrow';
+  if (days === -1) return 'Yesterday';
+  return days > 0 ? `In ${days} days` : `${-days} days ago`;
 }
 
 const ticketVars = (type?: RunType) => `--c: ${typeColor(type)}; --on: ${typeOnColor(type)}; --ink: ${typeInk(type)}`;
 
 /**
- * The inside of a ticket: the date on a stub in the type colour, a dashed
- * tear line with a notch at the top and bottom, then km, status and type.
+ * The inside of a ticket: the distance on a stub in the type colour, a dashed
+ * tear line with a notch at the top and bottom, then the date, a short
+ * "Today / In 5 days" line, and the type.
  */
-function ticketInner(date: string | undefined, kmText: string, status: string, type?: RunType): string {
-  const d = date ? new Date(date + 'T12:00') : undefined;
-  const stub = d
-    ? `<span class="date-dow">${d.toLocaleDateString('en-GB', { weekday: 'short' })}</span><span class="date-num">${d.getDate()}</span>`
-    : '<span class="date-num">–</span>';
+function ticketInner(kmText: string, title: string, sub: string, type?: RunType): string {
   return `
-      <span class="ticket-stub">${stub}</span>
+      <span class="ticket-stub"><span class="stub-km">${kmText}</span><span class="stub-unit">km</span></span>
       <span class="ticket-tear" aria-hidden="true"></span>
-      <span class="run-text"><span class="plan-km">${kmText}</span><span class="muted small">${status}</span></span>
+      <span class="run-text"><span class="ticket-date">${title}</span><span class="muted small">${sub}</span></span>
       ${type ? `<span class="ticket-type">${type}</span>` : ''}`;
 }
 
@@ -74,9 +76,10 @@ function ticketInner(date: string | undefined, kmText: string, status: string, t
 export function planPreviewHtml(draft: PlanDraft, now = Date.now()): string {
   const valid = /^\d{4}-\d{2}-\d{2}$/.test(draft.date);
   const distance = Number(draft.distance.replace(',', '.'));
-  const kmText = distance > 0 ? `${formatPlanKm(distance)} km` : '– km';
-  const status = valid ? dayStatus(draft.date, dayKey(now), true) : 'Pick a day';
-  return `<div class="card plan-ticket ticket-preview" style="${ticketVars(draft.type || undefined)}">${ticketInner(valid ? draft.date : undefined, kmText, status, draft.type || undefined)}</div>`;
+  const kmText = distance > 0 ? formatPlanKm(distance) : '–';
+  const title = valid ? dateText(draft.date) : 'Pick a day';
+  const sub = valid ? relativeDay(draft.date, dayKey(now)) : '';
+  return `<div class="card plan-ticket ticket-preview" style="${ticketVars(draft.type || undefined)}">${ticketInner(kmText, title, sub, draft.type || undefined)}</div>`;
 }
 
 const QUICK_KM = [5, 8, 10, 15, 21.1];

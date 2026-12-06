@@ -200,9 +200,14 @@ describe('plan form', () => {
     expect(html).toContain('class="day-chip is-selected" data-action="pick-date" data-date="2026-11-23"');
     expect(html).toContain('already has a planned run');
     expect(html).toContain('data-km="21.1"');
-    expect(html).toContain('7.5 km');
-    expect(planPreviewHtml({ date: '2026-11-23', distance: '', type: '' }, now)).toContain('– km');
-    expect(planPreviewHtml({ date: '2026-11-23', distance: '10', type: 'Long' }, now)).toContain('Tomorrow');
+    // km on the coloured stub, the date once in the white part, then a relative day
+    expect(html).toContain('<span class="stub-km">7.5</span>');
+    const preview = planPreviewHtml({ date: '2026-11-23', distance: '10', type: 'Long' }, now);
+    expect(preview).toContain('<span class="ticket-date">Mon 23 November</span>');
+    expect(preview).toContain('Tomorrow');
+    expect(preview.match(/23/g)).toHaveLength(1);
+    expect(planPreviewHtml({ date: '2026-11-23', distance: '', type: '' }, now)).toContain('<span class="stub-km">–</span>');
+    expect(planPreviewHtml({ date: '2026-11-28', distance: '5', type: '' }, now)).toContain('In 6 days');
     expect(planPreviewHtml({ date: '', distance: '10', type: '' }, now)).toContain('Pick a day');
   });
 });
