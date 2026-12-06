@@ -1439,3 +1439,20 @@ body.is-drag-active {
 .plan-form .btn-danger {
   margin-top: 4px;
 }
+
+/* Today: the planned runs of the coming 7 days */
+.coming-up {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.coming-empty {
+  margin: 0;
+  padding: 0 4px;
+}
+
+.coming-empty .link {
+  height: auto;
+  font-size: 13px;
+}

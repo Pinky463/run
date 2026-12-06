@@ -35,6 +35,24 @@ export function planPageHtml(runs: Run[], plans: PlannedRun[], view: CalendarVie
     ${upcoming.length ? weeks : `<p class="card empty muted">Nothing planned yet. Tap a day in the calendar or “+ Plan run” to add one.</p>`}`;
 }
 
+/**
+ * Today page: the planned runs of the coming 7 days (tomorrow up to a week
+ * from today; today's own plan is the big card), as the same tickets.
+ */
+export function comingUpHtml(runs: Run[], plans: PlannedRun[], now = Date.now()): string {
+  const today = dayKey(now);
+  const d = new Date(now);
+  const last = dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7));
+  const soon = plans.filter((p) => p.date > today && p.date <= last && !p.skipped);
+  const total = soon.reduce((s, p) => s + p.distance, 0);
+  const head = `<div class="row-between list-head"><strong>Coming up</strong><span class="muted small">${soon.length ? `${formatPlanKm(total)} km` : ''}</span></div>`;
+  if (!soon.length) {
+    return `${head}<p class="muted small coming-empty">Nothing planned for the next 7 days. <button class="link" data-action="new-plan">Plan a run ›</button></p>`;
+  }
+  const rows = soon.map((p) => planRowHtml(p, today, runsOnDay(runs, p.date).length > 0)).join('');
+  return `${head}<ul class="plan-list">${rows}</ul>`;
+}
+
 function planRowHtml(p: PlannedRun, today: string, done: boolean): string {
   let sub = relativeDay(p.date, today);
   if (done) sub += ' · done';

@@ -223,3 +223,25 @@ describe('ticket without a type', () => {
     expect(planPreviewHtml({ date: '', distance: '', type: 'Tempo' }, noon(2026, 10, 22))).toContain('--c: var(--tempo)');
   });
 });
+
+describe('Today: coming up', () => {
+  it('lists planned runs from tomorrow up to 7 days ahead, as tickets, with their km', async () => {
+    const plans = [
+      plan('2026-11-22', { distance: 5 }), // today: the big card, not in this list
+      plan('2026-11-23', { distance: 6, type: 'Easy' }),
+      plan('2026-11-29', { distance: 14, type: 'Long' }), // 7 days ahead: included
+      plan('2026-11-30', { distance: 8 }), // 8 days ahead: not
+      plan('2026-11-25', { distance: 7, skipped: true }), // skipped: not
+    ];
+    const html = todayPageHtml([], plans, { year: 2026, month: 10, open: false }, noon(2026, 10, 22));
+    const coming = html.slice(html.indexOf('Coming up'));
+    expect(coming.match(/plan-ticket/g)).toHaveLength(2);
+    expect(coming).toContain('20 km');
+    expect(coming).not.toContain('p-2026-11-30');
+  });
+
+  it('says so when nothing is planned', () => {
+    const html = todayPageHtml([], [], { year: 2026, month: 10, open: false }, noon(2026, 10, 22));
+    expect(html).toContain('Nothing planned for the next 7 days');
+  });
+});

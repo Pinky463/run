@@ -1,10 +1,11 @@
-// The Today page: today's planned run (large), the calendar, and the last run.
+// The Today page: today's planned run (large), the calendar, the coming 7 days, and the last run.
 
 import type { Run } from '../model/run';
 import type { PlannedRun } from '../model/plan';
 import { dayKey } from '../analysis/weeks';
 import { planForDay, runsOnDay } from '../analysis/plans';
 import { calendarHtml, type CalendarView } from './calendar';
+import { comingUpHtml } from './planPage';
 import { esc, formatPlanKm, km, pace, shortDate } from './format';
 import { typeColor, typeInk, typeOnColor } from './colors';
 import { routeThumb } from './routeThumb';
@@ -23,6 +24,7 @@ export function todayPageHtml(
     <header class="page-head"><div><div class="muted small strong">${dateText}</div><h1>Today</h1></div><button class="icon-btn gear-btn" data-action="open-settings" aria-label="Settings">${icons.gear}</button></header>
     ${heroHtml(planForDay(plans, today), runsOnDay(runs, today)[0])}
     ${calendarHtml({ id: 'today', look: 'detailed', view, runs, plans, now })}
+    <section class="coming-up">${comingUpHtml(runs, plans, now)}</section>
     ${runs[0] ? lastRunHtml(runs[0]) : ''}
     ${backupReminder ? `<button class="card reminder" data-action="open-settings"><span><strong>Time for a backup</strong><span class="muted small">Your runs only live in this browser.</span></span><span aria-hidden="true">›</span></button>` : ''}`;
 }
