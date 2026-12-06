@@ -9,7 +9,7 @@ import { calendarHtml, type CalendarView } from './calendar';
 import { duration, esc, km, monthTitle, pace, shortDate } from './format';
 import { routeThumb } from './routeThumb';
 import { icons } from './icons';
-import { typeColor, typeInk } from './colors';
+import { ticketStyle } from './colors';
 
 export function runsPageHtml(runs: Run[], view: CalendarView, now = Date.now(), plans: PlannedRun[] = []): string {
   if (runs.length === 0) {
@@ -53,8 +53,8 @@ function weekChartHtml(runs: Run[], now: number): string {
     })
     .join('');
   return `
-    <section class="card">
-      <div class="row-between"><strong>Km per week</strong><span class="muted small">last 8 weeks · avg ${avg.toFixed(1)}</span></div>
+    <section class="week-chart">
+      <div class="row-between list-head"><strong>Km per week</strong><span class="muted small">last 8 weeks · avg ${avg.toFixed(1)}</span></div>
       <div class="chart" role="img" aria-label="Kilometres per week for the last 8 weeks">
         <div class="chart-base"></div>
         <div class="chart-avg" style="bottom: calc(18px + ${Math.round((avg / max) * BAR_AREA)}px)"></div>
@@ -82,28 +82,30 @@ function groupHtml(inView: Run[]): string {
   const total = inView.reduce((s, r) => s + r.stats.distance, 0);
   const summary = `${inView.length} run${inView.length > 1 ? 's' : ''} · ${km(total)} km`;
 
-  const rows = inView
-    .map((r) => {
-      const date = shortDate(runDate(r));
-      const title = r.name ? esc(r.name) : date;
-      const parts = [r.name ? date : '', `${km(r.stats.distance)} km`];
-      if (r.stats.duration !== undefined) parts.push(duration(r.stats.duration));
-      if (r.stats.pace !== undefined) parts.push(`${pace(r.stats.pace)}/km`);
-      if (!r.hasTime) parts.push('route only');
-      return `
-        <li><button class="run-row" data-action="open-run" data-id="${r.id}">
-          <span class="thumb" style="--c: ${typeColor(r.type)}">
-            <svg viewBox="0 0 40 40" width="32" height="32" aria-hidden="true"><path d="${routeThumb(r.segments)}" stroke="${typeInk(r.type)}"/></svg>
-          </span>
-          <span class="run-text">
-            <span class="run-title">${title}</span>
-            <span class="muted small">${parts.filter(Boolean).join(' · ')}</span>
-          </span>
-        </button></li>`;
-    })
-    .join('');
+  const rows = inView.map((r) => `<li>${runTicketHtml(r)}</li>`).join('');
 
   return `
     <div class="row-between list-head"><strong>${title}</strong><span class="muted small">${summary}</span></div>
-    <ul class="card run-list">${rows}</ul>`;
+    <ul class="plan-list">${rows}</ul>`;
+}
+
+/**
+ * A run as a ticket, like the planned runs: km on a stub in the type colour,
+ * a tear line, then the date (or name) once with time and pace, and a small
+ * line drawing of the route.
+ */
+export function runTicketHtml(r: Run): string {
+  const date = new Date(runDate(r)).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long' });
+  const title = r.name ? esc(r.name) : date;
+  const parts = [r.name ? shortDate(runDate(r)) : ''];
+  if (r.stats.duration !== undefined) parts.push(duration(r.stats.duration));
+  if (r.stats.pace !== undefined) parts.push(`${pace(r.stats.pace)}/km`);
+  if (!r.hasTime) parts.push('route only');
+  return `
+    <button class="card plan-row plan-ticket run-ticket" data-action="open-run" data-id="${r.id}" style="${ticketStyle(r.type)}">
+      <span class="ticket-stub"><span class="stub-km">${(r.stats.distance / 1000).toFixed(1)}</span><span class="stub-unit">km</span></span>
+      <span class="ticket-tear" aria-hidden="true"></span>
+      <span class="run-text"><span class="ticket-date">${title}</span><span class="muted small">${parts.filter(Boolean).join(' · ')}</span></span>
+      <svg class="ticket-route" viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><path d="${routeThumb(r.segments)}"/></svg>
+    </button>`;
 }

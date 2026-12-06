@@ -6,7 +6,7 @@ import { dayKey, startOfWeek } from '../analysis/weeks';
 import { plansByWeek, runsOnDay } from '../analysis/plans';
 import { calendarHtml, type CalendarView } from './calendar';
 import { esc, formatPlanKm, weekLabel } from './format';
-import { RUN_TYPES, typeColor, typeInk, typeOnColor } from './colors';
+import { RUN_TYPES, ticketStyle, typeColor } from './colors';
 import { icons } from './icons';
 
 /** The form's contents while adding or editing a plan. */
@@ -75,9 +75,7 @@ function relativeDay(date: string, today: string): string {
   return days > 0 ? `In ${days} days` : `${-days} days ago`;
 }
 
-/** Ticket colours; without a type the stub stays white with plum text. */
-const ticketVars = (type?: RunType) =>
-  type ? `--c: ${typeColor(type)}; --on: ${typeOnColor(type)}; --ink: ${typeInk(type)}` : '--c: var(--card); --on: var(--heading); --ink: var(--muted)';
+const ticketVars = ticketStyle;
 
 /**
  * The inside of a ticket: the distance on a stub in the type colour, a dashed

@@ -23,3 +23,7 @@ export const typeInkHex = (t?: RunType) => INK_HEX[t ?? 'none'];
 export const typeOnColor = (t?: RunType) => (t === 'Long' || t === 'Tempo' ? '#ffffff' : '#1f1420');
 
 export const RUN_TYPES: RunType[] = ['Easy', 'Long', 'Tempo', 'Intervals', 'Event'];
+
+/** CSS variables for a ticket; without a type the stub stays white with plum text. */
+export const ticketStyle = (t?: RunType) =>
+  t ? `--c: ${typeColor(t)}; --on: ${typeOnColor(t)}; --ink: ${typeInk(t)}` : '--c: var(--card); --on: var(--heading); --ink: var(--muted)';

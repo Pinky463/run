@@ -207,19 +207,22 @@ h1 {
 .cal-dot {
   width: 6px;
   height: 6px;
-  border-radius: 3px;
+  border-radius: 2px;
   background: #e0d0db;
 }
 
+/* a day with a run: a rounded square in the bright type colour */
 .cal-dot.is-run {
-  width: 16px;
-  height: 16px;
-  border-radius: 8px;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
   background: var(--c);
 }
 
 .cal-dot.is-today {
-  background: var(--accent);
+  width: 14px;
+  height: 3px;
+  background: var(--heading);
 }
 
 .cal-dot.is-dim {
@@ -299,57 +302,11 @@ h1 {
   padding: 4px 4px 0;
 }
 
-.run-list {
-  list-style: none;
-  padding: 4px 14px;
-}
-
-.run-row {
-  width: 100%;
-  border: none;
-  background: none;
-  text-align: left;
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.run-list li:last-child .run-row {
-  border-bottom: none;
-}
-
-.thumb {
-  width: 44px;
-  height: 44px;
-  flex: none;
-  border-radius: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: color-mix(in srgb, var(--c) 20%, transparent);
-}
-
-.thumb path {
-  fill: none;
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
 .run-text {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-}
-
-.run-title {
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* ---- tab bar ---- */
@@ -817,19 +774,6 @@ button.link {
   flex: 1;
 }
 
-.last-run {
-  border: none;
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  text-align: left;
-  padding: 14px 16px;
-}
-
-.last-run .run-text {
-  flex: 1;
-}
-
 /* ---- Plan page ---- */
 
 .plan-list {
@@ -1162,9 +1106,6 @@ body.is-drag-active {
   color: var(--heading);
 }
 
-.last-run strong {
-  color: var(--heading);
-}
 
 /* Today's planned run as a ticket: a dashed tear line with a notch on each side. */
 .hero-tear {
@@ -1487,4 +1428,24 @@ body.is-drag-active {
   .cal.slide-prev .cal-grid:last-child {
     animation: none;
   }
+}
+
+/* runs as tickets: a small line drawing of the route on the right */
+.ticket-route {
+  align-self: center;
+  flex: none;
+  margin: 0 14px 0 8px;
+}
+
+.ticket-route path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* km per week: on the page, no card */
+.week-chart {
+  padding: 0 4px;
 }

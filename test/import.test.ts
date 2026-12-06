@@ -79,7 +79,10 @@ describe('Runs page', () => {
     expect(html).toContain('Run &amp; coffee &lt;3');
     expect(html).not.toContain('Run & coffee <3');
     expect(html).toContain('November 2026');
-    expect(html).toContain('0.50 km · 2:30 · 5:00/km');
+    // a ticket: km on the stub, then the name, with date, time and pace once
+    expect(html).toContain('<span class="stub-km">0.5</span>');
+    expect(html).toContain('Fri 20 Nov · 2:30 · 5:00/km');
+    expect(html).toContain('class="ticket-route"');
     expect(html.match(/cal-dot is-run/g)).toHaveLength(1);
   });
 

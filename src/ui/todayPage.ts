@@ -6,9 +6,9 @@ import { dayKey } from '../analysis/weeks';
 import { planForDay, runsOnDay } from '../analysis/plans';
 import { calendarHtml, type CalendarView } from './calendar';
 import { comingUpHtml } from './planPage';
-import { esc, formatPlanKm, km, pace, shortDate } from './format';
-import { typeColor, typeInk, typeOnColor } from './colors';
-import { routeThumb } from './routeThumb';
+import { runTicketHtml } from './runsPage';
+import { formatPlanKm, km, pace } from './format';
+import { typeColor, typeOnColor } from './colors';
 import { icons } from './icons';
 
 export function todayPageHtml(
@@ -67,12 +67,9 @@ function heroHtml(plan: PlannedRun | undefined, run: Run | undefined): string {
 }
 
 function lastRunHtml(run: Run): string {
-  const when = shortDate(run.startTime ?? run.importedAt);
-  const paceText = run.stats.pace ? ` · ${pace(run.stats.pace)}/km` : '';
   return `
-    <button class="card last-run" data-action="open-run" data-id="${run.id}">
-      <span class="thumb" style="--c: ${typeColor(run.type)}"><svg viewBox="0 0 40 40" width="32" height="32" aria-hidden="true"><path d="${routeThumb(run.segments)}" stroke="${typeInk(run.type)}"/></svg></span>
-      <span class="run-text"><span class="muted small">Last run · ${when}</span><span><strong>${km(run.stats.distance)} km</strong>${paceText}${run.name ? ` · ${esc(run.name)}` : ''}</span></span>
-      <span class="muted" aria-hidden="true">›</span>
-    </button>`;
+    <section class="coming-up">
+      <div class="row-between list-head"><strong>Last run</strong></div>
+      ${runTicketHtml(run)}
+    </section>`;
 }
