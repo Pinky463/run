@@ -93,3 +93,20 @@ describe('format', () => {
     expect(esc('<img src=x onerror=alert(1)> & "x"')).toBe('&lt;img src=x onerror=alert(1)&gt; &amp; &quot;x&quot;');
   });
 });
+
+describe('standing still without pressing pause', () => {
+  it('counts the standing time in duration and splits', async () => {
+    const { computeStats } = await import('../src/analysis/stats');
+    const { kmSplits } = await import('../src/analysis/splits');
+    // 1 km north in 300 s, then 120 s standing still at the same spot, all in one segment.
+    const seg = [
+      { lat: 52, lon: 5, t: 0 },
+      { lat: 52 + 1000 / 111195, lon: 5, t: 300_000 },
+      { lat: 52 + 1000 / 111195, lon: 5, t: 360_000 },
+      { lat: 52 + 1000 / 111195, lon: 5, t: 420_000 },
+      { lat: 52 + 1100 / 111195, lon: 5, t: 450_000 },
+    ];
+    expect(computeStats([seg], true).duration).toBe(450);
+    expect(kmSplits([seg])[0].duration).toBeCloseTo(300, 0);
+  });
+});
