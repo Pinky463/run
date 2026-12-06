@@ -1,0 +1,107 @@
+# CLAUDE.md — Private Running App
+
+This file is the project brief. Read it at the start of every session. Keep it up to date: when a decision changes or a milestone is done, update the relevant section (especially **Current status**).
+
+## What we're building
+
+A **private, local-first running web app (PWA)** for personal use on an **iPhone 14**. It imports recorded runs as GPX files, analyses them (map, splits, intervals, pace graphs), and later helps plan runs. It is for one user only — no social features, no public sharing, no accounts.
+
+## Why it's built this way (decisions already made)
+
+These were decided in an earlier planning conversation. Don't revisit them unless the user asks.
+
+- **No native iOS app.** A native app needs the €99/year Apple Developer account (or a Mac + re-signing every 7 days). A web app added to the home screen avoids that.
+- **The app does not record runs.** iOS web apps can't track GPS in the background. Recording is done by existing apps:
+  - Apple's **Workout app** (iPhone, or possibly an old Apple Watch Series 3 if it pairs) → saved to Apple Health with route.
+  - **OutRun** (open-source iOS app) → can export GPX directly, but its GPX files were rejected as invalid by other apps.
+- **Getting runs into the app:** the user exports a run with **WorkoutGPX** (preferred: no servers, no accounts, no analytics) or **GPX Export**, saves it to Files/iCloud Drive, then imports it in this app via a file picker. A few manual steps per run are fine for the user.
+- **Local-first, no backend.** All run data is stored **only in the browser on the iPhone** (IndexedDB). The hosting only serves static code. Reasons: maximum privacy (GPS tracks reveal home location), zero maintenance, free. The user does **not** want to run a home server (Raspberry Pi etc.).
+- **Hosting:** static hosting on **GitHub Pages** (Netlify/Vercel are fine alternatives).
+- **Privacy is a top priority.** No analytics, no third-party trackers, no external requests except map tiles.
+
+## v1 features
+
+1. **GPX import** via file picker (single and multiple files).
+   - Must be **tolerant**: accept `<trk>`/`<trkseg>` and `<rte>`; handle missing/odd namespaces and GPX 1.0/1.1; time formats with/without timezone and with fractional seconds; skip invalid points instead of rejecting the whole file.
+   - If points have **no timestamps**, still import and show the route + distance, but mark pace/splits as unavailable.
+   - Detect duplicates (same start time + similar distance) and don't import twice.
+   - Test with a real OutRun export as soon as the user provides one (see Open questions).
+2. **Run list / history**: date, distance, duration, average pace.
+3. **Run detail**:
+   - Map of the route (**Leaflet + OpenStreetMap** tiles).
+   - **Splits per km** (metric units throughout: km, min/km).
+   - **Pace graph** over time/distance (light smoothing to reduce GPS noise; drop points with impossible speed jumps).
+   - **Custom intervals**: user selects a distance or time range on the run and sees pace for that segment. Nice to have: auto-detect fast/slow segments.
+   - Elevation if present in the file.
+4. **Privacy zone**: hide the first and last ~400 m of every run on the map (configurable distance). Stats may still use the full track; only the displayed route is trimmed.
+5. **Backup**: "Export backup" (all runs + settings as one JSON file, saved via the share sheet/download) and "Import backup". Remind the user to back up periodically, because browser storage can be cleared.
+6. **PWA**: manifest + icons + service worker so it installs to the iPhone home screen and works offline (except map tiles). Call `navigator.storage.persist()` to request persistent storage.
+7. **Simple planning** (moved into v1 on 2026-12-06): a planned run is a **date + distance (km) + optional type** (e.g. easy, long, tempo, intervals). Added/edited on the Plan page. An imported run on the same date is linked to the plan automatically, so planned vs actual can be shown. Backup includes plans.
+
+## Navigation / UX (decided 2026-12-06)
+
+- Bottom tab bar with three tabs: **Runs** (left, past runs) · **Today** (middle, home page) · **Plan** (right, upcoming planned runs).
+- **Today** shows the run planned for today (or "nothing planned"), plus last run, this week's totals, and a backup reminder. Import (+) is reachable from Today.
+- **Settings** (privacy zone, backup, storage status) is a gear icon at the top, not a tab.
+- **Run detail**: map on top, summary stats, then tabs Splits / Graph / Interval. Interval selection via two drag handles on the pace graph.
+- **UI language: English. Light mode only for now** (dark mode postponed on 2026-12-06; may later follow the iPhone setting).
+- **Shared calendar** on Today, Runs and Plan (same component, below the page title): run days = filled dot in type colour (tap → run), planned days = dashed ring in type colour (tap → edit plan), small accent dot under today. Folds between **current week** (default on Today, header "This week · X km") and **month** (default on Runs/Plan) with ‹ › to change month. The fold toggle is just a chevron icon (no text, no background).
+- **Today**: the planned run is a large card filled with its type colour (at the top), then the calendar (week), last run, backup reminder.
+- **Runs**: calendar in a **compact "activity" variant** (no dates, no planned runs: run days = coloured dot, all other days, future too = tiny grey dot), then a clean weekly-km bar chart (last 8 weeks, one plain bar per week: soft mauve, current week plum, dashed average line; run types not shown), then the list of **all** runs (newest first, grouped under month headings with count + km; not tied to the calendar's month).
+- **Visual style:** minimal, clean, a little playful (user preferred this over the "Paper", "Instrument" and "Sunny" style options on the canvas). Each run type has a colour + icon. **Palette** (inspired by user's colours #983628, #BDD358, #F7B2B7, #52154E, #F2CEE6): Easy = lime #BDD358, Long = plum #52154E, Tempo = rust #983628, Intervals = pink #F7B2B7; main buttons plum (dark mode: pink with plum text); pale pink #F2CEE6 for soft highlights. Darker/lighter "ink" shades are used where colour sits on text or thin lines, for contrast. **Prefer visuals over text** where possible (week strip of dots, progress bars, route thumbnails, coloured split bars).
+- **Km splits**: calm, not dramatic. One colour for all bars (soft mauve); bar length ∝ speed measured from zero (fastest = 100%), so small pace differences look small. Only a ★ marks the fastest km; no faster/slower colours or legend.
+- Runs can have an **optional name and note** (editable on run detail); otherwise shown by date/time.
+
+## Later (not v1)
+
+- **Run planning (advanced)**: plan routes on the map, full training schedules.
+- **FIT import** (from HealthFit) — includes heart rate per point, so heart rate per split/interval becomes possible.
+- **Heart rate** display when present (GPX extensions or FIT).
+- Optional **cloud sync** (e.g. Supabase, EU region, login + Row Level Security) only if the user later wants multiple devices or automatic uploads. Keep the data layer abstract enough that this can be added without a rewrite.
+- Possible future recording sources that would upload files the same way: a cheap second-hand Android phone with a custom app, or a DIY ESP32 + GPS tracker. The import pipeline should treat all sources the same.
+
+## Non-goals
+
+- No user accounts, no backend, no social/sharing features, no ads or analytics.
+- No GPS recording inside the web app.
+
+## Technical guidelines
+
+- Keep it simple and lightweight; the user is learning and wants to understand the code.
+- Suggested stack (propose and confirm before building): **Vite + TypeScript** (or plain JS if simpler), **Leaflet** for maps, a small chart library (e.g. uPlot or Chart.js), **IndexedDB** via a tiny wrapper (e.g. `idb`). Avoid heavy frameworks unless there's a clear reason.
+- Separate concerns: `parsers/` (GPX now, FIT later) → normalized run model → `analysis/` (distance, splits, intervals, smoothing) → `storage/` → UI.
+- Normalized run model (suggestion): `{ id, source, importedAt, startTime, points: [{ t?, lat, lon, ele?, hr? }], stats: {...} }`.
+- Distances with the haversine formula; units always metric.
+- Write unit tests for the parser and the analysis functions (they're the part most likely to break). Keep sample GPX files in `test/fixtures/`, but **never commit the user's real runs** to a public repo — use synthetic or anonymised fixtures.
+- Mobile-first UI: designed for iPhone 14 in Safari / home-screen mode.
+
+## Working agreement
+
+- Start each piece of work by proposing a short plan; build in small steps the user can test on their phone.
+- After a milestone, update **Current status** below.
+- Ask before adding dependencies or changing a decision listed above.
+
+## Current status
+
+- **Stack confirmed:** Vite + TypeScript (no framework), vite-plugin-pwa, Vitest; later Leaflet, uPlot, idb.
+- **Hello-world PWA scaffolded** (2026-12-06): `index.html`, `src/main.ts` (status page: standalone / service worker / persistent storage / online), `vite.config.ts` (PWA manifest, `base: './'`), icons in `public/icons/`, GitHub Pages workflow in `.github/workflows/deploy.yml`. Placeholder name "Runlog", English UI (not yet confirmed by user).
+- **Dev machine:** user has no sudo. Node.js v26.14.0 is installed in `~/.local/node` (official tarball, checksum verified) and is **not on PATH**, so prefix commands with `export PATH="$HOME/.local/node/bin:$PATH" &&`. git is **not installed**.
+- Deps installed (vite 8, typescript 7, vite-plugin-pwa 2, vitest 5). `npm run build` works; served correctly on localhost. 4 moderate npm-audit warnings in build-time-only deps (glob/minimatch via workbox-build), accepted.
+- Dev servers are localhost-only by default; `npm run dev:phone` exposes on the LAN, used only on the user's home Wi-Fi.
+- **Clickable UX mockup** (made-up data, private to the user): https://claude.ai/artifact/BnxFqnk6dar8QQSKbCaQAj — awaiting user feedback.
+- Not yet deployed. User is checking whether their GitHub account still exists. Explained: a public repo shows only the code (never run data); private repo + Pages needs a paid plan; Netlify can host privately for free. Suggest GitHub's noreply commit email.
+- **GPX parser done** (2026-12-06): `src/parsers/gpx.ts` is a tolerant tag scanner (no DOMParser), so it also reads invalid XML such as OutRun 2.x's unescaped names. Returns `ParsedTrack` (`src/model/run.ts`): segments kept separate (pauses), `startTime` = first point's time, times without timezone = UTC, invalid points skipped with warnings, partial times handled (≥90% timed → drop untimed, else ignore times). `src/analysis/distance.ts`: haversine + `trackDistance` (no distance across segment gaps). 37 tests in `test/` with synthetic fixtures (`?raw` imports, no @types/node needed).
+- **Research on formats** (from source code): OutRun 2.x uses GPXKit (no XML escaping of name/desc; no HR/speed exported); OutRun 1.3 uses CoreGPX (metadata time = export time; one trkseg per active section). WorkoutGPX is closed source; its format is still assumed (`test/fixtures/standard-hr.gpx`).
+- **Build plan** (agreed 2026-12-06), each step testable:
+  1. ~~GPX parser + tests~~
+  2. ~~Import + storage + Runs page~~ (done 2026-12-06): `idb` added (approved). `src/storage/db.ts` (`runStore`; DB "runlog", stores `runs` + `settings`), `src/import/importRuns.ts` (buildRun, findDuplicate: start ±1 min & distance ±5%, or for untimed: first point ≤25 m & distance ±1%), `src/analysis/stats.ts` (distance, duration excl. pauses, pace, elevation gain with 2 m hysteresis), `src/analysis/weeks.ts` (local-time calendar/week helpers), `src/ui/runsPage.ts` (activity calendar, km/week chart, month list; HTML strings, user text escaped with `esc`), `src/main.ts` (shell, tab bar, event delegation via `data-action`). Runs is the start tab until Today exists. Runs without a type use a neutral mauve (`--untyped`). File input has no `accept` filter (iOS greys out .gpx otherwise). No way to delete a run yet. 57 tests.
+  3. ~~Run detail~~ (done 2026-12-06): Leaflet + @types/leaflet added (approved; OSM tiles are the only network requests). `src/analysis/privacy.ts` (`trimEnds`: cuts exactly at the zone distance, keeps segments, [] if run ≤ 2× zone → map not shown at all), `src/analysis/splits.ts` (`kmSplits`, interpolated boundaries, pauses excluded, last piece <50 m dropped), `src/ui/runPage.ts` (map, 4 stat tiles, edit form for name/type/note, delete with confirm, splits bars), `src/ui/runMap.ts`, `src/ui/colors.ts`. Opening a run pushes a history entry (browser back closes it). Privacy zone read from `settingsStore` key `privacyZone` (default 400; UI in step 5). `test/fixtures/sample-5k.gpx` is a synthetic 5 km loop for trying the map (other fixtures are shorter than 800 m, so their map is hidden). 69 tests.
+  4. ~~Today + Plan~~ (done 2026-12-06): `src/model/plan.ts` (`PlannedRun`: id, date "YYYY-MM-DD", distance km, type?, skipped?), DB version 2 adds store `plans` (`planStore`). Run↔plan link is computed by same local day (`src/analysis/plans.ts`), not stored; on import a run without type gets the plan's type (`applyPlanType`, inside `importFiles`). Shared `src/ui/calendar.ts` ("activity" look on Runs, "detailed" on Today/Plan; separate view state per page; "Today" button appears when another month is shown). `src/ui/todayPage.ts` (hero card in type colour: Import/Skip → Done/Undo; Rest day), `src/ui/planPage.ts` (upcoming list + form with type radio pills, validation). Today is now the start tab. Run detail shows "Planned X km Type · ran Y km". Overlays (run detail, plan form) push a history entry. 82 tests.
+  5. ~~Pace graph, intervals, backup, Settings~~ (done 2026-12-06, no new dependencies): `src/analysis/profile.ts` (`buildProfile`: cumulative distance/running time per point, drops points >10 m/s, pace smoothed over ±15 s; `timeAt`, `intervalStats`, `bins`). `src/ui/paceGraph.ts` (plain SVG, faster = higher, 5–95% pace range, elevation shape behind), `src/ui/intervalControl.ts` (pointer-drag handles, tap moves nearest, min 50 m, updates without full re-render). Run detail tabs Splits / Graph / Interval (tabs only when the run has times); the interval is highlighted on the map via `visibleSlice` (never inside the privacy zone). `src/import/backup.ts` (JSON `{app:'runlog', version:1, runs, plans, settings}`; import merges by id, skips broken items, asks to confirm). Export uses the share sheet (`navigator.share` with a file) or falls back to a download; `lastBackup` stored in settings. `src/ui/settingsPage.ts` (privacy-zone slider 0–1000 m, backup, storage status), opened from a gear on Today. Today shows a backup reminder when there are runs and no backup for 14 days. 100 tests.
+  6. Hosting (GitHub Pages or Netlify) and install on the iPhone.
+
+## Open questions for the user
+
+- Can you provide a sample GPX file from **OutRun** (the one that was rejected) and one from **WorkoutGPX**? They're needed to test the parser.
+- App name? ("Runlog" is a placeholder.) UI language is decided: English.
+- GitHub account available? Public or private repo? (GitHub Pages on a private repo needs a paid plan; a public repo is fine as long as no real run data is committed.)

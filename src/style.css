@@ -1,0 +1,1094 @@
+/* Light theme only for now. Colours: see "Visual style" in CLAUDE.md. */
+:root {
+  color-scheme: light;
+  --bg: #fbf7f9;
+  --card: #ffffff;
+  --text: #1f1420;
+  --muted: #6d5f6a;
+  --line: #efe3ea;
+  --accent: #983628; /* rust: accent text */
+  --button: #52154e; /* plum: main buttons */
+  --tint: #f2cee6; /* pale pink: soft highlights */
+
+  /* Run types: fill colour, and a darker "ink" for lines and text on light backgrounds */
+  --easy: #bdd358;
+  --easy-ink: #5f6d0e;
+  --long: #52154e;
+  --long-ink: #52154e;
+  --tempo: #983628;
+  --tempo-ink: #983628;
+  --intervals: #f7b2b7;
+  --intervals-ink: #b3505b;
+  --untyped: #b98aad;
+  --untyped-ink: #7a4d74;
+
+  --radius: 20px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  font-size: 15px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+h1 {
+  margin: 0;
+  font-size: 30px;
+}
+
+#page {
+  max-width: 600px;
+  margin: 0 auto;
+  /* Room for the notch at the top and the tab bar at the bottom */
+  padding: calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 96px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin: 0;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 13px;
+}
+
+.row-between {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.empty p {
+  margin: 0 0 6px;
+}
+
+/* ---- buttons ---- */
+
+.btn {
+  border: none;
+  border-radius: 14px;
+  height: 48px;
+  padding: 0 18px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-primary {
+  background: var(--button);
+  color: #fff;
+}
+
+.btn-small {
+  height: 40px;
+  border-radius: 20px;
+  padding: 0 16px;
+}
+
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  border: none;
+  background: none;
+  border-radius: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+/* ---- banner after import ---- */
+
+.banner {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  background: var(--tint);
+  border-radius: 16px;
+  padding: 12px 8px 12px 16px;
+  line-height: 1.45;
+}
+
+.banner > div {
+  flex: 1;
+}
+
+/* ---- calendar ---- */
+
+.cal {
+  padding: 10px 12px 10px;
+}
+
+.cal-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+}
+
+.cal-title {
+  font-weight: 700;
+  min-width: 118px; /* keeps the arrows still while switching months */
+  text-align: center;
+  white-space: nowrap;
+}
+
+.cal-toggle {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.cal-head > .cal-title:first-child {
+  min-width: 0;
+  padding: 0 8px 0 6px;
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.cal-dow {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 4px 0;
+}
+
+.cal-cell {
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cal-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: #e0d0db;
+}
+
+.cal-dot.is-run {
+  width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  background: var(--c);
+}
+
+.cal-dot.is-today {
+  background: var(--accent);
+}
+
+.cal-dot.is-dim {
+  opacity: 0.35;
+}
+
+/* ---- km per week chart ---- */
+
+.chart {
+  position: relative;
+  height: 132px;
+  margin-top: 10px;
+}
+
+.chart-base,
+.chart-avg {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+
+.chart-base {
+  bottom: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.chart-avg {
+  border-top: 1px dashed var(--muted);
+  opacity: 0.45;
+}
+
+.chart-bars {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 14px;
+  align-items: end;
+}
+
+.bar-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bar {
+  border-radius: 6px 6px 2px 2px;
+  background: #dcc3d6;
+}
+
+.bar-value,
+.bar-label {
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.bar-label {
+  font-size: 10px;
+  height: 14px;
+}
+
+.is-current .bar {
+  background: var(--long);
+}
+
+.is-current .bar-value {
+  color: var(--text);
+  font-weight: 800;
+}
+
+/* ---- run list ---- */
+
+.list-head {
+  padding: 4px 4px 0;
+}
+
+.run-list {
+  list-style: none;
+  padding: 4px 14px;
+}
+
+.run-row {
+  width: 100%;
+  border: none;
+  background: none;
+  text-align: left;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.run-list li:last-child .run-row {
+  border-bottom: none;
+}
+
+.thumb {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--c) 20%, transparent);
+}
+
+.thumb path {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.run-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.run-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- tab bar ---- */
+
+.tabbar {
+  position: fixed;
+  z-index: 1000;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  padding: 8px 12px calc(env(safe-area-inset-bottom) + 8px);
+}
+
+.tabbar button {
+  border: none;
+  background: none;
+  height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.tabbar svg {
+  width: 56px;
+  height: 30px;
+  padding: 4px 17px;
+  border-radius: 15px;
+}
+
+.tabbar .is-active {
+  color: var(--text);
+}
+
+.tabbar .is-active svg {
+  background: var(--tint);
+}
+
+/* calendar dots you can tap */
+.cal-hit {
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---- run detail ---- */
+
+.back {
+  align-self: flex-start;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-weight: 600;
+  height: 36px;
+  padding: 0 8px 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.run-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.run-head h1 {
+  font-size: 26px;
+  overflow-wrap: anywhere;
+}
+
+.chip {
+  flex: none;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 10px;
+}
+
+.map {
+  height: 230px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: #eef1e2;
+  isolation: isolate; /* keeps Leaflet's layers below the tab bar */
+}
+
+.map-empty {
+  height: auto;
+  padding: 20px;
+  text-align: center;
+}
+
+.map-note {
+  margin: -8px 4px 0;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.stat {
+  background: var(--card);
+  border-radius: 14px;
+  padding: 10px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.stat-value {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.note {
+  margin: 0;
+  background: var(--card);
+  border-radius: 14px;
+  padding: 12px 14px;
+  line-height: 1.45;
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px dashed #dccbd6;
+  color: var(--muted);
+  font-weight: 600;
+  justify-content: center;
+}
+
+.btn-danger {
+  background: none;
+  color: var(--accent);
+  justify-content: center;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.form input,
+.form select,
+.form textarea {
+  font: inherit;
+  font-size: 16px; /* 16px stops iPhone from zooming in on focus */
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: var(--bg);
+}
+
+.form-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.form-buttons .btn {
+  flex: 1;
+  justify-content: center;
+}
+
+/* ---- splits ---- */
+
+.splits {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.split {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.split-km {
+  width: 34px;
+  font-size: 13px;
+}
+
+.split-pace {
+  width: 40px;
+  font-weight: 600;
+}
+
+.split-track {
+  flex: 1;
+}
+
+.split-bar {
+  display: block;
+  height: 14px;
+  border-radius: 7px;
+  background: #dcc3d6;
+}
+
+
+.split-star {
+  width: 14px;
+  color: var(--tempo-ink);
+}
+
+.strong {
+  font-weight: 600;
+}
+
+button.link {
+  border: none;
+  background: none;
+  padding: 0;
+  height: 36px;
+  font-weight: 700;
+  color: var(--long-ink);
+}
+
+.btn-light {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 2px 8px rgba(31, 20, 32, 0.12);
+}
+
+.btn-outline {
+  background: transparent;
+  color: inherit;
+  border: 1.5px solid currentColor;
+  font-weight: 600;
+}
+
+/* ---- calendar: "Today" button and the detailed look ---- */
+
+.cal-today {
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  height: 40px;
+  padding: 0 6px;
+}
+
+.cal-title.is-week {
+  min-width: 0;
+  padding: 0 8px 0 6px;
+}
+
+.cal-cell.is-detailed {
+  height: 42px;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cal-day {
+  width: 30px;
+  height: 30px;
+  box-sizing: border-box;
+  border-radius: 15px;
+  border: none;
+  background: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.cal-day.is-today {
+  color: var(--text);
+  font-weight: 800;
+}
+
+.cal-day.is-run {
+  background: var(--c);
+  color: var(--on);
+  font-weight: 700;
+}
+
+.cal-day.is-plan {
+  border: 2px dashed var(--ink);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.cal-day.is-missed {
+  opacity: 0.45;
+}
+
+.cal-day.is-dim {
+  opacity: 0.4;
+}
+
+.cal-mark {
+  width: 4px;
+  height: 4px;
+  border-radius: 2px;
+}
+
+.cal-day.is-today + .cal-mark {
+  background: var(--accent);
+}
+
+/* ---- Today: the big card ---- */
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 26px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hero-rest {
+  background: var(--tint);
+  gap: 4px;
+}
+
+.hero-bg-icon {
+  position: absolute;
+  right: -28px;
+  top: -18px;
+  opacity: 0.14;
+  pointer-events: none;
+}
+
+.hero-bg-icon svg {
+  stroke-width: 1;
+}
+
+.hero-edit {
+  border: none;
+  background: none;
+  color: inherit;
+  padding: 0;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hero-label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.hero-rest .hero-label {
+  color: var(--long-ink);
+}
+
+.hero-title {
+  font-size: 32px;
+  font-weight: 800;
+}
+
+.hero-km {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.hero-number {
+  font-size: 76px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.85;
+}
+
+.hero-unit {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.hero-type {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.hero-buttons,
+.hero-actions {
+  display: flex;
+  gap: 10px;
+  position: relative;
+}
+
+.hero-actions {
+  gap: 20px;
+}
+
+.hero-buttons .btn-light {
+  flex: 1;
+  justify-content: center;
+  height: 50px;
+}
+
+.hero-buttons .btn-outline {
+  height: 50px;
+}
+
+.hero-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 600;
+  position: relative;
+}
+
+.hero-row .btn {
+  height: 40px;
+}
+
+.hero-done {
+  position: relative;
+  border: none;
+  background: rgba(255, 255, 255, 0.6);
+  color: var(--text);
+  border-radius: 16px;
+  padding: 12px 14px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+}
+
+.hero-done span:nth-child(2) {
+  flex: 1;
+}
+
+.last-run {
+  border: none;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  padding: 14px 16px;
+}
+
+.last-run .run-text {
+  flex: 1;
+}
+
+/* ---- Plan page ---- */
+
+.plan-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.plan-row {
+  width: 100%;
+  border: none;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  text-align: left;
+  padding: 12px 14px;
+}
+
+.plan-row.is-past {
+  opacity: 0.6;
+}
+
+.plan-row .run-text {
+  flex: 1;
+}
+
+.date-tile {
+  width: 50px;
+  height: 50px;
+  flex: none;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--c) 22%, transparent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.1;
+}
+
+.date-dow {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.date-num {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.plan-km {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* plan form: type choice as coloured pills (real radio buttons underneath) */
+.type-options {
+  border: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.type-options legend {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 0 0 6px;
+}
+
+.type-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.type-option span {
+  height: 46px;
+  border-radius: 14px;
+  border: 2px solid var(--c);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 700;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.type-option:first-of-type {
+  grid-column: 1 / -1;
+}
+
+.type-option input:checked + span {
+  background: var(--c);
+  color: var(--on);
+}
+
+.type-option input:focus-visible + span {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.form-error {
+  margin: 0;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.form > .btn {
+  justify-content: center;
+}
+
+.plan-line {
+  margin: 0;
+  background: var(--card);
+  border-radius: 14px;
+  padding: 10px 14px;
+  color: var(--muted);
+}
+
+.plan-line strong {
+  color: var(--text);
+}
+
+.center {
+  text-align: center;
+}
+
+/* ---- run detail: Splits / Graph / Interval switch ---- */
+
+.seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--line);
+  border-radius: 14px;
+  padding: 3px;
+}
+
+.seg-btn {
+  border: none;
+  background: none;
+  height: 36px;
+  border-radius: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.seg-btn.is-active {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 1px 4px rgba(31, 20, 32, 0.1);
+}
+
+/* ---- pace graph ---- */
+
+.graph {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 8px;
+  touch-action: pan-y; /* scrolling the page still works; sideways drags move the handles */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.g-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.g-label {
+  font-size: 10px;
+  fill: var(--muted);
+}
+
+.g-ele {
+  fill: var(--tint);
+  opacity: 0.7;
+}
+
+.g-pace {
+  fill: none;
+  stroke: var(--button);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.g-sel {
+  fill: var(--intervals);
+  opacity: 0.35;
+}
+
+.g-handle line {
+  stroke: var(--button);
+  stroke-width: 1.5;
+}
+
+.g-handle circle {
+  fill: var(--card);
+  stroke: var(--button);
+  stroke-width: 2;
+}
+
+.g-handle .g-hit {
+  fill: transparent;
+  stroke: none;
+  cursor: ew-resize;
+}
+
+.interval-range {
+  margin: 8px 0;
+  text-align: center;
+}
+
+.stats-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.stats-3 .stat {
+  background: var(--bg);
+}
+
+/* ---- settings and backup reminder ---- */
+
+.zone-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.zone-label output {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.zone-label input[type='range'] {
+  accent-color: var(--button);
+  width: 100%;
+}
+
+.form p {
+  margin: 0;
+}
+
+.reminder {
+  border: 1.5px dashed var(--tempo);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  padding: 14px 16px;
+}
+
+.reminder > span:first-child {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}

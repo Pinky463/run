@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.local
+
+# Never commit real run data
+*.gpx
+*.fit
+runlog-backup*.json
+!test/fixtures/**

@@ -1,0 +1,29 @@
+// Connecting planned runs and real runs. A run "belongs" to a plan when it
+// happened on the same (local) day. This is worked out when needed, so
+// deleting a run or a plan never leaves a broken link behind.
+
+import type { PlannedRun } from '../model/plan';
+import type { Run } from '../model/run';
+import { dayKey } from './weeks';
+
+/** When a run happened: its start time, or the import time for files without times. */
+export const runDay = (run: Run) => dayKey(run.startTime ?? run.importedAt);
+
+/** The plan for a day: a plan that isn't skipped if there is one, otherwise any. */
+export function planForDay(plans: PlannedRun[], day: string): PlannedRun | undefined {
+  const sameDay = plans.filter((p) => p.date === day);
+  return sameDay.find((p) => !p.skipped) ?? sameDay[0];
+}
+
+/** Runs on a day, in the order given. */
+export const runsOnDay = (runs: Run[], day: string) => runs.filter((r) => runDay(r) === day);
+
+/**
+ * Gives a freshly imported run the type of that day's plan, unless the run
+ * already has a type. Returns the same object when nothing changes.
+ */
+export function applyPlanType(run: Run, plans: PlannedRun[]): Run {
+  if (run.type) return run;
+  const plan = planForDay(plans, runDay(run));
+  return plan?.type && !plan.skipped ? { ...run, type: plan.type } : run;
+}

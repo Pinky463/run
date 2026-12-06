@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic test file: a typical GPX 1.1 export with fractional seconds, a timezone offset
+     and Garmin heart-rate extensions. WorkoutGPX's exact format is not yet known; this is an assumption. -->
+<gpx version="1.1" creator="Synthetic" xmlns="http://www.topografix.com/GPX/1/1" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1">
+  <trk>
+    <name>Outdoor Run</name>
+    <type>running</type>
+    <trkseg>
+      <trkpt lat="52.358" lon="4.868"><ele>2.0</ele><time>2026-11-22T09:30:00.250+01:00</time>
+        <extensions><gpxtpx:TrackPointExtension><gpxtpx:hr>121</gpxtpx:hr></gpxtpx:TrackPointExtension></extensions></trkpt>
+      <trkpt lat="52.3589" lon="4.868"><ele>2.1</ele><time>2026-11-22T09:30:30.250+01:00</time>
+        <extensions><gpxtpx:TrackPointExtension><gpxtpx:hr>135</gpxtpx:hr></gpxtpx:TrackPointExtension></extensions></trkpt>
+      <trkpt lat="52.3598" lon="4.868"><ele>2.3</ele><time>2026-11-22T09:31:00.250+01:00</time>
+        <extensions><gpxtpx:TrackPointExtension><gpxtpx:hr>142</gpxtpx:hr></gpxtpx:TrackPointExtension></extensions></trkpt>
+      <trkpt lat="52.3607" lon="4.868"><ele>2.2</ele><time>2026-11-22T09:31:30.250+01:00</time>
+        <extensions><gpxtpx:TrackPointExtension><gpxtpx:hr>148</gpxtpx:hr></gpxtpx:TrackPointExtension></extensions></trkpt>
+    </trkseg>
+  </trk>
+</gpx>

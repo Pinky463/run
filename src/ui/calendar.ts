@@ -1,0 +1,103 @@
+// The calendar used on all three pages. Two looks:
+// - "activity" (Runs): no dates, a coloured dot for each day with a run.
+// - "detailed" (Today, Plan): dates, filled circles for runs, dashed rings for planned runs.
+// It folds between the current week and a whole month.
+
+import type { Run } from '../model/run';
+import type { PlannedRun } from '../model/plan';
+import { dayKey, monthGrid, weekDays } from '../analysis/weeks';
+import { runDay } from '../analysis/plans';
+import { km, monthTitle, shortDate } from './format';
+import { typeColor, typeInk, typeOnColor } from './colors';
+import { icons } from './icons';
+
+export type CalendarId = 'runs' | 'today' | 'plan';
+
+export interface CalendarView {
+  year: number;
+  month: number; // 0 = January
+  open: boolean; // true = whole month, false = this week only
+}
+
+export interface CalendarInput {
+  id: CalendarId;
+  look: 'activity' | 'detailed';
+  view: CalendarView;
+  runs: Run[];
+  plans: PlannedRun[];
+  now: number;
+}
+
+export function calendarHtml({ id, look, view, runs, plans, now }: CalendarInput): string {
+  const today = dayKey(now);
+  const days = view.open ? monthGrid(view.year, view.month) : weekDays(now);
+  const runsByDay = new Map<string, Run[]>();
+  for (const r of runs) runsByDay.set(runDay(r), [...(runsByDay.get(runDay(r)) ?? []), r]);
+  const plansByDay = new Map<string, PlannedRun>();
+  for (const p of plans) if (!p.skipped && !plansByDay.has(p.date)) plansByDay.set(p.date, p);
+
+  const cells = days
+    .map((d) => {
+      const k = dayKey(d);
+      const dim = view.open && d.getMonth() !== view.month;
+      const dayRuns = runsByDay.get(k);
+      return look === 'activity'
+        ? activityCell(k, today, dim, dayRuns)
+        : detailedCell(d, k, today, dim, dayRuns, plansByDay.get(k));
+    })
+    .join('');
+
+  const thisWeek = new Set(weekDays(now).map(dayKey));
+  const weekKm = runs.filter((r) => thisWeek.has(runDay(r))).reduce((s, r) => s + r.stats.distance, 0);
+  const current = new Date(now);
+  const awayFromToday = view.open && (view.year !== current.getFullYear() || view.month !== current.getMonth());
+  const btn = (action: string, label: string, content: string, cls = 'icon-btn') =>
+    `<button class="${cls}" data-action="${action}" data-cal="${id}" aria-label="${label}">${content}</button>`;
+
+  const head = view.open
+    ? `${btn('cal-prev', 'Previous month', icons.left)}
+       <span class="cal-title">${monthTitle(view.year, view.month)}</span>
+       ${btn('cal-next', 'Next month', icons.right)}
+       ${awayFromToday ? btn('cal-today', 'Back to this month', 'Today', 'cal-today') : ''}`
+    : `<span class="cal-title is-week">This week</span><span class="muted">${km(weekKm)} km</span>`;
+  const toggle = btn(
+    'cal-toggle',
+    view.open ? 'Show this week only' : 'Show the whole month',
+    view.open ? icons.up : icons.down,
+    'icon-btn cal-toggle',
+  );
+
+  return `
+    <section class="card cal cal-${look}">
+      <div class="cal-head">${head}${toggle}</div>
+      <div class="cal-grid cal-dow" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+      <div class="cal-grid">${cells}</div>
+    </section>`;
+}
+
+/** Runs page: just dots (a tiny grey one for every day without a run, future days too), no dates and no plans. */
+function activityCell(k: string, today: string, dim: boolean, dayRuns?: Run[]): string {
+  const dimClass = dim ? ' is-dim' : '';
+  if (dayRuns) {
+    const label = `${shortDate(dayRuns[0].startTime ?? dayRuns[0].importedAt)}: ${dayRuns.length} run${dayRuns.length > 1 ? 's' : ''}`;
+    return `<span class="cal-cell"><button class="cal-hit" data-action="open-run" data-id="${dayRuns[0].id}" aria-label="${label}"><span class="cal-dot is-run${dimClass}" style="--c: ${typeColor(dayRuns[0].type)}"></span></button></span>`;
+  }
+  return `<span class="cal-cell"><span class="cal-dot${k === today ? ' is-today' : ''}${dimClass}"></span></span>`;
+}
+
+/** Today and Plan pages: dates, runs as filled circles, plans as dashed rings. */
+function detailedCell(d: Date, k: string, today: string, dim: boolean, dayRuns?: Run[], plan?: PlannedRun): string {
+  const n = d.getDate();
+  const classes = ['cal-day', dim ? 'is-dim' : '', k === today ? 'is-today' : ''].filter(Boolean).join(' ');
+  let inner: string;
+  if (dayRuns) {
+    const r = dayRuns[0];
+    inner = `<button class="${classes} is-run" style="--c: ${typeColor(r.type)}; --on: ${typeOnColor(r.type)}" data-action="open-run" data-id="${r.id}" aria-label="${shortDate(d.getTime())}: run, ${km(r.stats.distance)} km">${n}</button>`;
+  } else if (plan) {
+    const missed = k < today ? ' is-missed' : '';
+    inner = `<button class="${classes} is-plan${missed}" style="--ink: ${typeInk(plan.type)}" data-action="edit-plan" data-id="${plan.id}" aria-label="${shortDate(d.getTime())}: planned ${plan.distance} km ${plan.type ?? ''}">${n}</button>`;
+  } else {
+    inner = `<span class="${classes}">${n}</span>`;
+  }
+  return `<span class="cal-cell is-detailed">${inner}<span class="cal-mark"></span></span>`;
+}

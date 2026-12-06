@@ -1,0 +1,448 @@
+// The app shell: tab bar, page switching, importing, and click handling.
+
+import './style.css';
+import type { Run, RunType } from './model/run';
+import type { PlannedRun } from './model/plan';
+import { planStore, runStore, settingsStore } from './storage/db';
+import { importFiles, newId, type ImportSummary } from './import/importRuns';
+import { trimEnds, visibleSlice } from './analysis/privacy';
+import { buildProfile } from './analysis/profile';
+import { backupFileName, BackupError, makeBackup, newItems, parseBackup } from './import/backup';
+import { dayKey } from './analysis/weeks';
+import { planForDay, runDay } from './analysis/plans';
+import type { CalendarId, CalendarView } from './ui/calendar';
+import { runsPageHtml } from './ui/runsPage';
+import { defaultInterval, intervalResultHtml, runPageHtml, type DetailTab } from './ui/runPage';
+import { needsBackupReminder, settingsPageHtml, type SettingsInfo } from './ui/settingsPage';
+import { attachInterval } from './ui/intervalControl';
+import { todayPageHtml } from './ui/todayPage';
+import { planFormHtml, planPageHtml, type PlanDraft } from './ui/planPage';
+import { showRouteMap, type RouteMap } from './ui/runMap';
+import { typeInkHex } from './ui/colors';
+import { esc } from './ui/format';
+import { icons } from './ui/icons';
+
+type Tab = 'runs' | 'today' | 'plan';
+
+const thisMonth = (open: boolean): CalendarView => {
+  const d = new Date();
+  return { year: d.getFullYear(), month: d.getMonth(), open };
+};
+
+const state = {
+  tab: 'today' as Tab,
+  runs: [] as Run[],
+  plans: [] as PlannedRun[],
+  // Each page has its own calendar; Today starts folded to this week.
+  calendars: { runs: thisMonth(true), today: thisMonth(false), plan: thisMonth(true) } as Record<CalendarId, CalendarView>,
+  message: '', // HTML of the banner shown after an import
+  openRunId: undefined as string | undefined, // the run shown in detail, if any
+  editing: false, // editing the open run's name/type/note
+  detailTab: 'splits' as DetailTab, // tab shown on run detail
+  interval: undefined as { from: number; to: number } | undefined, // selection on the Interval tab
+  settingsOpen: false,
+  storage: {} as Pick<SettingsInfo, 'persisted' | 'usage'>,
+  lastBackup: undefined as number | undefined,
+  planDraft: undefined as PlanDraft | undefined, // the plan form, when open
+  planError: '',
+  zone: 400, // privacy zone in metres (changeable in Settings, step 5)
+};
+
+const app = document.querySelector<HTMLElement>('#app')!;
+app.innerHTML = `
+  <main id="page"></main>
+  <nav class="tabbar" aria-label="Main">
+    <button data-tab="runs">${icons.runs}<span>Runs</span></button>
+    <button data-tab="today">${icons.today}<span>Today</span></button>
+    <button data-tab="plan">${icons.plan}<span>Plan</span></button>
+  </nav>
+  <input id="file-input" type="file" multiple hidden>
+  <input id="backup-input" type="file" hidden>`;
+// Note: no `accept=".gpx"` on purpose: iPhone's file picker sometimes greys out .gpx files when it's set.
+
+const page = app.querySelector<HTMLElement>('#page')!;
+const fileInput = app.querySelector<HTMLInputElement>('#file-input')!;
+const backupInput = app.querySelector<HTMLInputElement>('#backup-input')!;
+let routeMap: RouteMap | undefined;
+
+const openRun = () => state.runs.find((r) => r.id === state.openRunId);
+
+function render() {
+  routeMap?.remove();
+  routeMap = undefined;
+
+  const banner = state.message
+    ? `<div class="banner" role="status"><div>${state.message}</div><button class="icon-btn" data-action="dismiss" aria-label="Close">${icons.close}</button></div>`
+    : '';
+  const run = openRun();
+  const now = Date.now();
+  let content: string;
+  let activeTab = state.tab;
+  if (run) {
+    content = runPageHtml(run, {
+      editing: state.editing,
+      zone: state.zone,
+      plan: planForDay(state.plans, runDay(run)),
+      tab: state.detailTab,
+      interval: state.interval,
+    });
+    activeTab = 'runs';
+  } else if (state.settingsOpen) {
+    content = settingsPageHtml({ zone: state.zone, runCount: state.runs.length, planCount: state.plans.length, lastBackup: state.lastBackup, ...state.storage }, now);
+    activeTab = 'today';
+  } else if (state.planDraft) {
+    content = planFormHtml(state.planDraft, state.planError);
+    activeTab = 'plan';
+  } else if (state.tab === 'runs') content = runsPageHtml(state.runs, state.calendars.runs, now, state.plans);
+  else if (state.tab === 'plan') content = planPageHtml(state.runs, state.plans, state.calendars.plan, now);
+  else content = todayPageHtml(state.runs, state.plans, state.calendars.today, now, needsBackupReminder(state.runs.length, state.lastBackup, now));
+  page.innerHTML = banner + content;
+
+  // The map can only be created once its element is on the page.
+  const mapEl = page.querySelector<HTMLElement>('#run-map');
+  if (run && mapEl) routeMap = showRouteMap(mapEl, trimEnds(run.segments, state.zone), typeInkHex(run.type));
+
+  // Interval tab: draggable handles, live numbers, and the stretch on the map.
+  const graph = page.querySelector<SVGSVGElement>('svg.graph.is-interval');
+  if (run && graph) {
+    const profile = buildProfile(run.segments)!;
+    const result = page.querySelector<HTMLElement>('#interval-result')!;
+    const show = (sel: { from: number; to: number }) => {
+      state.interval = sel;
+      result.innerHTML = intervalResultHtml(profile, sel);
+      routeMap?.highlight(visibleSlice(run.segments, sel.from, sel.to, state.zone));
+    };
+    const start = state.interval ?? defaultInterval(profile);
+    attachInterval(graph, start, show);
+    routeMap?.highlight(visibleSlice(run.segments, start.from, start.to, state.zone));
+  }
+
+  app.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => {
+    const active = b.dataset.tab === activeTab;
+    b.classList.toggle('is-active', active);
+    if (active) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+}
+
+async function reload() {
+  [state.runs, state.plans] = await Promise.all([runStore.allRuns(), planStore.allPlans()]);
+  render();
+}
+
+/** Turns an import summary into a short message for the banner. */
+function describe(s: ImportSummary): string {
+  const lines: string[] = [];
+  const n = s.imported.length;
+  lines.push(n ? `<strong>Imported ${n} run${n > 1 ? 's' : ''}.</strong>` : '<strong>Nothing new imported.</strong>');
+  if (s.duplicates.length) lines.push(`${s.duplicates.length} already in the app, skipped.`);
+  for (const f of s.failed) lines.push(`Could not read ${esc(f.file)}: ${esc(f.reason)}`);
+  for (const w of s.warnings) lines.push(`${esc(w.file)}: ${w.messages.map(esc).join(' ')}`);
+  return lines.join('<br>');
+}
+
+// ---- pages on top of a tab (a run, the plan form) ----
+// Opening one adds a browser history entry, so the browser's back button
+// (or swipe back) closes it again.
+
+function openOverlay(update: () => void) {
+  update();
+  history.pushState({ overlay: true }, '');
+  render();
+  window.scrollTo(0, 0);
+}
+
+function closeOverlay() {
+  if (history.state?.overlay) {
+    history.back(); // the popstate handler below does the rest
+  } else {
+    clearOverlay();
+    render();
+  }
+}
+
+function clearOverlay() {
+  state.openRunId = undefined;
+  state.editing = false;
+  state.detailTab = 'splits';
+  state.interval = undefined;
+  state.settingsOpen = false;
+  state.planDraft = undefined;
+  state.planError = '';
+}
+
+window.addEventListener('popstate', () => {
+  clearOverlay();
+  render();
+});
+
+const draftFor = (p: PlannedRun): PlanDraft => ({ id: p.id, date: p.date, distance: String(p.distance), type: p.type ?? '' });
+
+/** A sensible date for a new plan: today if nothing is planned today, otherwise the first free day after. */
+function freeDay(from = new Date()): string {
+  const d = new Date(from);
+  while (state.plans.some((p) => p.date === dayKey(d))) d.setDate(d.getDate() + 1);
+  return dayKey(d);
+}
+
+// ---- events ----
+
+app.addEventListener('click', async (e) => {
+  const target = e.target as HTMLElement;
+  const tab = target.closest<HTMLElement>('[data-tab]')?.dataset.tab as Tab | undefined;
+  if (tab) {
+    if (history.state?.overlay) history.replaceState(null, '');
+    clearOverlay();
+    state.tab = tab;
+    render();
+    window.scrollTo(0, 0);
+    return;
+  }
+  const el = target.closest<HTMLElement>('[data-action]');
+  if (!el) return;
+  const id = el.dataset.id;
+  const cal = el.dataset.cal ? state.calendars[el.dataset.cal as CalendarId] : undefined;
+  switch (el.dataset.action) {
+    case 'import':
+      fileInput.click();
+      break;
+    case 'dismiss':
+      state.message = '';
+      render();
+      break;
+
+    // calendar
+    case 'cal-prev':
+    case 'cal-next':
+      if (cal) {
+        const d = new Date(cal.year, cal.month + (el.dataset.action === 'cal-next' ? 1 : -1), 1);
+        cal.year = d.getFullYear();
+        cal.month = d.getMonth();
+        render();
+      }
+      break;
+    case 'cal-today':
+      if (cal) Object.assign(cal, thisMonth(cal.open));
+      render();
+      break;
+    case 'cal-toggle':
+      if (cal) cal.open = !cal.open;
+      render();
+      break;
+
+    // runs
+    case 'open-run':
+      if (id) openOverlay(() => (state.openRunId = id));
+      break;
+    case 'back':
+      closeOverlay();
+      break;
+    case 'edit-run':
+      state.editing = true;
+      render();
+      break;
+    case 'cancel-edit':
+      state.editing = false;
+      render();
+      break;
+    case 'delete-run': {
+      const run = openRun();
+      if (run && confirm('Delete this run? This cannot be undone.')) {
+        await runStore.deleteRun(run.id);
+        await reload();
+        closeOverlay();
+      }
+      break;
+    }
+
+    case 'detail-tab':
+      state.detailTab = (el.dataset.tabId as DetailTab) ?? 'splits';
+      render();
+      break;
+
+    // settings and backup
+    case 'open-settings':
+      await refreshStorageInfo();
+      openOverlay(() => (state.settingsOpen = true));
+      break;
+    case 'close-settings':
+      closeOverlay();
+      break;
+    case 'export-backup':
+      await exportBackup();
+      break;
+    case 'import-backup':
+      backupInput.click();
+      break;
+
+    // plans
+    case 'new-plan':
+      openOverlay(() => (state.planDraft = { date: freeDay(), distance: '5', type: '' }));
+      break;
+    case 'new-plan-today':
+      openOverlay(() => (state.planDraft = { date: dayKey(new Date()), distance: '5', type: '' }));
+      break;
+    case 'edit-plan': {
+      const plan = state.plans.find((p) => p.id === id);
+      if (plan) openOverlay(() => (state.planDraft = draftFor(plan)));
+      break;
+    }
+    case 'close-plan':
+      closeOverlay();
+      break;
+    case 'delete-plan':
+      if (state.planDraft?.id && confirm('Delete this planned run?')) {
+        await planStore.deletePlan(state.planDraft.id);
+        await reload();
+        closeOverlay();
+      }
+      break;
+    case 'skip':
+    case 'unskip': {
+      const plan = state.plans.find((p) => p.id === id);
+      if (plan) {
+        await planStore.putPlan({ ...plan, skipped: el.dataset.action === 'skip' });
+        await reload();
+      }
+      break;
+    }
+  }
+});
+
+app.addEventListener('submit', async (e) => {
+  const form = e.target as HTMLFormElement;
+  e.preventDefault();
+  const data = new FormData(form);
+  const text = (key: string) => String(data.get(key) ?? '').trim();
+
+  // Saving a run's name / type / note.
+  if (form.dataset.form === 'run-edit') {
+    const run = openRun();
+    if (!run) return;
+    const updated: Run = {
+      ...run,
+      name: text('name') || undefined,
+      note: text('note') || undefined,
+      type: (text('type') || undefined) as RunType | undefined,
+    };
+    await runStore.addRun(updated);
+    state.editing = false;
+    await reload();
+  }
+
+  // Saving a planned run.
+  if (form.dataset.form === 'plan' && state.planDraft) {
+    const draft: PlanDraft = { ...state.planDraft, date: text('date'), distance: text('distance'), type: text('type') as RunType | '' };
+    const distance = Number(draft.distance.replace(',', '.'));
+    state.planDraft = draft;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.date)) state.planError = 'Please choose a date.';
+    else if (!(distance > 0 && distance < 500)) state.planError = 'Please enter a distance in km, for example 5 or 6.5.';
+    else state.planError = '';
+    if (state.planError) return render();
+
+    const old = state.plans.find((p) => p.id === draft.id);
+    await planStore.putPlan({ id: draft.id ?? newId(), date: draft.date, distance, type: draft.type || undefined, skipped: old?.skipped && old.date === draft.date });
+    await reload();
+    closeOverlay();
+  }
+});
+
+// The privacy-zone slider: show the value while sliding, save when let go.
+app.addEventListener('input', (e) => {
+  const slider = e.target as HTMLInputElement;
+  if (slider.id === 'zone') page.querySelector('#zone-out')!.textContent = `${slider.value} m`;
+});
+app.addEventListener('change', async (e) => {
+  const slider = e.target as HTMLInputElement;
+  if (slider.id !== 'zone') return;
+  state.zone = Number(slider.value);
+  await settingsStore.set('privacyZone', state.zone);
+});
+
+async function refreshStorageInfo() {
+  const persisted = await navigator.storage?.persisted?.();
+  const estimate = await navigator.storage?.estimate?.();
+  state.storage = { persisted, usage: estimate?.usage };
+}
+
+/** Saves all runs, plans and settings as one file: via the share sheet on iPhone, else as a download. */
+async function exportBackup() {
+  const json = JSON.stringify(makeBackup(state.runs, state.plans, { privacyZone: state.zone }));
+  const file = new File([json], backupFileName(), { type: 'application/json' });
+  try {
+    if (navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file] });
+    } else {
+      const url = URL.createObjectURL(file);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = file.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    }
+  } catch (err) {
+    // Closing the share sheet without saving counts as "cancelled": not an error, no backup either.
+    if ((err as Error).name === 'AbortError') return;
+    state.message = `Could not export the backup: ${esc((err as Error).message)}`;
+    return render();
+  }
+  state.lastBackup = Date.now();
+  await settingsStore.set('lastBackup', state.lastBackup);
+  state.message = '<strong>Backup exported.</strong> Keep the file somewhere safe, like iCloud Drive.';
+  render();
+}
+
+backupInput.addEventListener('change', async () => {
+  const file = backupInput.files?.[0];
+  backupInput.value = '';
+  if (!file) return;
+  try {
+    const { backup, skipped } = parseBackup(await file.text());
+    const add = newItems(backup, state.runs, state.plans);
+    const zoneChange = backup.settings.privacyZone !== undefined && backup.settings.privacyZone !== state.zone;
+    const question =
+      `This backup adds ${add.runs.length} run${add.runs.length === 1 ? '' : 's'} and ${add.plans.length} planned run${add.plans.length === 1 ? '' : 's'}.` +
+      ' Runs already in the app stay as they are.' +
+      (zoneChange ? ` The privacy zone becomes ${backup.settings.privacyZone} m.` : '') +
+      ' Continue?';
+    if (!confirm(question)) return;
+    for (const r of add.runs) await runStore.addRun(r);
+    for (const p of add.plans) await planStore.putPlan(p);
+    if (zoneChange) {
+      state.zone = backup.settings.privacyZone!;
+      await settingsStore.set('privacyZone', state.zone);
+    }
+    state.message = `<strong>Backup imported:</strong> ${add.runs.length} runs and ${add.plans.length} planned runs added.` +
+      (skipped ? ` ${skipped} broken item${skipped === 1 ? '' : 's'} skipped.` : '');
+  } catch (err) {
+    state.message = err instanceof BackupError ? esc(err.message) : `Could not read the backup: ${esc((err as Error).message)}`;
+  }
+  await refreshStorageInfo();
+  await reload();
+});
+
+fileInput.addEventListener('change', async () => {
+  const files = Array.from(fileInput.files ?? []);
+  fileInput.value = ''; // so choosing the same file again still triggers "change"
+  if (!files.length) return;
+  const summary = await importFiles(files, runStore, state.plans);
+  state.message = describe(summary);
+  // Jump the Runs calendar to the newest imported run.
+  const newest = [...summary.imported].sort((a, b) => (b.startTime ?? 0) - (a.startTime ?? 0))[0];
+  if (newest?.startTime) {
+    const d = new Date(newest.startTime);
+    state.calendars.runs = { year: d.getFullYear(), month: d.getMonth(), open: true };
+  }
+  await reload();
+});
+
+// Ask the browser to keep our data even when the phone is low on space.
+navigator.storage?.persist?.();
+
+Promise.all([settingsStore.get('privacyZone', 400), settingsStore.get<number | undefined>('lastBackup', undefined)]).then(
+  ([zone, lastBackup]) => {
+    state.zone = zone;
+    state.lastBackup = lastBackup;
+    reload();
+  },
+);

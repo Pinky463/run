@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<!-- Synthetic test file full of small problems that should NOT stop the import:
+     no namespace, a CDATA name, invalid points, a 0,0 "no fix" point,
+     a time without timezone, a space instead of "T", a comma as decimal sign,
+     a duplicate point, and an unclosed last point. -->
+<gpx version="1.1">
+<trk>
+<name><![CDATA[Rainy <b>intervals</b> & more]]></name>
+<trkseg>
+<trkpt lat="52.358" lon="4.868"><time>2026-11-23T07:00:00</time></trkpt>
+<trkpt lat="abc" lon="4.868"><time>2026-11-23T07:00:10Z</time></trkpt>
+<trkpt lat="52.3585"><time>2026-11-23T07:00:15Z</time></trkpt>
+<trkpt lat="0" lon="0"><time>2026-11-23T07:00:20Z</time></trkpt>
+<trkpt lat="52,3589" lon="4,868"><time>2026-11-23 07:00:30Z</time></trkpt>
+<trkpt lat="52,3589" lon="4,868"><time>2026-11-23 07:00:30Z</time></trkpt>
+<trkpt lat="52.3598" lon="4.868"><ele>not a number</ele><time>2026-11-23T07:01:00Z</time></trkpt>
+<trkpt lat="52.3607" lon="4.868"><time>2026-11-23T07:01:30Z</time>
+</trkseg>
+</trk>
+</gpx>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="OutRun" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.garmin.com/xmlschemas/GpxExtensions/v3 http://www.garmin.com/xmlschemas/GpxExtensionsv3.xsd http://www.garmin.com/xmlschemas/TrackPointExtension/v1 http://www.garmin.com/xmlschemas/TrackPointExtensionv1.xsd" version="1.1" xmlns="http://www.topografix.com/GPX/1/1" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xmlns:gpxx="http://www.garmin.com/xmlschemas/GpxExtensions/v3">
+<metadata>
+<time>2026-11-20T08:15:00Z</time>
+
+</metadata>
+<trk>
+<name>Run & coffee <3</name>
+<desc>Synthetic test file in the format of OutRun 2.x (GPXKit). Name and description are not XML-escaped, like the real app does.</desc>
+<type>running</type>
+<trkseg>
+<trkpt lat="52.358" lon="4.868">
+<ele>2.10</ele>
+<time>2026-11-20T08:15:00Z</time>
+</trkpt>
+<trkpt lat="52.3589" lon="4.868">
+<ele>2.40</ele>
+<time>2026-11-20T08:15:30Z</time>
+</trkpt>
+<trkpt lat="52.3598" lon="4.868">
+<ele>2.80</ele>
+<time>2026-11-20T08:16:00Z</time>
+</trkpt>
+<trkpt lat="52.3607" lon="4.868">
+<ele>3.10</ele>
+<time>2026-11-20T08:16:30Z</time>
+</trkpt>
+<trkpt lat="52.3616" lon="4.868">
+<ele>2.90</ele>
+<time>2026-11-20T08:17:00Z</time>
+</trkpt>
+<trkpt lat="52.3625" lon="4.868">
+<ele>2.50</ele>
+<time>2026-11-20T08:17:30Z</time>
+</trkpt>
+</trkseg>
+</trk>
+</gpx>

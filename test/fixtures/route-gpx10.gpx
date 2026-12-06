@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Synthetic test file: GPX 1.0 route (rte/rtept) without timestamps, single-quoted attributes. -->
+<gpx version='1.0' creator='Synthetic' xmlns='http://www.topografix.com/GPX/1/0'>
+  <rte>
+    <name>Planned loop</name>
+    <rtept lat='52.358' lon='4.868'/>
+    <rtept lat='52.3589' lon='4.868'/>
+    <rtept lat='52.3598' lon='4.868'/>
+    <rtept lat='52.3607' lon='4.868'/>
+  </rte>
+</gpx>
