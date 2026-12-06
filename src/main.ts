@@ -277,10 +277,10 @@ app.addEventListener('click', async (e) => {
 
     // plans
     case 'new-plan':
-      openOverlay(() => (state.planDraft = { date: freeDay(), distance: '5', type: '' }));
+      openOverlay(() => (state.planDraft = { date: freeDay(), distance: '', type: '' }));
       break;
     case 'new-plan-today':
-      openOverlay(() => (state.planDraft = { date: dayKey(new Date()), distance: '5', type: '' }));
+      openOverlay(() => (state.planDraft = { date: dayKey(new Date()), distance: '', type: '' }));
       break;
     case 'edit-plan': {
       const plan = state.plans.find((p) => p.id === id);

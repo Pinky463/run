@@ -14,6 +14,7 @@ const INK_HEX: Record<RunType | 'none', string> = {
   Long: '#52154e',
   Tempo: '#983628',
   Intervals: '#b3505b',
+  Event: '#8a5c00',
   none: '#7a4d74',
 };
 export const typeInkHex = (t?: RunType) => INK_HEX[t ?? 'none'];
@@ -21,4 +22,4 @@ export const typeInkHex = (t?: RunType) => INK_HEX[t ?? 'none'];
 /** Text colour that reads well on top of the fill colour. */
 export const typeOnColor = (t?: RunType) => (t === 'Long' || t === 'Tempo' ? '#ffffff' : '#1f1420');
 
-export const RUN_TYPES: RunType[] = ['Easy', 'Long', 'Tempo', 'Intervals'];
+export const RUN_TYPES: RunType[] = ['Easy', 'Long', 'Tempo', 'Intervals', 'Event'];

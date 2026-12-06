@@ -7,7 +7,7 @@ import { runsOnDay } from '../analysis/plans';
 import { calendarHtml, type CalendarView } from './calendar';
 import { esc, formatPlanKm } from './format';
 import { RUN_TYPES, typeColor, typeInk, typeOnColor } from './colors';
-import { icons, typeIcon } from './icons';
+import { icons } from './icons';
 
 /** The form's contents while adding or editing a plan. */
 export interface PlanDraft {
@@ -35,7 +35,7 @@ function planRowHtml(p: PlannedRun, today: string, done: boolean): string {
   if (done) status += ' · done';
   else if (p.skipped) status += ' · skipped';
   const chip = p.type
-    ? `<span class="chip" style="background: ${typeColor(p.type)}; color: ${typeOnColor(p.type)}">${typeIcon(p.type, 14)}${p.type}</span>`
+    ? `<span class="chip" style="background: ${typeColor(p.type)}; color: ${typeOnColor(p.type)}">${p.type}</span>`
     : '';
   return `
     <li><button class="card plan-row${done || p.skipped ? ' is-past' : ''}" data-action="edit-plan" data-id="${p.id}">
@@ -54,7 +54,7 @@ export function planFormHtml(draft: PlanDraft, error = ''): string {
       return `
         <label class="type-option" style="${style}">
           <input type="radio" name="type" value="${t}"${draft.type === t ? ' checked' : ''}>
-          <span>${t ? typeIcon(t, 16) : ''}${t || 'No type'}</span>
+          <span>${t || 'No type'}</span>
         </label>`;
     })
     .join('');

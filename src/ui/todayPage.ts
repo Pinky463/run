@@ -8,7 +8,7 @@ import { calendarHtml, type CalendarView } from './calendar';
 import { esc, formatPlanKm, km, pace, shortDate } from './format';
 import { typeColor, typeInk, typeOnColor } from './colors';
 import { routeThumb } from './routeThumb';
-import { icons, typeIcon } from './icons';
+import { icons } from './icons';
 
 export function todayPageHtml(
   runs: Run[],
@@ -55,9 +55,8 @@ function heroHtml(plan: PlannedRun | undefined, run: Run | undefined): string {
   const style = plan.type ? `background: ${typeColor(plan.type)}; color: ${typeOnColor(plan.type)}` : 'background: var(--tint); color: var(--text)';
   return `
     <section class="hero" style="${style}">
-      <span class="hero-bg-icon" aria-hidden="true">${typeIcon(plan.type, 170)}</span>
       <button class="hero-edit" data-action="edit-plan" data-id="${plan.id}">
-        <span class="hero-label">${typeIcon(plan.type, 16)}Planned today</span>
+        <span class="hero-label">Planned today</span>
         <span class="hero-km"><span class="hero-number">${formatPlanKm(plan.distance)}</span><span class="hero-unit">km<br><span class="hero-type">${plan.type ? `${plan.type} run` : 'run'}</span></span></span>
       </button>
       ${bottom}

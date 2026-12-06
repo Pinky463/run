@@ -35,7 +35,7 @@ export interface ParsedTrack {
 }
 
 /** The kinds of run a plan (and later a run) can have. */
-export type RunType = 'Easy' | 'Long' | 'Tempo' | 'Intervals';
+export type RunType = 'Easy' | 'Long' | 'Tempo' | 'Intervals' | 'Event';
 
 /** Numbers computed once at import, so lists don't have to recompute them. */
 export interface RunStats {
