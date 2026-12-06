@@ -158,3 +158,14 @@ describe('plans per week and moving plans', () => {
     expect(html).toContain('data-drag-plan="p-2026-11-23"');
   });
 });
+
+describe('Plan page as tickets', () => {
+  it('each planned run is a ticket with a stub, tear line and type; the calendar is sticky', () => {
+    const html = planPageHtml([], [plan('2026-11-23', { type: 'Tempo' }), plan('2026-11-24')], { year: 2026, month: 10, open: true }, noon(2026, 10, 22));
+    expect(html.match(/plan-ticket/g)).toHaveLength(2);
+    expect(html).toContain('class="ticket-tear"');
+    expect(html).toContain('<span class="ticket-type">Tempo</span>');
+    expect(html.match(/ticket-type/g)).toHaveLength(1); // no type → no label
+    expect(html).toContain('cal-sticky');
+  });
+});

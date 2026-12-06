@@ -53,16 +53,17 @@ function planRowHtml(p: PlannedRun, today: string, done: boolean): string {
   let status = p.date === today ? 'Today' : tomorrow ? 'Tomorrow' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
   if (done) status += ' · done';
   else if (p.skipped) status += ' · skipped';
-  const chip = p.type
-    ? `<span class="chip" style="background: ${typeColor(p.type)}; color: ${typeOnColor(p.type)}">${p.type}</span>`
-    : '';
+  // Each planned run is a small ticket: the date on a stub in the type colour,
+  // a dashed tear line with a notch at the top and bottom, then km and type.
   return `
-    <li><button class="card plan-row${done || p.skipped ? ' is-past' : ''}" data-action="edit-plan" data-id="${p.id}">
-      <span class="date-tile" style="--c: ${typeColor(p.type)}; --ink: ${typeInk(p.type)}">
+    <li><button class="card plan-row plan-ticket${done || p.skipped ? ' is-past' : ''}" data-action="edit-plan" data-id="${p.id}"
+        style="--c: ${typeColor(p.type)}; --on: ${typeOnColor(p.type)}; --ink: ${typeInk(p.type)}">
+      <span class="ticket-stub">
         <span class="date-dow">${d.toLocaleDateString('en-GB', { weekday: 'short' })}</span><span class="date-num">${d.getDate()}</span>
       </span>
+      <span class="ticket-tear" aria-hidden="true"></span>
       <span class="run-text"><span class="plan-km">${formatPlanKm(p.distance)} km</span><span class="muted small">${status}</span></span>
-      ${chip}
+      ${p.type ? `<span class="ticket-type">${p.type}</span>` : ''}
     </button></li>`;
 }
 

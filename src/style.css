@@ -834,44 +834,93 @@ button.link {
 .plan-row {
   width: 100%;
   border: none;
-  display: flex;
-  gap: 14px;
-  align-items: center;
   text-align: left;
-  padding: 12px 14px;
 }
 
 .plan-row.is-past {
   opacity: 0.6;
 }
 
-.plan-row .run-text {
-  flex: 1;
+/* ---- planned run as a ticket ---- */
+
+.plan-ticket {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  padding: 0;
+  display: flex;
+  align-items: stretch;
 }
 
-.date-tile {
-  width: 50px;
-  height: 50px;
+.ticket-stub {
+  width: 68px;
   flex: none;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--c) 22%, transparent);
+  background: var(--c);
+  color: var(--on);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   line-height: 1.1;
+  padding: 12px 0;
 }
 
 .date-dow {
   font-size: 11px;
   font-weight: 700;
-  color: var(--muted);
   text-transform: uppercase;
+  opacity: 0.85;
 }
 
 .date-num {
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 800;
+}
+
+.ticket-tear {
+  border-left: 2px dashed var(--line);
+  margin: 10px 0;
+}
+
+/* the notches: circles in the page colour, top and bottom of the tear line */
+.ticket-tear::before,
+.ticket-tear::after {
+  content: '';
+  position: absolute;
+  left: 61px;
+  width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.ticket-tear::before {
+  top: -8px;
+}
+
+.ticket-tear::after {
+  bottom: -8px;
+}
+
+.plan-ticket .run-text {
+  flex: 1;
+  padding: 12px 0 12px 16px;
+}
+
+.ticket-type {
+  align-self: center;
+  padding: 0 16px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* Plan page: the calendar stays at the top while the list scrolls under it. */
+.cal-sticky {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 10;
+  background: var(--bg);
 }
 
 .plan-km {

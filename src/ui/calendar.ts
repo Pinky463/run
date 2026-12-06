@@ -68,7 +68,7 @@ export function calendarHtml({ id, look, view, runs, plans, now }: CalendarInput
   );
 
   return `
-    <section class="card cal cal-${look}">
+    <section class="card cal cal-${look}${id === 'plan' ? ' cal-sticky' : ''}">
       <div class="cal-head">${head}${toggle}</div>
       <div class="cal-grid cal-dow" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
       <div class="cal-grid">${cells}</div>
