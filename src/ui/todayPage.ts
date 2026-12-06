@@ -20,7 +20,7 @@ export function todayPageHtml(
   const today = dayKey(now);
   const dateText = new Date(now).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   return `
-    <header class="page-head"><div><div class="muted small strong">${dateText}</div><h1>Today</h1></div><button class="icon-btn" data-action="open-settings" aria-label="Settings">${icons.gear}</button></header>
+    <header class="page-head"><div><div class="muted small strong">${dateText}</div><h1>Today</h1></div><button class="icon-btn gear-btn" data-action="open-settings" aria-label="Settings">${icons.gear}</button></header>
     ${heroHtml(planForDay(plans, today), runsOnDay(runs, today)[0])}
     ${calendarHtml({ id: 'today', look: 'detailed', view, runs, plans, now })}
     ${runs[0] ? lastRunHtml(runs[0]) : ''}
@@ -54,11 +54,12 @@ function heroHtml(plan: PlannedRun | undefined, run: Run | undefined): string {
 
   const style = plan.type ? `background: ${typeColor(plan.type)}; color: ${typeOnColor(plan.type)}` : 'background: var(--tint); color: var(--text)';
   return `
-    <section class="hero" style="${style}">
+    <section class="hero hero-ticket" style="${style}">
       <button class="hero-edit" data-action="edit-plan" data-id="${plan.id}">
         <span class="hero-label">Planned today</span>
         <span class="hero-km"><span class="hero-number">${formatPlanKm(plan.distance)}</span><span class="hero-unit">km<br><span class="hero-type">${plan.type ? `${plan.type} run` : 'run'}</span></span></span>
       </button>
+      <div class="hero-tear" aria-hidden="true"><span></span></div>
       ${bottom}
     </section>`;
 }

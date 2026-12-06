@@ -1,7 +1,7 @@
 /* Light theme only for now. Colours: see "Visual style" in CLAUDE.md. */
 :root {
   color-scheme: light;
-  --bg: #fbf7f9;
+  --bg: #fcf8fa;
   --card: #ffffff;
   --text: #1f1420;
   --muted: #6d5f6a;
@@ -25,6 +25,8 @@
   --untyped-ink: #7a4d74;
 
   --radius: 20px;
+  --heading: #52154e; /* plum: page titles and key numbers ("Plum ink") */
+  --shadow: 0 1px 2px rgba(82, 21, 78, 0.06), 0 6px 18px rgba(82, 21, 78, 0.05);
 }
 
 * {
@@ -49,6 +51,7 @@ button {
 h1 {
   margin: 0;
   font-size: 30px;
+  color: var(--heading);
 }
 
 #page {
@@ -70,6 +73,7 @@ h1 {
 .card {
   background: var(--card);
   border-radius: var(--radius);
+  box-shadow: var(--shadow);
   padding: 16px;
   margin: 0;
 }
@@ -148,7 +152,12 @@ h1 {
 /* ---- calendar ---- */
 
 .cal {
-  padding: 10px 12px 10px;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 4px 2px 6px;
 }
 
 .cal-head {
@@ -384,7 +393,8 @@ h1 {
 }
 
 .tabbar .is-active svg {
-  background: var(--tint);
+  background: var(--button);
+  color: #fff;
 }
 
 /* calendar dots you can tap */
@@ -471,6 +481,7 @@ h1 {
 .stat-value {
   font-size: 18px;
   font-weight: 700;
+  color: var(--heading);
   font-variant-numeric: tabular-nums;
 }
 
@@ -591,8 +602,8 @@ button.link {
 
 .btn-light {
   background: var(--card);
-  color: var(--text);
-  box-shadow: 0 2px 8px rgba(31, 20, 32, 0.12);
+  color: var(--button);
+  box-shadow: 0 2px 8px rgba(82, 21, 78, 0.15);
 }
 
 .btn-outline {
@@ -629,7 +640,7 @@ button.link {
   width: 30px;
   height: 30px;
   box-sizing: border-box;
-  border-radius: 15px;
+  border-radius: 9px; /* rounded squares */
   border: none;
   background: none;
   padding: 0;
@@ -666,13 +677,13 @@ button.link {
 }
 
 .cal-mark {
-  width: 4px;
-  height: 4px;
+  width: 14px;
+  height: 3px;
   border-radius: 2px;
 }
 
 .cal-day.is-today + .cal-mark {
-  background: var(--accent);
+  background: var(--heading);
 }
 
 /* ---- Today: the big card ---- */
@@ -680,7 +691,7 @@ button.link {
 .hero {
   position: relative;
   overflow: hidden;
-  border-radius: 26px;
+  border-radius: 22px;
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -866,6 +877,7 @@ button.link {
 .plan-km {
   font-size: 20px;
   font-weight: 800;
+  color: var(--heading);
 }
 
 .chip {
@@ -1125,4 +1137,51 @@ body.is-drag-active {
   -webkit-user-select: none;
   user-select: none;
   cursor: grabbing;
+}
+
+/* ---- "Plum ink" details ---- */
+
+.gear-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  background: var(--tint);
+  color: var(--heading);
+}
+
+.last-run strong {
+  color: var(--heading);
+}
+
+/* Today's planned run as a ticket: a dashed tear line with a notch on each side. */
+.hero-tear {
+  position: relative;
+  margin: 0 -20px;
+  height: 2px;
+}
+
+.hero-tear span {
+  display: block;
+  margin: 0 18px;
+  border-top: 2px dashed currentColor;
+  opacity: 0.35;
+}
+
+.hero-tear::before,
+.hero-tear::after {
+  content: '';
+  position: absolute;
+  top: -11px;
+  width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  background: var(--bg); /* same as the page, so it looks cut out */
+}
+
+.hero-tear::before {
+  left: -12px;
+}
+
+.hero-tear::after {
+  right: -12px;
 }
