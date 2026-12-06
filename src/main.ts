@@ -8,16 +8,16 @@ import { importFiles, newId, type ImportSummary } from './import/importRuns';
 import { trimEnds, visibleSlice } from './analysis/privacy';
 import { buildProfile } from './analysis/profile';
 import { backupFileName, BackupError, makeBackup, newItems, parseBackup } from './import/backup';
-import { dayKey } from './analysis/weeks';
+import { dayKey, startOfWeek } from './analysis/weeks';
 import { movePlan, planForDay, runDay } from './analysis/plans';
 import { enablePlanDrag } from './ui/calendarDrag';
-import type { CalendarId, CalendarView } from './ui/calendar';
+import { shownMonday, type CalendarId, type CalendarView } from './ui/calendar';
 import { runsPageHtml } from './ui/runsPage';
 import { defaultInterval, intervalResultHtml, runPageHtml, type DetailTab } from './ui/runPage';
 import { needsBackupReminder, settingsPageHtml, type SettingsInfo } from './ui/settingsPage';
 import { attachInterval } from './ui/intervalControl';
 import { todayPageHtml } from './ui/todayPage';
-import { planFormHtml, planPageHtml, type PlanDraft } from './ui/planPage';
+import { planFormHtml, planPageHtml, planPreviewHtml, type PlanDraft } from './ui/planPage';
 import { showRouteMap, type RouteMap } from './ui/runMap';
 import { typeInkHex } from './ui/colors';
 import { esc } from './ui/format';
@@ -27,8 +27,12 @@ type Tab = 'runs' | 'today' | 'plan';
 
 const thisMonth = (open: boolean): CalendarView => {
   const d = new Date();
-  return { year: d.getFullYear(), month: d.getMonth(), open };
+  return { year: d.getFullYear(), month: d.getMonth(), open, week: 0 };
 };
+
+const WEEK_MS = 7 * 24 * 3600 * 1000;
+/** How many weeks the week containing `d` is away from this week. */
+const weeksFromNow = (d: Date) => Math.round((startOfWeek(d).getTime() - startOfWeek(new Date()).getTime()) / WEEK_MS);
 
 const state = {
   tab: 'today' as Tab,
@@ -92,7 +96,7 @@ function render() {
     content = settingsPageHtml({ zone: state.zone, runCount: state.runs.length, planCount: state.plans.length, lastBackup: state.lastBackup, ...state.storage }, now);
     activeTab = 'today';
   } else if (state.planDraft) {
-    content = planFormHtml(state.planDraft, state.planError);
+    content = planFormHtml(state.planDraft, state.planError, now, state.plans);
     activeTab = 'plan';
   } else if (state.tab === 'runs') content = runsPageHtml(state.runs, state.calendars.runs, now, state.plans);
   else if (state.tab === 'plan') content = planPageHtml(state.runs, state.plans, state.calendars.plan, now);
@@ -216,9 +220,14 @@ app.addEventListener('click', async (e) => {
     case 'cal-prev':
     case 'cal-next':
       if (cal) {
-        const d = new Date(cal.year, cal.month + (el.dataset.action === 'cal-next' ? 1 : -1), 1);
-        cal.year = d.getFullYear();
-        cal.month = d.getMonth();
+        const step = el.dataset.action === 'cal-next' ? 1 : -1;
+        if (cal.open) {
+          const d = new Date(cal.year, cal.month + step, 1);
+          cal.year = d.getFullYear();
+          cal.month = d.getMonth();
+        } else {
+          cal.week = (cal.week ?? 0) + step;
+        }
         render();
       }
       break;
@@ -227,7 +236,21 @@ app.addEventListener('click', async (e) => {
       render();
       break;
     case 'cal-toggle':
-      if (cal) cal.open = !cal.open;
+      if (cal) {
+        if (cal.open) {
+          // Folding: this week if the current month is shown, else the week the shown month starts in.
+          const now = new Date();
+          const isThisMonth = cal.year === now.getFullYear() && cal.month === now.getMonth();
+          cal.week = isThisMonth ? 0 : weeksFromNow(new Date(cal.year, cal.month, 1));
+        } else {
+          // Unfolding: the month of the shown week (by its Thursday).
+          const thursday = new Date(shownMonday(cal, Date.now()));
+          thursday.setDate(thursday.getDate() + 3);
+          cal.year = thursday.getFullYear();
+          cal.month = thursday.getMonth();
+        }
+        cal.open = !cal.open;
+      }
       render();
       break;
 
@@ -294,6 +317,23 @@ app.addEventListener('click', async (e) => {
     case 'close-plan':
       closeOverlay();
       break;
+    // plan form: quick choices (they fill in the real form fields)
+    case 'pick-date':
+    case 'pick-km':
+    case 'km-step': {
+      const form = page.querySelector<HTMLFormElement>('form[data-form="plan"]');
+      if (!form) break;
+      const date = form.elements.namedItem('date') as HTMLInputElement;
+      const dist = form.elements.namedItem('distance') as HTMLInputElement;
+      if (el.dataset.action === 'pick-date') date.value = el.dataset.date!;
+      if (el.dataset.action === 'pick-km') dist.value = el.dataset.km!;
+      if (el.dataset.action === 'km-step') {
+        const current = Number(dist.value.replace(',', '.')) || 0;
+        dist.value = String(Math.max(0.5, Math.round((current + Number(el.dataset.step)) * 10) / 10));
+      }
+      updatePlanForm(form);
+      break;
+    }
     case 'delete-plan':
       if (state.planDraft?.id && confirm('Delete this planned run?')) {
         await planStore.deletePlan(state.planDraft.id);
@@ -352,10 +392,30 @@ app.addEventListener('submit', async (e) => {
 });
 
 // The privacy-zone slider: show the value while sliding, save when let go.
+// The plan form: redraw the ticket preview while typing.
 app.addEventListener('input', (e) => {
-  const slider = e.target as HTMLInputElement;
-  if (slider.id === 'zone') page.querySelector('#zone-out')!.textContent = `${slider.value} m`;
+  const input = e.target as HTMLInputElement;
+  if (input.id === 'zone') page.querySelector('#zone-out')!.textContent = `${input.value} m`;
+  const planForm = input.closest<HTMLFormElement>('form[data-form="plan"]');
+  if (planForm) updatePlanForm(planForm);
 });
+
+/** Updates the preview ticket and the selected day in the plan form, without redrawing the form (keeps focus). */
+function updatePlanForm(form: HTMLFormElement) {
+  const data = new FormData(form);
+  const draft: PlanDraft = {
+    ...state.planDraft!,
+    date: String(data.get('date') ?? ''),
+    distance: String(data.get('distance') ?? ''),
+    type: String(data.get('type') ?? '') as RunType | '',
+  };
+  page.querySelector('#plan-preview')!.innerHTML = planPreviewHtml(draft);
+  form.querySelectorAll<HTMLElement>('.day-chip').forEach((chip) => {
+    const on = chip.dataset.date === draft.date;
+    chip.classList.toggle('is-selected', on);
+    chip.setAttribute('aria-pressed', String(on));
+  });
+}
 app.addEventListener('change', async (e) => {
   const slider = e.target as HTMLInputElement;
   if (slider.id !== 'zone') return;

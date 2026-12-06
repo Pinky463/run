@@ -5,9 +5,9 @@
 
 import type { Run } from '../model/run';
 import type { PlannedRun } from '../model/plan';
-import { dayKey, monthGrid, weekDays } from '../analysis/weeks';
+import { dayKey, monthGrid, startOfWeek, weekDays } from '../analysis/weeks';
 import { runDay } from '../analysis/plans';
-import { km, monthTitle, shortDate } from './format';
+import { formatPlanKm, km, monthTitle, shortDate, weekLabel } from './format';
 import { typeColor, typeInk, typeOnColor } from './colors';
 import { icons } from './icons';
 
@@ -16,7 +16,15 @@ export type CalendarId = 'runs' | 'today' | 'plan';
 export interface CalendarView {
   year: number;
   month: number; // 0 = January
-  open: boolean; // true = whole month, false = this week only
+  open: boolean; // true = whole month, false = one week
+  /** Which week is shown when folded: 0 = this week, 1 = next week, -1 = last week… */
+  week?: number;
+}
+
+/** Monday of the week shown when the calendar is folded. */
+export function shownMonday(view: CalendarView, now: number): Date {
+  const monday = startOfWeek(now);
+  return new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 7 * (view.week ?? 0));
 }
 
 export interface CalendarInput {
@@ -30,7 +38,8 @@ export interface CalendarInput {
 
 export function calendarHtml({ id, look, view, runs, plans, now }: CalendarInput): string {
   const today = dayKey(now);
-  const days = view.open ? monthGrid(view.year, view.month) : weekDays(now);
+  const monday = shownMonday(view, now);
+  const days = view.open ? monthGrid(view.year, view.month) : weekDays(monday);
   const runsByDay = new Map<string, Run[]>();
   for (const r of runs) runsByDay.set(runDay(r), [...(runsByDay.get(runDay(r)) ?? []), r]);
   const plansByDay = new Map<string, PlannedRun>();
@@ -47,19 +56,25 @@ export function calendarHtml({ id, look, view, runs, plans, now }: CalendarInput
     })
     .join('');
 
-  const thisWeek = new Set(weekDays(now).map(dayKey));
-  const weekKm = runs.filter((r) => thisWeek.has(runDay(r))).reduce((s, r) => s + r.stats.distance, 0);
+  // Folded: km run in the shown week; for a week still to come, the planned km.
+  const shownWeek = new Set(days.map(dayKey));
+  const ranKm = runs.filter((r) => shownWeek.has(runDay(r))).reduce((s, r) => s + r.stats.distance, 0);
+  const plannedKm = plans.filter((p) => shownWeek.has(p.date) && !p.skipped).reduce((s, p) => s + p.distance, 0);
+  const weekKmText = (view.week ?? 0) > 0 ? `${formatPlanKm(plannedKm)} km planned` : `${km(ranKm)} km`;
   const current = new Date(now);
-  const awayFromToday = view.open && (view.year !== current.getFullYear() || view.month !== current.getMonth());
+  const awayFromToday = view.open
+    ? view.year !== current.getFullYear() || view.month !== current.getMonth()
+    : (view.week ?? 0) !== 0;
+  const unit = view.open ? 'month' : 'week';
   const btn = (action: string, label: string, content: string, cls = 'icon-btn') =>
     `<button class="${cls}" data-action="${action}" data-cal="${id}" aria-label="${label}">${content}</button>`;
 
-  const head = view.open
-    ? `${btn('cal-prev', 'Previous month', icons.left)}
-       <span class="cal-title">${monthTitle(view.year, view.month)}</span>
-       ${btn('cal-next', 'Next month', icons.right)}
-       ${awayFromToday ? btn('cal-today', 'Back to this month', 'Today', 'cal-today') : ''}`
-    : `<span class="cal-title is-week">This week</span><span class="muted">${km(weekKm)} km</span>`;
+  const title = view.open
+    ? `<span class="cal-title">${monthTitle(view.year, view.month)}</span>`
+    : `<span class="cal-title is-week">${weekLabel(monday, startOfWeek(now))}</span>`;
+  const head = `${btn('cal-prev', `Previous ${unit}`, icons.left)}${title}${btn('cal-next', `Next ${unit}`, icons.right)}
+       ${view.open ? '' : `<span class="muted small cal-week-km">${weekKmText}</span>`}
+       ${awayFromToday ? btn('cal-today', `Back to this ${unit}`, 'Today', 'cal-today') : ''}`;
   const toggle = btn(
     'cal-toggle',
     view.open ? 'Show this week only' : 'Show the whole month',

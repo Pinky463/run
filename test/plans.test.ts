@@ -169,3 +169,40 @@ describe('Plan page as tickets', () => {
     expect(html).toContain('cal-sticky');
   });
 });
+
+describe('folded calendar: browsing weeks', () => {
+  const now = noon(2026, 10, 22); // Sunday 22 Nov
+  const view = (week: number) => ({ year: 2026, month: 10, open: false, week });
+
+  it('shows the week that is asked for, with arrows and a Today button', () => {
+    const next = calendarHtml({ id: 'plan', look: 'detailed', view: view(1), runs: [], plans: [plan('2026-11-24', { distance: 7 })], now });
+    expect(next).toContain('Next week');
+    expect(next).toContain('data-date="2026-11-23"');
+    expect(next).toContain('7 km planned');
+    expect(next).toContain('data-action="cal-next"');
+    expect(next).toContain('data-action="cal-today"');
+  });
+
+  it('labels other weeks by their dates, and this week has no Today button', () => {
+    expect(calendarHtml({ id: 'today', look: 'detailed', view: view(-1), runs: [], plans: [], now })).toContain('Last week');
+    expect(calendarHtml({ id: 'today', look: 'detailed', view: view(2), runs: [], plans: [], now })).toContain('30 Nov – 6 Dec');
+    expect(calendarHtml({ id: 'today', look: 'detailed', view: view(0), runs: [], plans: [], now })).not.toContain('cal-today');
+  });
+});
+
+describe('plan form', () => {
+  const now = noon(2026, 10, 22);
+  it('shows a live ticket preview, 14 day chips with the chosen day selected, and quick distances', async () => {
+    const { planPreviewHtml } = await import('../src/ui/planPage');
+    const others = [plan('2026-11-24', { type: 'Tempo', id: 'other' })];
+    const html = planFormHtml({ date: '2026-11-23', distance: '7.5', type: 'Easy' }, '', now, others);
+    expect(html.match(/data-action="pick-date"/g)).toHaveLength(14);
+    expect(html).toContain('class="day-chip is-selected" data-action="pick-date" data-date="2026-11-23"');
+    expect(html).toContain('already has a planned run');
+    expect(html).toContain('data-km="21.1"');
+    expect(html).toContain('7.5 km');
+    expect(planPreviewHtml({ date: '2026-11-23', distance: '', type: '' }, now)).toContain('– km');
+    expect(planPreviewHtml({ date: '2026-11-23', distance: '10', type: 'Long' }, now)).toContain('Tomorrow');
+    expect(planPreviewHtml({ date: '', distance: '10', type: '' }, now)).toContain('Pick a day');
+  });
+});

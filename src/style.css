@@ -626,8 +626,17 @@ button.link {
 }
 
 .cal-title.is-week {
+  min-width: 92px; /* keeps the arrows still while switching weeks */
+}
+
+/* km of the shown week; shrinks with "…" on narrow screens instead of pushing things off */
+.cal-week-km {
+  flex: 0 1 auto;
   min-width: 0;
-  padding: 0 8px 0 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-left: 2px;
 }
 
 .cal-cell.is-detailed {
@@ -1233,4 +1242,204 @@ body.is-drag-active {
 
 .hero-tear::after {
   right: -12px;
+}
+
+/* ---- plan form ---- */
+
+.ticket-preview {
+  pointer-events: none;
+}
+
+.plan-form {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding-top: 6px;
+}
+
+.form-part {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.form-part legend,
+.type-options legend {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--heading);
+  padding: 0 0 10px;
+}
+
+/* the next 14 days, scrolling sideways */
+.day-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin: 0 -16px;
+  padding: 2px 16px 6px;
+  scrollbar-width: none;
+}
+
+.day-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.day-chip {
+  flex: none;
+  width: 50px;
+  height: 64px;
+  border: none;
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 0;
+}
+
+.day-chip-dow {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.day-chip-num {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.day-chip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+}
+
+.day-chip.is-selected {
+  background: var(--button);
+  color: #fff;
+}
+
+.day-chip.is-selected .day-chip-dow {
+  color: #fff;
+  opacity: 0.8;
+}
+
+.other-date {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.other-date input,
+.km-field input {
+  font: inherit;
+  font-size: 16px; /* 16px stops iPhone from zooming in on focus */
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 12px;
+  background: var(--card);
+}
+
+/* distance: − [ 7.5 km ] + */
+.km-stepper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.step-btn {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  border: none;
+  border-radius: 14px;
+  background: var(--tint);
+  color: var(--heading);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.km-field {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  border-radius: 14px;
+  height: 64px;
+  align-items: center;
+}
+
+.km-field input {
+  width: 100px;
+  border: none;
+  background: none;
+  padding: 0;
+  text-align: right;
+  font-size: 34px;
+  font-weight: 800;
+  color: var(--heading);
+  -moz-appearance: textfield;
+}
+
+.km-field input::-webkit-outer-spin-button,
+.km-field input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.km-field span {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--heading);
+}
+
+.km-chips {
+  display: flex;
+  gap: 6px;
+}
+
+.km-chip {
+  flex: 1;
+  height: 36px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: none;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.km-chip:active {
+  background: var(--tint);
+}
+
+.type-options.form-part {
+  display: grid;
+}
+
+.type-option span {
+  border-radius: 12px;
+}
+
+.btn-save {
+  justify-content: center;
+  height: 54px;
+  font-size: 16px;
 }

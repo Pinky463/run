@@ -33,3 +33,16 @@ export const shortDate = (ms: number) =>
 /** "December 2026" */
 export const monthTitle = (year: number, month: number) =>
   new Date(year, month, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+
+/** "This week", "Next week", "Last week", or "15–21 Dec" (or "29 Dec – 4 Jan"). */
+export function weekLabel(monday: Date, thisMonday: number | Date): string {
+  const weeksAway = Math.round((monday.getTime() - new Date(thisMonday).getTime()) / (7 * 24 * 3600 * 1000));
+  if (weeksAway === 0) return 'This week';
+  if (weeksAway === 1) return 'Next week';
+  if (weeksAway === -1) return 'Last week';
+  const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+  const month = (d: Date) => d.toLocaleDateString('en-GB', { month: 'short' });
+  return monday.getMonth() === sunday.getMonth()
+    ? `${monday.getDate()}–${sunday.getDate()} ${month(sunday)}`
+    : `${monday.getDate()} ${month(monday)} – ${sunday.getDate()} ${month(sunday)}`;
+}
