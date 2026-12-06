@@ -1592,23 +1592,80 @@ body.is-drag-active {
   white-space: nowrap;
 }
 
-/* ---- Stats page ---- */
-.stats-section {
+/* ---- Stats page: three pages side by side, swiped with scroll-snap ---- */
+.stats-pills {
+  display: flex;
+  gap: 6px;
+  margin: 4px 0 6px;
+}
+
+.stats-pill {
+  height: 34px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 17px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.stats-pill.is-active {
+  background: var(--heading);
+  color: #ffffff;
+}
+
+.stats-pager {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  margin: 0 -16px; /* edge to edge, so each page is one full screen width */
+  overscroll-behavior-x: contain;
+}
+
+.stats-pager::-webkit-scrollbar {
+  display: none;
+}
+
+.stats-slide {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  box-sizing: border-box;
+  padding: 18px 20px 24px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-top: 10px;
+  gap: 32px;
+}
+
+.stats-kicker {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.stats-note {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.total-label {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
 }
 
 .total {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 0 4px;
+  gap: 10px;
 }
 
 .total-number {
-  font-size: 36px;
+  font-size: 52px;
   font-weight: 800;
   letter-spacing: -0.03em;
   color: var(--heading);
@@ -1653,7 +1710,7 @@ body.is-drag-active {
 }
 
 .squares {
-  padding: 0 4px;
+  padding: 0;
 }
 
 .sq-months,
@@ -1705,6 +1762,10 @@ body.is-drag-active {
   flex-direction: column;
 }
 
+.bests {
+  gap: 6px;
+}
+
 .best-row {
   width: 100%;
   border: none;
@@ -1712,10 +1773,14 @@ body.is-drag-active {
   color: var(--text);
   text-align: left;
   display: grid;
-  grid-template-columns: 64px 84px 1fr;
+  grid-template-columns: 64px 96px 1fr;
   align-items: baseline;
   gap: 8px;
-  padding: 9px 4px;
+  padding: 12px 0;
+}
+
+.best-row.is-empty .best-time {
+  color: #cfc9c3;
 }
 
 .best-dist {
@@ -1723,7 +1788,7 @@ body.is-drag-active {
 }
 
 .best-time {
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 800;
   color: var(--heading);
 }

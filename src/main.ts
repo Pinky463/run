@@ -48,6 +48,7 @@ const state = {
   interval: undefined as { from: number; to: number } | undefined, // selection on the Interval tab
   settingsOpen: false,
   statsOpen: false,
+  statsSlide: 0,
   storage: {} as Pick<SettingsInfo, 'persisted' | 'usage'>,
   lastBackup: undefined as number | undefined,
   planDraft: undefined as PlanDraft | undefined, // the plan form, when open
@@ -98,7 +99,7 @@ function render() {
     content = settingsPageHtml({ zone: state.zone, runCount: state.runs.length, planCount: state.plans.length, lastBackup: state.lastBackup, ...state.storage }, now);
     activeTab = 'today';
   } else if (state.statsOpen) {
-    content = statsPageHtml(state.runs, now);
+    content = statsPageHtml(state.runs, now, state.statsSlide);
     activeTab = 'runs';
   } else if (state.planDraft) {
     content = planFormHtml(state.planDraft, state.planError, now, state.plans);
@@ -107,6 +108,21 @@ function render() {
   else if (state.tab === 'plan') content = planPageHtml(state.runs, state.plans, state.calendars.plan, now);
   else content = todayPageHtml(state.runs, state.plans, state.calendars.today, now, needsBackupReminder(state.runs.length, state.lastBackup, now));
   page.innerHTML = banner + content;
+
+  // Stats: the pager scrolls sideways; keep the pills in step and remember the page.
+  const pager = page.querySelector<HTMLElement>('.stats-pager');
+  if (pager) {
+    pager.scrollLeft = state.statsSlide * pager.clientWidth;
+    pager.addEventListener('scroll', () => {
+      const i = Math.round(pager.scrollLeft / pager.clientWidth);
+      if (i === state.statsSlide) return;
+      state.statsSlide = i;
+      page.querySelectorAll<HTMLElement>('.stats-pill').forEach((b, j) => {
+        b.classList.toggle('is-active', j === i);
+        b.setAttribute('aria-pressed', String(j === i));
+      });
+    }, { passive: true });
+  }
 
   // The map can only be created once its element is on the page.
   const mapEl = page.querySelector<HTMLElement>('#run-map');
@@ -286,8 +302,16 @@ app.addEventListener('click', async (e) => {
       closeOverlay();
       break;
     case 'open-stats':
-      openOverlay(() => (state.statsOpen = true));
+      openOverlay(() => {
+        state.statsOpen = true;
+        state.statsSlide = 0;
+      });
       break;
+    case 'stats-slide': {
+      const pager = page.querySelector<HTMLElement>('.stats-pager');
+      pager?.scrollTo({ left: Number(el.dataset.i) * pager.clientWidth, behavior: 'smooth' });
+      break;
+    }
     case 'export-backup':
       await exportBackup();
       break;

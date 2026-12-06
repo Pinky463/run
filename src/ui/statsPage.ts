@@ -2,7 +2,7 @@
 // squares, and personal bests.
 
 import type { Run } from '../model/run';
-import { daySquares, personalBests, yearTotals, type TypeKey } from '../analysis/records';
+import { daySquares, personalBests, yearTotals, type DaySquare, type TypeKey } from '../analysis/records';
 import { RUN_TYPES, typeColor } from './colors';
 import { duration, km } from './format';
 import { icons } from './icons';
@@ -10,29 +10,45 @@ import { icons } from './icons';
 const TYPE_KEYS: TypeKey[] = [...RUN_TYPES, 'none'];
 const keyColor = (k: TypeKey) => typeColor(k === 'none' ? undefined : k);
 
-export function statsPageHtml(runs: Run[], now = Date.now()): string {
+export const STATS_SLIDES = ['This year', 'Weeks', 'Bests'];
+
+/**
+ * Three pages side by side that you swipe (or tap the pills) through:
+ * this year's totals, the last 18 weeks, personal bests.
+ */
+export function statsPageHtml(runs: Run[], now = Date.now(), slide = 0): string {
   const year = new Date(now).getFullYear();
   const totals = yearTotals(runs, year);
+  const weeks = daySquares(runs, now, 18);
+  const runDays = weeks.flat().filter((d) => d.run !== undefined).length;
+  const pills = STATS_SLIDES.map(
+    (name, i) => `<button class="stats-pill${i === slide ? ' is-active' : ''}" data-action="stats-slide" data-i="${i}" aria-pressed="${i === slide}">${name}</button>`,
+  ).join('');
   return `
     <button class="back" data-action="close-stats">${icons.left}Back</button>
     <h1>Stats</h1>
+    <nav class="stats-pills" aria-label="Stats pages">${pills}</nav>
 
-    <section class="stats-section">
-      <div class="row-between list-head"><strong>${year}</strong><span class="muted small">${totals.count} run${totals.count === 1 ? '' : 's'}</span></div>
-      ${totalHtml(km(totals.distance), 'km', totals.distance, (k) => totals.byType[k]?.distance ?? 0)}
-      ${totalHtml(hoursText(totals.seconds), '', totals.seconds, (k) => totals.byType[k]?.seconds ?? 0)}
-      ${legendHtml(TYPE_KEYS.filter((k) => totals.byType[k]))}
-    </section>
+    <div class="stats-pager" data-slide="${slide}">
+      <section class="stats-slide" aria-label="This year">
+        <p class="stats-kicker">${year} · ${totals.count} run${totals.count === 1 ? '' : 's'}</p>
+        ${totalHtml('Distance', km(totals.distance), 'km', totals.distance, (k) => totals.byType[k]?.distance ?? 0)}
+        ${totalHtml('Time', hoursText(totals.seconds), '', totals.seconds, (k) => totals.byType[k]?.seconds ?? 0)}
+        ${legendHtml(TYPE_KEYS.filter((k) => totals.byType[k]))}
+      </section>
 
-    <section class="stats-section">
-      <div class="row-between list-head"><strong>Last 18 weeks</strong><span class="muted small">a square per day</span></div>
-      ${squaresHtml(runs, now)}
-    </section>
+      <section class="stats-slide" aria-label="Last 18 weeks">
+        <p class="stats-kicker">Last 18 weeks · ${runDays} run day${runDays === 1 ? '' : 's'}</p>
+        ${squaresHtml(weeks)}
+        <p class="muted small stats-note">A square per day, Monday at the top. Tap a coloured day to open that run.</p>
+      </section>
 
-    <section class="stats-section">
-      <div class="row-between list-head"><strong>Personal bests</strong><span class="muted small">fastest stretch in any run</span></div>
-      ${bestsHtml(runs)}
-    </section>`;
+      <section class="stats-slide" aria-label="Personal bests">
+        <p class="stats-kicker">Personal bests</p>
+        ${bestsHtml(runs)}
+        <p class="muted small stats-note">The fastest stretch of each distance inside any run, measured by GPS.</p>
+      </section>
+    </div>`;
 }
 
 /** "58 h 12 min" */
@@ -43,13 +59,14 @@ function hoursText(seconds: number): string {
 }
 
 /** A big number with a bar under it, split by run type. */
-function totalHtml(value: string, unit: string, total: number, part: (k: TypeKey) => number): string {
+function totalHtml(label: string, value: string, unit: string, total: number, part: (k: TypeKey) => number): string {
   const segments = total > 0
     ? TYPE_KEYS.map((k) => ({ k, v: part(k) })).filter((x) => x.v > 0)
         .map((x) => `<span style="flex: ${x.v}; background: ${keyColor(x.k)}"></span>`).join('')
     : '';
   return `
     <div class="total">
+      <span class="total-label">${label}</span>
       <span class="total-number">${value}${unit ? `<span class="total-unit"> ${unit}</span>` : ''}</span>
       <span class="total-bar">${segments}</span>
     </div>`;
@@ -60,8 +77,7 @@ function legendHtml(keys: TypeKey[]): string {
   return `<div class="type-legend">${keys.map((k) => `<span><i style="background: ${keyColor(k)}"></i>${k === 'none' ? 'No type' : k}</span>`).join('')}</div>`;
 }
 
-function squaresHtml(runs: Run[], now: number): string {
-  const weeks = daySquares(runs, now, 18);
+function squaresHtml(weeks: DaySquare[][]): string {
   const months = weeks
     .map((w, i) => {
       const first = new Date(w[0].date + 'T12:00');
@@ -89,7 +105,7 @@ function bestsHtml(runs: Run[]): string {
   const rows = personalBests(runs)
     .map((b) => {
       const label = `<span class="best-dist">${distanceName(b.distance)}</span>`;
-      if (b.seconds === undefined) return `<li><span class="best-row">${label}<span class="best-time muted">–</span><span class="muted small">no run this long yet</span></span></li>`;
+      if (b.seconds === undefined) return `<li><span class="best-row is-empty">${label}<span class="best-time">–</span><span class="muted small">no run this long yet</span></span></li>`;
       const pace = duration(Math.round((b.seconds / b.distance) * 1000));
       const date = new Date(b.date!).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
       return `<li><button class="best-row" data-action="open-run" data-id="${b.runId}">${label}<span class="best-time">${duration(Math.round(b.seconds))}</span><span class="muted small">${pace}/km · ${date}</span></button></li>`;
