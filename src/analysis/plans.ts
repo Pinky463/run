@@ -4,7 +4,7 @@
 
 import type { PlannedRun } from '../model/plan';
 import type { Run } from '../model/run';
-import { dayKey } from './weeks';
+import { dayKey, startOfWeek } from './weeks';
 
 /** When a run happened: its start time, or the import time for files without times. */
 export const runDay = (run: Run) => dayKey(run.startTime ?? run.importedAt);
@@ -26,4 +26,29 @@ export function applyPlanType(run: Run, plans: PlannedRun[]): Run {
   if (run.type) return run;
   const plan = planForDay(plans, runDay(run));
   return plan?.type && !plan.skipped ? { ...run, type: plan.type } : run;
+}
+
+/** Plans grouped per week (Monday first), in date order, with planned km (skipped plans don't count). */
+export function plansByWeek(plans: PlannedRun[]): { start: Date; plans: PlannedRun[]; km: number }[] {
+  const weeks: { start: Date; plans: PlannedRun[]; km: number }[] = [];
+  for (const p of [...plans].sort((a, b) => a.date.localeCompare(b.date))) {
+    const start = startOfWeek(new Date(p.date + 'T12:00'));
+    let week = weeks[weeks.length - 1];
+    if (!week || week.start.getTime() !== start.getTime()) weeks.push((week = { start, plans: [], km: 0 }));
+    week.plans.push(p);
+    if (!p.skipped) week.km += p.distance;
+  }
+  return weeks;
+}
+
+/**
+ * The plans to save when moving plan `id` to `date`. If another plan is
+ * already on that day, the two swap days. Returns [] when nothing changes.
+ */
+export function movePlan(plans: PlannedRun[], id: string, date: string): PlannedRun[] {
+  const plan = plans.find((p) => p.id === id);
+  if (!plan || plan.date === date) return [];
+  const moved: PlannedRun = { ...plan, date, skipped: false };
+  const other = plans.find((p) => p.date === date && p.id !== id);
+  return other ? [moved, { ...other, date: plan.date, skipped: false }] : [moved];
 }

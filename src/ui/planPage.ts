@@ -2,8 +2,8 @@
 
 import type { Run, RunType } from '../model/run';
 import type { PlannedRun } from '../model/plan';
-import { dayKey } from '../analysis/weeks';
-import { runsOnDay } from '../analysis/plans';
+import { dayKey, startOfWeek } from '../analysis/weeks';
+import { plansByWeek, runsOnDay } from '../analysis/plans';
 import { calendarHtml, type CalendarView } from './calendar';
 import { esc, formatPlanKm } from './format';
 import { RUN_TYPES, typeColor, typeInk, typeOnColor } from './colors';
@@ -20,12 +20,31 @@ export interface PlanDraft {
 export function planPageHtml(runs: Run[], plans: PlannedRun[], view: CalendarView, now = Date.now()): string {
   const today = dayKey(now);
   const upcoming = plans.filter((p) => p.date >= today);
-  const rows = upcoming.map((p) => planRowHtml(p, today, runsOnDay(runs, p.date).length > 0)).join('');
+  const thisMonday = startOfWeek(now).getTime();
+  const weeks = plansByWeek(upcoming)
+    .map((w) => {
+      const rows = w.plans.map((p) => planRowHtml(p, today, runsOnDay(runs, p.date).length > 0)).join('');
+      return `
+        <div class="row-between list-head"><strong>${weekTitle(w.start, thisMonday)}</strong><span class="muted small">${formatPlanKm(w.km)} km</span></div>
+        <ul class="plan-list">${rows}</ul>`;
+    })
+    .join('');
   return `
     <header class="page-head"><h1>Plan</h1><button class="btn btn-primary btn-small" data-action="new-plan">+ Plan run</button></header>
     ${calendarHtml({ id: 'plan', look: 'detailed', view, runs, plans, now })}
-    <div class="row-between list-head"><strong>Upcoming</strong><span class="muted small">${upcoming.length ? `${upcoming.length} planned` : ''}</span></div>
-    ${upcoming.length ? `<ul class="plan-list">${rows}</ul>` : `<p class="card empty muted">Nothing planned yet. Tap “+ Plan run” to add one.</p>`}`;
+    ${upcoming.length ? weeks : `<p class="card empty muted">Nothing planned yet. Tap a day in the calendar or “+ Plan run” to add one.</p>`}`;
+}
+
+/** "This week", "Next week", or "15–21 Dec" (or "29 Dec – 4 Jan"). */
+function weekTitle(monday: Date, thisMonday: number): string {
+  const weeksAway = Math.round((monday.getTime() - thisMonday) / (7 * 24 * 3600 * 1000));
+  if (weeksAway === 0) return 'This week';
+  if (weeksAway === 1) return 'Next week';
+  const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+  const month = (d: Date) => d.toLocaleDateString('en-GB', { month: 'short' });
+  return monday.getMonth() === sunday.getMonth()
+    ? `${monday.getDate()}–${sunday.getDate()} ${month(sunday)}`
+    : `${monday.getDate()} ${month(monday)} – ${sunday.getDate()} ${month(sunday)}`;
 }
 
 function planRowHtml(p: PlannedRun, today: string, done: boolean): string {

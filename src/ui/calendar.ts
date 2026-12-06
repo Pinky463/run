@@ -1,6 +1,6 @@
 // The calendar used on all three pages. Two looks:
 // - "activity" (Runs): no dates, a coloured dot for each day with a run.
-// - "detailed" (Today, Plan): dates, filled circles for runs, dashed rings for planned runs.
+// - "detailed" (Today, Plan): dates, filled circles for runs, rings for planned runs.
 // It folds between the current week and a whole month.
 
 import type { Run } from '../model/run';
@@ -85,22 +85,23 @@ function activityCell(k: string, today: string, dim: boolean, dayRuns?: Run[]): 
   return `<span class="cal-cell"><span class="cal-dot${k === today ? ' is-today' : ''}${dimClass}"></span></span>`;
 }
 
-/** Today and Plan pages: dates, runs as filled circles, plans as dashed rings; tap an empty day (today or later) to plan a run. */
+/** Today and Plan pages: dates, runs as filled circles, plans as rings; tap an empty day (today or later) to plan a run. */
 function detailedCell(d: Date, k: string, today: string, dim: boolean, dayRuns?: Run[], plan?: PlannedRun): string {
   const n = d.getDate();
   const classes = ['cal-day', dim ? 'is-dim' : '', k === today ? 'is-today' : ''].filter(Boolean).join(' ');
   let inner: string;
   if (dayRuns) {
     const r = dayRuns[0];
-    inner = `<button class="${classes} is-run" style="--c: ${typeColor(r.type)}; --on: ${typeOnColor(r.type)}" data-action="open-run" data-id="${r.id}" aria-label="${shortDate(d.getTime())}: run, ${km(r.stats.distance)} km">${n}</button>`;
+    inner = `<button data-date="${k}" class="${classes} is-run" style="--c: ${typeColor(r.type)}; --on: ${typeOnColor(r.type)}" data-action="open-run" data-id="${r.id}" aria-label="${shortDate(d.getTime())}: run, ${km(r.stats.distance)} km">${n}</button>`;
   } else if (plan) {
     const missed = k < today ? ' is-missed' : '';
-    inner = `<button class="${classes} is-plan${missed}" style="--ink: ${typeInk(plan.type)}" data-action="edit-plan" data-id="${plan.id}" aria-label="${shortDate(d.getTime())}: planned ${plan.distance} km ${plan.type ?? ''}">${n}</button>`;
+    // Plans can also be dragged to another day (see calendarDrag.ts).
+    inner = `<button data-date="${k}" class="${classes} is-plan${missed}" style="--ink: ${typeInk(plan.type)}" data-action="edit-plan" data-id="${plan.id}" data-drag-plan="${plan.id}" aria-label="${shortDate(d.getTime())}: planned ${plan.distance} km ${plan.type ?? ''}">${n}</button>`;
   } else if (k >= today) {
     // An empty day from today on: tap to plan a run on that date.
-    inner = `<button class="${classes} is-free" data-action="new-plan-on" data-date="${k}" aria-label="${shortDate(d.getTime())}: plan a run">${n}</button>`;
+    inner = `<button data-date="${k}" class="${classes} is-free" data-action="new-plan-on" aria-label="${shortDate(d.getTime())}: plan a run">${n}</button>`;
   } else {
-    inner = `<span class="${classes}">${n}</span>`;
+    inner = `<span data-date="${k}" class="${classes}">${n}</span>`;
   }
   return `<span class="cal-cell is-detailed">${inner}<span class="cal-mark"></span></span>`;
 }

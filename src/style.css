@@ -652,7 +652,7 @@ button.link {
 }
 
 .cal-day.is-plan {
-  border: 2px dashed var(--ink);
+  border: 2px solid var(--ink);
   color: var(--ink);
   font-weight: 700;
 }
@@ -729,20 +729,20 @@ button.link {
 }
 
 .hero-number {
-  font-size: 76px;
+  font-size: 48px;
   font-weight: 800;
-  letter-spacing: -0.04em;
-  line-height: 0.85;
+  letter-spacing: -0.03em;
+  line-height: 0.9;
 }
 
 .hero-unit {
-  font-size: 22px;
+  font-size: 17px;
   font-weight: 700;
   line-height: 1.15;
 }
 
 .hero-type {
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -1092,4 +1092,37 @@ button.link {
   .cal-day.is-free:hover {
     background: var(--tint);
   }
+}
+
+/* dragging a planned run in the calendar */
+.cal-day.is-plan {
+  touch-action: manipulation;
+  -webkit-touch-callout: none; /* no iOS "copy/look up" bubble while holding */
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.cal-day.is-dragging {
+  opacity: 0.3;
+}
+
+.cal-day.is-drop-target {
+  background: var(--tint);
+  box-shadow: 0 0 0 2px var(--button);
+}
+
+.drag-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 2000;
+  pointer-events: none;
+  background: var(--card);
+  box-shadow: 0 6px 16px rgba(31, 20, 32, 0.25);
+}
+
+body.is-drag-active {
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: grabbing;
 }

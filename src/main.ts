@@ -9,7 +9,8 @@ import { trimEnds, visibleSlice } from './analysis/privacy';
 import { buildProfile } from './analysis/profile';
 import { backupFileName, BackupError, makeBackup, newItems, parseBackup } from './import/backup';
 import { dayKey } from './analysis/weeks';
-import { planForDay, runDay } from './analysis/plans';
+import { movePlan, planForDay, runDay } from './analysis/plans';
+import { enablePlanDrag } from './ui/calendarDrag';
 import type { CalendarId, CalendarView } from './ui/calendar';
 import { runsPageHtml } from './ui/runsPage';
 import { defaultInterval, intervalResultHtml, runPageHtml, type DetailTab } from './ui/runPage';
@@ -436,6 +437,12 @@ fileInput.addEventListener('change', async () => {
     const d = new Date(newest.startTime);
     state.calendars.runs = { year: d.getFullYear(), month: d.getMonth(), open: true };
   }
+  await reload();
+});
+
+// Dragging a planned run to another day in the calendar (Today and Plan).
+enablePlanDrag(page, () => dayKey(new Date()), async (id, date) => {
+  for (const p of movePlan(state.plans, id, date)) await planStore.putPlan(p);
   await reload();
 });
 

@@ -113,8 +113,48 @@ describe('Plan page', () => {
 describe('calendar: tap a free day to plan', () => {
   it('empty days from today on can be tapped, past empty days cannot', () => {
     const html = calendarHtml({ id: 'plan', look: 'detailed', view: { year: 2026, month: 10, open: true }, runs: [], plans: [], now: noon(2026, 10, 22) });
-    expect(html).toContain('data-action="new-plan-on" data-date="2026-11-22"');
-    expect(html).toContain('data-action="new-plan-on" data-date="2026-11-30"');
-    expect(html).not.toContain('data-date="2026-11-21"');
+    const free = (day: string) => new RegExp(`data-date="${day}"[^>]*data-action="new-plan-on"`).test(html);
+    expect(free('2026-11-22')).toBe(true);
+    expect(free('2026-11-30')).toBe(true);
+    expect(free('2026-11-21')).toBe(false);
+  });
+});
+
+describe('plans per week and moving plans', () => {
+  it('groups plans by week (Monday first) with planned km, skipped not counted', async () => {
+    const { plansByWeek } = await import('../src/analysis/plans');
+    const weeks = plansByWeek([
+      plan('2026-12-14', { distance: 8 }), // Monday
+      plan('2026-12-08', { distance: 5 }),
+      plan('2026-12-13', { distance: 10 }), // Sunday, same week as the 8th
+      plan('2026-12-10', { distance: 4, skipped: true }),
+    ]);
+    expect(weeks.map((w) => w.plans.length)).toEqual([3, 1]);
+    expect(weeks.map((w) => w.km)).toEqual([15, 8]);
+  });
+
+  it('moving to a free day changes only that plan', async () => {
+    const { movePlan } = await import('../src/analysis/plans');
+    const plans = [plan('2026-12-08', { skipped: true })];
+    expect(movePlan(plans, 'p-2026-12-08', '2026-12-09')).toEqual([{ ...plans[0], date: '2026-12-09', skipped: false }]);
+    expect(movePlan(plans, 'p-2026-12-08', '2026-12-08')).toEqual([]);
+  });
+
+  it('moving onto another plan swaps the two days', async () => {
+    const { movePlan } = await import('../src/analysis/plans');
+    const plans = [plan('2026-12-08', { distance: 5 }), plan('2026-12-09', { distance: 12 })];
+    const saved = movePlan(plans, 'p-2026-12-08', '2026-12-09');
+    expect(saved.map((p) => [p.id, p.date])).toEqual([
+      ['p-2026-12-08', '2026-12-09'],
+      ['p-2026-12-09', '2026-12-08'],
+    ]);
+  });
+
+  it('Plan page shows week headers with km, and plans can be dragged', () => {
+    const plans = [plan('2026-11-23', { distance: 6 }), plan('2026-11-25', { distance: 4.5 }), plan('2026-12-02', { distance: 10 })];
+    const html = planPageHtml([], plans, { year: 2026, month: 10, open: true }, noon(2026, 10, 22)); // Sunday 22 Nov
+    expect(html).toContain('<strong>Next week</strong><span class="muted small">10.5 km</span>');
+    expect(html).toContain('<strong>30 Nov – 6 Dec</strong><span class="muted small">10 km</span>');
+    expect(html).toContain('data-drag-plan="p-2026-11-23"');
   });
 });
