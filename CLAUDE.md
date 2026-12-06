@@ -102,5 +102,5 @@ These were decided in an earlier planning conversation. Don't revisit them unles
 
 ## Open questions for the user
 
-- Can you provide a sample GPX file from **OutRun** (the one that was rejected) and one from **WorkoutGPX**? They're needed to test the parser.
+- A real **OutRun** GPX imported fine on the iPhone (2026-12-06, user's own file, not in the repo). Still needed: a **WorkoutGPX** export to test with (its format is still assumed).
 - App name? ("Runlog" is a placeholder.) UI language is decided: English.
