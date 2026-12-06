@@ -105,7 +105,8 @@ describe('Plan page', () => {
     expect(fresh).not.toContain('delete-plan');
     const editing = planFormHtml({ id: 'x', date: '2026-11-23', distance: '6.5', type: 'Long' });
     expect(editing).toContain('value="6.5"');
-    expect(editing).toContain('value="Long" checked');
+    expect(editing).toContain('value="Long" aria-label="Long" checked');
+    expect(editing).toContain('<span class="form-value" id="plan-type-name">Long</span>');
     expect(editing).toContain('delete-plan');
   });
 });

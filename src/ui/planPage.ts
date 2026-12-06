@@ -102,15 +102,12 @@ export function planFormHtml(draft: PlanDraft, error = '', now = Date.now(), pla
 
   const kmChips = QUICK_KM.map((k) => `<button type="button" class="km-chip" data-action="pick-km" data-km="${k}">${k}</button>`).join('');
 
-  const typeOptions = (['', ...RUN_TYPES] as (RunType | '')[])
-    .map((t) => {
-      const style = t ? `--c: ${typeColor(t)}; --on: ${typeOnColor(t)}` : '--c: var(--tint); --on: var(--text)';
-      return `
-        <label class="type-option" style="${style}">
-          <input type="radio" name="type" value="${t}"${draft.type === t ? ' checked' : ''}>
-          <span>${t || 'No type'}</span>
-        </label>`;
-    })
+  // Type: small colour squares; the ring marks the chosen one, its name shows on the right.
+  const typeSquares = (['', ...RUN_TYPES] as (RunType | '')[])
+    .map((t) => `
+        <label class="type-square${t ? '' : ' is-none'}" style="${t ? `--c: ${typeColor(t)}` : ''}" title="${t || 'No type'}">
+          <input type="radio" name="type" value="${t}" aria-label="${t || 'No type'}"${draft.type === t ? ' checked' : ''}>
+        </label>`)
     .join('');
 
   return `
@@ -118,21 +115,31 @@ export function planFormHtml(draft: PlanDraft, error = '', now = Date.now(), pla
     <h1>${draft.id ? 'Edit planned run' : 'Plan a run'}</h1>
     <div id="plan-preview">${planPreviewHtml(draft, now)}</div>
     <form class="plan-form" data-form="plan" novalidate>
-      <fieldset class="form-part">
-        <legend>When</legend>
+      <div class="form-section">
+        <div class="form-row">
+          <label class="form-label" for="plan-date">When</label>
+          <input class="date-field" id="plan-date" type="date" name="date" value="${esc(draft.date)}" required>
+        </div>
         <div class="day-chips">${dayChips}</div>
-        <label class="other-date">Or pick a date<input type="date" name="date" value="${esc(draft.date)}" required></label>
-      </fieldset>
-      <fieldset class="form-part">
-        <legend>Distance</legend>
-        <div class="km-stepper">
-          <button type="button" class="step-btn" data-action="km-step" data-step="-0.5" aria-label="Half a kilometre less">−</button>
-          <label class="km-field"><input type="number" name="distance" inputmode="decimal" step="0.1" min="0.1" value="${esc(draft.distance)}" placeholder="0" aria-label="Distance in km" required><span aria-hidden="true">km</span></label>
-          <button type="button" class="step-btn" data-action="km-step" data-step="0.5" aria-label="Half a kilometre more">+</button>
+      </div>
+      <div class="form-section">
+        <div class="form-row">
+          <label class="form-label" for="plan-km">Distance</label>
+          <div class="km-stepper">
+            <button type="button" class="step-btn" data-action="km-step" data-step="-0.5" aria-label="Half a kilometre less">−</button>
+            <span class="km-field"><input id="plan-km" type="number" name="distance" inputmode="decimal" step="0.1" min="0.1" value="${esc(draft.distance)}" placeholder="0" required><span aria-hidden="true">km</span></span>
+            <button type="button" class="step-btn" data-action="km-step" data-step="0.5" aria-label="Half a kilometre more">+</button>
+          </div>
         </div>
         <div class="km-chips">${kmChips}</div>
-      </fieldset>
-      <fieldset class="form-part type-options"><legend>Type</legend>${typeOptions}</fieldset>
+      </div>
+      <div class="form-section">
+        <div class="form-row">
+          <span class="form-label" id="plan-type-label">Type</span>
+          <span class="form-value" id="plan-type-name">${draft.type || 'No type'}</span>
+        </div>
+        <div class="type-squares" role="radiogroup" aria-labelledby="plan-type-label">${typeSquares}</div>
+      </div>
       ${error ? `<p class="form-error" role="alert">${esc(error)}</p>` : ''}
       <button class="btn btn-primary btn-save" type="submit">${draft.id ? 'Save changes' : 'Add to plan'}</button>
       ${draft.id ? `<button class="btn btn-danger" type="button" data-action="delete-plan">Delete planned run</button>` : ''}

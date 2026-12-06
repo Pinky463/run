@@ -410,6 +410,8 @@ function updatePlanForm(form: HTMLFormElement) {
     type: String(data.get('type') ?? '') as RunType | '',
   };
   page.querySelector('#plan-preview')!.innerHTML = planPreviewHtml(draft);
+  const typeName = page.querySelector('#plan-type-name');
+  if (typeName) typeName.textContent = draft.type || 'No type';
   form.querySelectorAll<HTMLElement>('.day-chip').forEach((chip) => {
     const on = chip.dataset.date === draft.date;
     chip.classList.toggle('is-selected', on);

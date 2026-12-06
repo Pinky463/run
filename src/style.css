@@ -944,52 +944,6 @@ button.link {
   gap: 5px;
 }
 
-/* plan form: type choice as coloured pills (real radio buttons underneath) */
-.type-options {
-  border: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.type-options legend {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--muted);
-  padding: 0 0 6px;
-}
-
-.type-option input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.type-option span {
-  height: 46px;
-  border-radius: 14px;
-  border: 2px solid var(--c);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  font-weight: 700;
-  color: var(--text);
-  cursor: pointer;
-}
-
-.type-option input:checked + span {
-  background: var(--c);
-  color: var(--on);
-}
-
-.type-option input:focus-visible + span {
-  outline: 2px solid var(--text);
-  outline-offset: 2px;
-}
-
 .form-error {
   margin: 0;
   color: var(--accent);
@@ -1244,7 +1198,7 @@ body.is-drag-active {
   right: -12px;
 }
 
-/* ---- plan form ---- */
+/* ---- plan form: compact, no cards; three sections split by thin lines ---- */
 
 .ticket-preview {
   pointer-events: none;
@@ -1253,35 +1207,55 @@ body.is-drag-active {
 .plan-form {
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  padding-top: 6px;
+  padding-top: 4px;
 }
 
-.form-part {
-  border: none;
-  margin: 0;
-  padding: 0;
-  min-width: 0;
+.form-section {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
 }
 
-.form-part legend,
-.type-options legend {
-  font-size: 13px;
+/* label on the left, value or field on the right */
+.form-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+}
+
+.form-label {
+  font-size: 15px;
   font-weight: 700;
   color: var(--heading);
-  padding: 0 0 10px;
 }
 
-/* the next 14 days, scrolling sideways */
+.form-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.date-field {
+  font: inherit;
+  font-size: 16px; /* 16px stops iPhone from zooming in on focus */
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 6px 10px;
+  background: var(--card);
+}
+
+/* the next 14 days as a quiet row of dates; only the chosen one is filled */
 .day-chips {
   display: flex;
-  gap: 6px;
+  gap: 2px;
   overflow-x: auto;
   margin: 0 -16px;
-  padding: 2px 16px 6px;
+  padding: 0 12px 2px;
   scrollbar-width: none;
 }
 
@@ -1291,108 +1265,79 @@ body.is-drag-active {
 
 .day-chip {
   flex: none;
-  width: 50px;
-  height: 64px;
+  width: 46px;
   border: none;
-  border-radius: 14px;
-  background: var(--card);
-  box-shadow: var(--shadow);
+  background: none;
+  padding: 2px 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 1px;
-  padding: 0;
+  gap: 2px;
 }
 
 .day-chip-dow {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--muted);
 }
 
 .day-chip-num {
-  font-size: 18px;
-  font-weight: 800;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 700;
 }
 
-.day-chip-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 2px;
-}
-
-.day-chip.is-selected {
+.day-chip.is-selected .day-chip-num {
   background: var(--button);
   color: #fff;
 }
 
-.day-chip.is-selected .day-chip-dow {
-  color: #fff;
-  opacity: 0.8;
+.day-chip-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 2px;
 }
 
-.other-date {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.other-date input,
-.km-field input {
-  font: inherit;
-  font-size: 16px; /* 16px stops iPhone from zooming in on focus */
-  color: var(--text);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 8px 12px;
-  background: var(--card);
-}
-
-/* distance: − [ 7.5 km ] + */
+/* distance: (−) 7.5 km (+) */
 .km-stepper {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .step-btn {
-  width: 52px;
-  height: 52px;
+  width: 36px;
+  height: 36px;
   flex: none;
-  border: none;
-  border-radius: 14px;
-  background: var(--tint);
+  border: 1.5px solid var(--line);
+  border-radius: 18px;
+  background: none;
   color: var(--heading);
-  font-size: 26px;
-  font-weight: 600;
+  font-size: 20px;
+  font-weight: 500;
   line-height: 1;
+  padding: 0;
 }
 
 .km-field {
-  flex: 1;
   display: flex;
   align-items: baseline;
-  justify-content: center;
-  gap: 6px;
-  background: var(--card);
-  box-shadow: var(--shadow);
-  border-radius: 14px;
-  height: 64px;
-  align-items: center;
+  gap: 4px;
 }
 
 .km-field input {
-  width: 100px;
+  width: 64px;
   border: none;
   background: none;
   padding: 0;
   text-align: right;
-  font-size: 34px;
+  font: inherit;
+  font-size: 24px;
   font-weight: 800;
   color: var(--heading);
   -moz-appearance: textfield;
@@ -1405,24 +1350,25 @@ body.is-drag-active {
 }
 
 .km-field span {
-  font-size: 17px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--heading);
 }
 
 .km-chips {
   display: flex;
-  gap: 6px;
+  justify-content: flex-end;
+  gap: 2px;
 }
 
 .km-chip {
-  flex: 1;
-  height: 36px;
-  border: 1.5px solid var(--line);
-  border-radius: 12px;
+  min-width: 44px;
+  height: 32px;
+  border: none;
+  border-radius: 10px;
   background: none;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--muted);
 }
 
@@ -1430,16 +1376,51 @@ body.is-drag-active {
   background: var(--tint);
 }
 
-.type-options.form-part {
-  display: grid;
+/* type: a row of small colour squares (real radio buttons, visually hidden) */
+.type-squares {
+  display: flex;
+  gap: 14px;
+  padding: 2px 0 4px 2px;
 }
 
-.type-option span {
-  border-radius: 12px;
+.type-square {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: var(--c);
+  cursor: pointer;
+}
+
+.type-square.is-none {
+  background: none;
+  border: 1.5px dashed #cdb7c6;
+}
+
+.type-square input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.type-square:has(input:checked) {
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--heading);
+}
+
+.type-square:has(input:focus-visible) {
+  outline: 2px solid var(--text);
+  outline-offset: 5px;
 }
 
 .btn-save {
   justify-content: center;
-  height: 54px;
+  height: 52px;
   font-size: 16px;
+  margin-top: 18px;
+}
+
+.plan-form .btn-danger {
+  margin-top: 4px;
 }
