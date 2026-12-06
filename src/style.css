@@ -21,8 +21,8 @@
   --intervals-ink: #b3505b;
   --event: #f2b33d;
   --event-ink: #8a5c00;
-  --untyped: #b98aad;
-  --untyped-ink: #7a4d74;
+  --untyped: #d3cec8; /* warm grey for runs without a type */
+  --untyped-ink: #6f6862;
 
   --radius: 20px;
   --heading: #52154e; /* plum: page titles and key numbers ("Plum ink") */
@@ -1448,4 +1448,282 @@ body.is-drag-active {
 /* km per week: on the page, no card */
 .week-chart {
   padding: 0 4px;
+}
+
+/* ---- Runs: distance per week, each run a stacked block ---- */
+.head-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-light {
+  background: var(--card);
+  color: var(--heading);
+  box-shadow: var(--shadow);
+}
+
+.stack-chart {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+  height: 150px;
+  margin-top: 8px;
+}
+
+.stack-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 3px;
+  height: 100%;
+}
+
+.stack-block {
+  border-radius: 5px;
+  background: var(--c);
+}
+
+.stack-col .bar-label {
+  margin-top: 2px;
+}
+
+.stack-col.is-current .bar-label {
+  color: var(--heading);
+  font-weight: 800;
+}
+
+.stack-col.is-current .bar-value {
+  color: var(--text);
+  font-weight: 800;
+}
+
+/* ---- finished runs as postcards ---- */
+.postcards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.postcard {
+  width: 100%;
+  height: 100%;
+  border: none;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px 12px;
+  border-radius: 14px;
+  /* a faint inner frame, like the white edge of a postcard */
+  background: var(--card);
+  outline: 1px dashed #e7e1dc;
+  outline-offset: -5px;
+  color: var(--text);
+}
+
+.postcard-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+/* the date as a quiet postmark */
+.postmark {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding-top: 3px;
+}
+
+/* a little stamp in the type colour, with a perforated edge */
+.stamp {
+  width: 20px;
+  height: 24px;
+  flex: none;
+  border-radius: 3px;
+  background: var(--c);
+  outline: 2px dotted var(--card);
+  outline-offset: -2px;
+  transform: rotate(4deg);
+}
+
+.postcard-route {
+  width: 72px;
+  height: 72px;
+  align-self: center;
+  margin: 2px 0;
+}
+
+.postcard-route path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.postcard-km {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.postcard-km strong {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--heading);
+}
+
+.postcard-facts {
+  display: flex;
+  flex-direction: column;
+}
+
+.postcard-name {
+  color: var(--text);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- Stats page ---- */
+.stats-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.total {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 4px;
+}
+
+.total-number {
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--heading);
+  line-height: 1.05;
+}
+
+.total-unit {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--text);
+}
+
+.total-bar {
+  display: flex;
+  gap: 3px;
+  height: 12px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #ebe7e3;
+}
+
+.type-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 0 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.type-legend span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.type-legend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+
+.squares {
+  padding: 0 4px;
+}
+
+.sq-months,
+.sq-grid {
+  display: grid;
+  grid-template-columns: repeat(18, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.sq-months {
+  font-size: 11px;
+  color: var(--muted);
+  height: 16px;
+  white-space: nowrap;
+}
+
+.sq-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sq {
+  display: block;
+  aspect-ratio: 1;
+  border: none;
+  padding: 0;
+  border-radius: 4px;
+  background: #ebe7e3;
+}
+
+.sq.is-run {
+  background: var(--c);
+}
+
+.sq.is-future {
+  background: none;
+}
+
+.sq.is-today {
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--heading);
+}
+
+.bests {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.best-row {
+  width: 100%;
+  border: none;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  display: grid;
+  grid-template-columns: 64px 84px 1fr;
+  align-items: baseline;
+  gap: 8px;
+  padding: 9px 4px;
+}
+
+.best-dist {
+  font-weight: 700;
+}
+
+.best-time {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--heading);
 }

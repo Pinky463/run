@@ -75,19 +75,19 @@ describe('Runs page', () => {
   it('renders runs, the calendar and the chart without crashing, with names escaped', async () => {
     const { runsPageHtml } = await import('../src/ui/runsPage');
     const run = buildRun(outrun2, 'a.gpx').run;
-    const html = runsPageHtml([run], { year: 2026, month: 10, open: true }, Date.UTC(2026, 10, 24));
+    const html = runsPageHtml([run], Date.UTC(2026, 10, 24));
     expect(html).toContain('Run &amp; coffee &lt;3');
     expect(html).not.toContain('Run & coffee <3');
     expect(html).toContain('November 2026');
-    // a ticket: km on the stub, then the name, with date, time and pace once
-    expect(html).toContain('<span class="stub-km">0.5</span>');
-    expect(html).toContain('Fri 20 Nov · 2:30 · 5:00/km');
-    expect(html).toContain('class="ticket-route"');
-    expect(html.match(/cal-dot is-run/g)).toHaveLength(1);
+    // a postcard: date as postmark, km, pace and time; one block in the distance chart
+    expect(html).toContain('<span class="postmark">Fri 20 Nov</span>');
+    expect(html).toContain('<strong>0.50</strong> km');
+    expect(html).toContain('5:00/km · 2:30');
+    expect(html.match(/class="stack-block"/g)).toHaveLength(1);
   });
 
   it('shows an empty state without runs', async () => {
     const { runsPageHtml } = await import('../src/ui/runsPage');
-    expect(runsPageHtml([], { year: 2026, month: 11, open: true })).toContain('No runs yet');
+    expect(runsPageHtml([])).toContain('No runs yet');
   });
 });

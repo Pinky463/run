@@ -6,7 +6,7 @@ import { dayKey } from '../analysis/weeks';
 import { planForDay, runsOnDay } from '../analysis/plans';
 import { calendarHtml, type CalendarView } from './calendar';
 import { comingUpHtml } from './planPage';
-import { runTicketHtml } from './runsPage';
+import { postcardHtml } from './runsPage';
 import { formatPlanKm, km, pace } from './format';
 import { typeColor, typeOnColor } from './colors';
 import { icons } from './icons';
@@ -25,7 +25,7 @@ export function todayPageHtml(
     ${heroHtml(planForDay(plans, today), runsOnDay(runs, today)[0])}
     ${calendarHtml({ id: 'today', look: 'detailed', view, runs, plans, now })}
     <section class="coming-up">${comingUpHtml(runs, plans, now)}</section>
-    ${runs[0] ? lastRunHtml(runs[0]) : ''}
+    ${runs.length ? recentHtml(runs.slice(0, 2)) : ''}
     ${backupReminder ? `<button class="card reminder" data-action="open-settings"><span><strong>Time for a backup</strong><span class="muted small">Your runs only live in this browser.</span></span><span aria-hidden="true">›</span></button>` : ''}`;
 }
 
@@ -66,10 +66,11 @@ function heroHtml(plan: PlannedRun | undefined, run: Run | undefined): string {
     </section>`;
 }
 
-function lastRunHtml(run: Run): string {
+/** The latest runs as postcards (planned runs are tickets, finished runs postcards). */
+function recentHtml(recent: Run[]): string {
   return `
     <section class="coming-up">
-      <div class="row-between list-head"><strong>Last run</strong></div>
-      ${runTicketHtml(run)}
+      <div class="row-between list-head"><strong>Recent runs</strong><button class="link small" data-tab="runs">All runs ›</button></div>
+      <ul class="postcards">${recent.map((r) => `<li>${postcardHtml(r)}</li>`).join('')}</ul>
     </section>`;
 }

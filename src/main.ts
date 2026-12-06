@@ -13,6 +13,7 @@ import { movePlan, planForDay, runDay } from './analysis/plans';
 import { enablePlanDrag, lastDragEnd } from './ui/calendarDrag';
 import { shownMonday, type CalendarId, type CalendarView } from './ui/calendar';
 import { runsPageHtml } from './ui/runsPage';
+import { statsPageHtml } from './ui/statsPage';
 import { defaultInterval, intervalResultHtml, runPageHtml, type DetailTab } from './ui/runPage';
 import { needsBackupReminder, settingsPageHtml, type SettingsInfo } from './ui/settingsPage';
 import { attachInterval } from './ui/intervalControl';
@@ -46,6 +47,7 @@ const state = {
   detailTab: 'splits' as DetailTab, // tab shown on run detail
   interval: undefined as { from: number; to: number } | undefined, // selection on the Interval tab
   settingsOpen: false,
+  statsOpen: false,
   storage: {} as Pick<SettingsInfo, 'persisted' | 'usage'>,
   lastBackup: undefined as number | undefined,
   planDraft: undefined as PlanDraft | undefined, // the plan form, when open
@@ -95,10 +97,13 @@ function render() {
   } else if (state.settingsOpen) {
     content = settingsPageHtml({ zone: state.zone, runCount: state.runs.length, planCount: state.plans.length, lastBackup: state.lastBackup, ...state.storage }, now);
     activeTab = 'today';
+  } else if (state.statsOpen) {
+    content = statsPageHtml(state.runs, now);
+    activeTab = 'runs';
   } else if (state.planDraft) {
     content = planFormHtml(state.planDraft, state.planError, now, state.plans);
     activeTab = 'plan';
-  } else if (state.tab === 'runs') content = runsPageHtml(state.runs, state.calendars.runs, now, state.plans);
+  } else if (state.tab === 'runs') content = runsPageHtml(state.runs, now);
   else if (state.tab === 'plan') content = planPageHtml(state.runs, state.plans, state.calendars.plan, now);
   else content = todayPageHtml(state.runs, state.plans, state.calendars.today, now, needsBackupReminder(state.runs.length, state.lastBackup, now));
   page.innerHTML = banner + content;
@@ -172,12 +177,16 @@ function clearOverlay() {
   state.detailTab = 'splits';
   state.interval = undefined;
   state.settingsOpen = false;
+  state.statsOpen = false;
   state.planDraft = undefined;
   state.planError = '';
 }
 
 window.addEventListener('popstate', () => {
+  // Back from a run opened on the Stats page returns to Stats.
+  const keepStats = state.statsOpen && history.state?.overlay;
   clearOverlay();
+  if (keepStats) state.statsOpen = true;
   render();
 });
 
@@ -273,7 +282,11 @@ app.addEventListener('click', async (e) => {
       openOverlay(() => (state.settingsOpen = true));
       break;
     case 'close-settings':
+    case 'close-stats':
       closeOverlay();
+      break;
+    case 'open-stats':
+      openOverlay(() => (state.statsOpen = true));
       break;
     case 'export-backup':
       await exportBackup();

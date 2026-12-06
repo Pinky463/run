@@ -147,11 +147,11 @@ describe('run detail tabs', () => {
 });
 
 describe('Runs page list', () => {
-  it('lists all runs, whatever month the calendar shows, grouped by month', async () => {
+  it('lists all runs as postcards, grouped by month', async () => {
     const { runsPageHtml } = await import('../src/ui/runsPage');
     const nov = buildRun(sample, 'a.gpx', 0, 'nov').run;
     const oct = { ...nov, id: 'oct', startTime: Date.UTC(2026, 9, 3, 8) };
-    const html = runsPageHtml([nov, oct], { year: 2026, month: 0, open: true }, Date.UTC(2026, 11, 6));
+    const html = runsPageHtml([nov, oct], Date.UTC(2026, 11, 6));
     expect(html).toContain('data-id="nov"');
     expect(html).toContain('data-id="oct"');
     expect(html.indexOf('November 2026')).toBeLessThan(html.indexOf('October 2026'));
