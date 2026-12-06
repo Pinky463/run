@@ -105,8 +105,9 @@ describe('Plan page', () => {
     expect(fresh).not.toContain('delete-plan');
     const editing = planFormHtml({ id: 'x', date: '2026-11-23', distance: '6.5', type: 'Long' });
     expect(editing).toContain('value="6.5"');
-    expect(editing).toContain('value="Long" aria-label="Long" checked');
-    expect(editing).toContain('<span class="form-value" id="plan-type-name">Long</span>');
+    expect(editing).toContain('value="Long" checked');
+    expect(editing).toContain('<span class="type-name">Intervals</span>');
+    expect(editing).toContain('<span class="type-name">None</span>');
     expect(editing).toContain('delete-plan');
   });
 });
@@ -210,5 +211,15 @@ describe('plan form', () => {
     expect(planPreviewHtml({ date: '2026-11-23', distance: '', type: '' }, now)).toContain('<span class="stub-km">–</span>');
     expect(planPreviewHtml({ date: '2026-11-28', distance: '5', type: '' }, now)).toContain('In 6 days');
     expect(planPreviewHtml({ date: '', distance: '10', type: '' }, now)).toContain('Pick a day');
+  });
+});
+
+describe('ticket without a type', () => {
+  it('keeps the stub white with plum text until a type is chosen', async () => {
+    const { planPreviewHtml } = await import('../src/ui/planPage');
+    const none = planPreviewHtml({ date: '', distance: '', type: '' }, noon(2026, 10, 22));
+    expect(none).toContain('--c: var(--card); --on: var(--heading)');
+    expect(none).toContain('Pick a day');
+    expect(planPreviewHtml({ date: '', distance: '', type: 'Tempo' }, noon(2026, 10, 22))).toContain('--c: var(--tempo)');
   });
 });

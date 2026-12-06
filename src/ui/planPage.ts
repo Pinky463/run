@@ -57,7 +57,9 @@ function relativeDay(date: string, today: string): string {
   return days > 0 ? `In ${days} days` : `${-days} days ago`;
 }
 
-const ticketVars = (type?: RunType) => `--c: ${typeColor(type)}; --on: ${typeOnColor(type)}; --ink: ${typeInk(type)}`;
+/** Ticket colours; without a type the stub stays white with plum text. */
+const ticketVars = (type?: RunType) =>
+  type ? `--c: ${typeColor(type)}; --on: ${typeOnColor(type)}; --ink: ${typeInk(type)}` : '--c: var(--card); --on: var(--heading); --ink: var(--muted)';
 
 /**
  * The inside of a ticket: the distance on a stub in the type colour, a dashed
@@ -105,8 +107,11 @@ export function planFormHtml(draft: PlanDraft, error = '', now = Date.now(), pla
   // Type: small colour squares; the ring marks the chosen one, its name shows on the right.
   const typeSquares = (['', ...RUN_TYPES] as (RunType | '')[])
     .map((t) => `
-        <label class="type-square${t ? '' : ' is-none'}" style="${t ? `--c: ${typeColor(t)}` : ''}" title="${t || 'No type'}">
-          <input type="radio" name="type" value="${t}" aria-label="${t || 'No type'}"${draft.type === t ? ' checked' : ''}>
+        <label class="type-choice">
+          <span class="type-square${t ? '' : ' is-none'}" style="${t ? `--c: ${typeColor(t)}` : ''}">
+            <input type="radio" name="type" value="${t}"${draft.type === t ? ' checked' : ''}>
+          </span>
+          <span class="type-name">${t || 'None'}</span>
         </label>`)
     .join('');
 
@@ -136,7 +141,6 @@ export function planFormHtml(draft: PlanDraft, error = '', now = Date.now(), pla
       <div class="form-section">
         <div class="form-row">
           <span class="form-label" id="plan-type-label">Type</span>
-          <span class="form-value" id="plan-type-name">${draft.type || 'No type'}</span>
         </div>
         <div class="type-squares" role="radiogroup" aria-labelledby="plan-type-label">${typeSquares}</div>
       </div>

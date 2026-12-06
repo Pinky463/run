@@ -183,13 +183,6 @@ window.addEventListener('popstate', () => {
 
 const draftFor = (p: PlannedRun): PlanDraft => ({ id: p.id, date: p.date, distance: String(p.distance), type: p.type ?? '' });
 
-/** A sensible date for a new plan: today if nothing is planned today, otherwise the first free day after. */
-function freeDay(from = new Date()): string {
-  const d = new Date(from);
-  while (state.plans.some((p) => p.date === dayKey(d))) d.setDate(d.getDate() + 1);
-  return dayKey(d);
-}
-
 // ---- events ----
 
 app.addEventListener('click', async (e) => {
@@ -301,13 +294,12 @@ app.addEventListener('click', async (e) => {
 
     // plans
     case 'new-plan':
-      openOverlay(() => (state.planDraft = { date: freeDay(), distance: '', type: '' }));
+    case 'new-plan-today':
+      // No date yet: you choose it in the form (only tapping a calendar day picks one for you).
+      openOverlay(() => (state.planDraft = { date: '', distance: '', type: '' }));
       break;
     case 'new-plan-on':
       if (el.dataset.date) openOverlay(() => (state.planDraft = { date: el.dataset.date!, distance: '', type: '' }));
-      break;
-    case 'new-plan-today':
-      openOverlay(() => (state.planDraft = { date: dayKey(new Date()), distance: '', type: '' }));
       break;
     case 'edit-plan': {
       const plan = state.plans.find((p) => p.id === id);
@@ -410,8 +402,6 @@ function updatePlanForm(form: HTMLFormElement) {
     type: String(data.get('type') ?? '') as RunType | '',
   };
   page.querySelector('#plan-preview')!.innerHTML = planPreviewHtml(draft);
-  const typeName = page.querySelector('#plan-type-name');
-  if (typeName) typeName.textContent = draft.type || 'No type';
   form.querySelectorAll<HTMLElement>('.day-chip').forEach((chip) => {
     const on = chip.dataset.date === draft.date;
     chip.classList.toggle('is-selected', on);

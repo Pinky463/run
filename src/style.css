@@ -1198,7 +1198,7 @@ body.is-drag-active {
   right: -12px;
 }
 
-/* ---- plan form: compact, no cards; three sections split by thin lines ---- */
+/* ---- plan form: compact, no cards or lines; sections with headers, like the week groups on Plan ---- */
 
 .ticket-preview {
   pointer-events: none;
@@ -1207,15 +1207,14 @@ body.is-drag-active {
 .plan-form {
   display: flex;
   flex-direction: column;
-  padding-top: 4px;
+  gap: 24px;
+  padding-top: 10px;
 }
 
 .form-section {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--line);
 }
 
 /* label on the left, value or field on the right */
@@ -1230,13 +1229,8 @@ body.is-drag-active {
 .form-label {
   font-size: 15px;
   font-weight: 700;
-  color: var(--heading);
-}
-
-.form-value {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--muted);
+  color: var(--text);
+  padding-left: 4px;
 }
 
 .date-field {
@@ -1376,20 +1370,28 @@ body.is-drag-active {
   background: var(--tint);
 }
 
-/* type: a row of small colour squares (real radio buttons, visually hidden) */
+/* type: six small colour squares with their names (real radio buttons, visually hidden) */
 .type-squares {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.type-choice {
   display: flex;
-  gap: 14px;
-  padding: 2px 0 4px 2px;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding-top: 4px;
+  cursor: pointer;
 }
 
 .type-square {
   position: relative;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: 10px;
   background: var(--c);
-  cursor: pointer;
 }
 
 .type-square.is-none {
@@ -1400,16 +1402,29 @@ body.is-drag-active {
 .type-square input {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   margin: 0;
   opacity: 0;
   cursor: pointer;
 }
 
-.type-square:has(input:checked) {
+.type-name {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.type-choice:has(input:checked) .type-square {
   box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--heading);
 }
 
-.type-square:has(input:focus-visible) {
+.type-choice:has(input:checked) .type-name {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.type-choice:has(input:focus-visible) .type-square {
   outline: 2px solid var(--text);
   outline-offset: 5px;
 }
@@ -1418,7 +1433,7 @@ body.is-drag-active {
   justify-content: center;
   height: 52px;
   font-size: 16px;
-  margin-top: 18px;
+  margin-top: 4px;
 }
 
 .plan-form .btn-danger {
