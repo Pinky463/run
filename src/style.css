@@ -671,9 +671,10 @@ button.link {
   font-weight: 700;
 }
 
+/* planned day: a ring in the full type colour, dark number */
 .cal-day.is-plan {
-  border: 2px solid var(--ink);
-  color: var(--ink);
+  border: 2.5px solid var(--c);
+  color: var(--text);
   font-weight: 700;
 }
 
@@ -1455,4 +1456,35 @@ body.is-drag-active {
 .coming-empty .link {
   height: auto;
   font-size: 13px;
+}
+
+/* calendars can be swiped sideways; vertical scrolling keeps working */
+.cal {
+  touch-action: pan-y;
+}
+
+/* a short slide when the month or week changes */
+@keyframes cal-from-right {
+  from { transform: translateX(28px); opacity: 0.3; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes cal-from-left {
+  from { transform: translateX(-28px); opacity: 0.3; }
+  to { transform: none; opacity: 1; }
+}
+
+.cal.slide-next .cal-grid:last-child {
+  animation: cal-from-right 0.22s ease-out;
+}
+
+.cal.slide-prev .cal-grid:last-child {
+  animation: cal-from-left 0.22s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cal.slide-next .cal-grid:last-child,
+  .cal.slide-prev .cal-grid:last-child {
+    animation: none;
+  }
 }

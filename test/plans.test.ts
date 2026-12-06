@@ -245,3 +245,11 @@ describe('Today: coming up', () => {
     expect(html).toContain('Nothing planned for the next 7 days');
   });
 });
+
+describe('calendar: planned days and swiping', () => {
+  it('planned days carry the full type colour (bright ring), and the calendar says which one it is', () => {
+    const html = calendarHtml({ id: 'plan', look: 'detailed', view: { year: 2026, month: 10, open: true }, runs: [], plans: [plan('2026-11-24', { type: 'Intervals' })], now: noon(2026, 10, 22) });
+    expect(html).toContain('is-plan" style="--c: var(--intervals)"');
+    expect(html).toContain('data-cal-id="plan"');
+  });
+});

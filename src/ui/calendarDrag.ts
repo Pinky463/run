@@ -5,6 +5,9 @@
 // Only days from today on accept a drop. Built on plain pointer events, so it
 // works the same on iPhone Safari and desktop browsers.
 
+/** When the last drag ended (ms), so a drag isn't also taken as a swipe. */
+export let lastDragEnd = 0;
+
 const HOLD_MS = 350; // how long to hold before a touch becomes a drag
 const SLOP = 8; // px a touch may move while holding before it counts as scrolling
 
@@ -53,6 +56,7 @@ export function enablePlanDrag(root: HTMLElement, today: () => string, onDrop: (
     source.classList.remove('is-dragging');
     target?.classList.remove('is-drop-target');
     document.body.classList.remove('is-drag-active');
+    lastDragEnd = Date.now();
     swallowClick = true; // the release would otherwise also count as a tap
     setTimeout(() => (swallowClick = false), 400);
     if (drop && target) onDrop(id, target.dataset.date!);

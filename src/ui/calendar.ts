@@ -8,7 +8,7 @@ import type { PlannedRun } from '../model/plan';
 import { dayKey, monthGrid, startOfWeek, weekDays } from '../analysis/weeks';
 import { runDay } from '../analysis/plans';
 import { formatPlanKm, km, monthTitle, shortDate, weekLabel } from './format';
-import { typeColor, typeInk, typeOnColor } from './colors';
+import { typeColor, typeOnColor } from './colors';
 import { icons } from './icons';
 
 export type CalendarId = 'runs' | 'today' | 'plan';
@@ -83,7 +83,7 @@ export function calendarHtml({ id, look, view, runs, plans, now }: CalendarInput
   );
 
   return `
-    <section class="card cal cal-${look}${id === 'plan' ? ' cal-sticky' : ''}">
+    <section class="card cal cal-${look}${id === 'plan' ? ' cal-sticky' : ''}" data-cal-id="${id}">
       <div class="cal-head">${head}${toggle}</div>
       <div class="cal-grid cal-dow" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
       <div class="cal-grid">${cells}</div>
@@ -111,7 +111,7 @@ function detailedCell(d: Date, k: string, today: string, dim: boolean, dayRuns?:
   } else if (plan) {
     const missed = k < today ? ' is-missed' : '';
     // Plans can also be dragged to another day (see calendarDrag.ts).
-    inner = `<button data-date="${k}" class="${classes} is-plan${missed}" style="--ink: ${typeInk(plan.type)}" data-action="edit-plan" data-id="${plan.id}" data-drag-plan="${plan.id}" aria-label="${shortDate(d.getTime())}: planned ${plan.distance} km ${plan.type ?? ''}">${n}</button>`;
+    inner = `<button data-date="${k}" class="${classes} is-plan${missed}" style="--c: ${typeColor(plan.type)}" data-action="edit-plan" data-id="${plan.id}" data-drag-plan="${plan.id}" aria-label="${shortDate(d.getTime())}: planned ${plan.distance} km ${plan.type ?? ''}">${n}</button>`;
   } else if (k >= today) {
     // An empty day from today on: tap to plan a run on that date.
     inner = `<button data-date="${k}" class="${classes} is-free" data-action="new-plan-on" aria-label="${shortDate(d.getTime())}: plan a run">${n}</button>`;

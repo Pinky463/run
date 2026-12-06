@@ -10,7 +10,7 @@ import { buildProfile } from './analysis/profile';
 import { backupFileName, BackupError, makeBackup, newItems, parseBackup } from './import/backup';
 import { dayKey, startOfWeek } from './analysis/weeks';
 import { movePlan, planForDay, runDay } from './analysis/plans';
-import { enablePlanDrag } from './ui/calendarDrag';
+import { enablePlanDrag, lastDragEnd } from './ui/calendarDrag';
 import { shownMonday, type CalendarId, type CalendarView } from './ui/calendar';
 import { runsPageHtml } from './ui/runsPage';
 import { defaultInterval, intervalResultHtml, runPageHtml, type DetailTab } from './ui/runPage';
@@ -212,17 +212,7 @@ app.addEventListener('click', async (e) => {
     // calendar
     case 'cal-prev':
     case 'cal-next':
-      if (cal) {
-        const step = el.dataset.action === 'cal-next' ? 1 : -1;
-        if (cal.open) {
-          const d = new Date(cal.year, cal.month + step, 1);
-          cal.year = d.getFullYear();
-          cal.month = d.getMonth();
-        } else {
-          cal.week = (cal.week ?? 0) + step;
-        }
-        render();
-      }
+      stepCalendar(el.dataset.cal as CalendarId, el.dataset.action === 'cal-next' ? 1 : -1);
       break;
     case 'cal-today':
       if (cal) Object.assign(cal, thisMonth(cal.open));
@@ -490,6 +480,37 @@ fileInput.addEventListener('change', async () => {
     state.calendars.runs = { year: d.getFullYear(), month: d.getMonth(), open: true };
   }
   await reload();
+});
+
+/** One month (or, when folded, one week) forward (+1) or back (-1), with a short slide. */
+function stepCalendar(id: CalendarId, step: 1 | -1) {
+  const cal = state.calendars[id];
+  if (!cal) return;
+  if (cal.open) {
+    const d = new Date(cal.year, cal.month + step, 1);
+    cal.year = d.getFullYear();
+    cal.month = d.getMonth();
+  } else {
+    cal.week = (cal.week ?? 0) + step;
+  }
+  render();
+  page.querySelector(`[data-cal-id="${id}"]`)?.classList.add(step > 0 ? 'slide-next' : 'slide-prev');
+}
+
+// Swiping a calendar sideways: left = next month/week, right = previous.
+// Only clearly sideways swipes count, so scrolling the page still works.
+let swipe: { id: CalendarId; x: number; y: number } | undefined;
+page.addEventListener('touchstart', (e) => {
+  const cal = (e.target as HTMLElement).closest<HTMLElement>('[data-cal-id]');
+  swipe = cal && e.touches.length === 1 ? { id: cal.dataset.calId as CalendarId, x: e.touches[0].clientX, y: e.touches[0].clientY } : undefined;
+}, { passive: true });
+page.addEventListener('touchend', (e) => {
+  if (!swipe || document.body.classList.contains('is-drag-active') || Date.now() - lastDragEnd < 500) return (swipe = undefined);
+  const t = e.changedTouches[0];
+  const dx = t.clientX - swipe.x;
+  const dy = t.clientY - swipe.y;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) stepCalendar(swipe.id, dx < 0 ? 1 : -1);
+  swipe = undefined;
 });
 
 // Dragging a planned run to another day in the calendar (Today and Plan).
