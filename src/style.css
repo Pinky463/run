@@ -1,32 +1,34 @@
-/* Light theme only for now. Colours: see "Visual style" in CLAUDE.md. */
+/* Light theme only for now. Colours: see "Visual style" in CLAUDE.md.
+   "Ink & paper" (2026-12-07): warm off-white page, near-black text, headings
+   and buttons, neutral greys. Colour only comes from the run types. */
 :root {
   color-scheme: light;
-  --bg: #fcf8fa;
+  --bg: #faf9f6;
   --card: #ffffff;
-  --text: #1f1420;
-  --muted: #6d5f6a;
-  --line: #efe3ea;
-  --accent: #983628; /* rust: accent text */
-  --button: #52154e; /* plum: main buttons */
-  --tint: #f2cee6; /* pale pink: soft highlights */
+  --text: #111111;
+  --muted: #5f5c58;
+  --line: #e8e5df;
+  --accent: #111111; /* accent text */
+  --button: #111111; /* main buttons */
+  --tint: #efede8; /* soft neutral highlights */
 
   /* Run types: fill colour, and a darker "ink" for lines and text on light backgrounds */
-  --easy: #bdd358;
-  --easy-ink: #5f6d0e;
-  --long: #52154e;
-  --long-ink: #52154e;
-  --tempo: #983628;
-  --tempo-ink: #983628;
-  --intervals: #f7b2b7;
-  --intervals-ink: #b3505b;
-  --event: #f2b33d;
-  --event-ink: #8a5c00;
+  --easy: #b4d43a;
+  --easy-ink: #4f6000;
+  --long: #4d0f49;
+  --long-ink: #4d0f49;
+  --tempo: #a8331f;
+  --tempo-ink: #a8331f;
+  --intervals: #ff9fb0;
+  --intervals-ink: #c23a58;
+  --event: #ffb21e;
+  --event-ink: #8a5600;
   --untyped: #d3cec8; /* warm grey for runs without a type */
   --untyped-ink: #6f6862;
 
   --radius: 20px;
-  --heading: #52154e; /* plum: page titles and key numbers ("Plum ink") */
-  --shadow: 0 1px 2px rgba(82, 21, 78, 0.06), 0 6px 18px rgba(82, 21, 78, 0.05);
+  --heading: #111111; /* page titles and key numbers */
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 14px rgba(0, 0, 0, 0.04);
 }
 
 * {
@@ -208,7 +210,7 @@ h1 {
   width: 6px;
   height: 6px;
   border-radius: 2px;
-  background: #e0d0db;
+  background: #e4e1dc;
 }
 
 /* a day with a run: a rounded square in the bright type colour */
@@ -271,7 +273,7 @@ h1 {
 
 .bar {
   border-radius: 6px 6px 2px 2px;
-  background: #dcc3d6;
+  background: #d9d5cf;
 }
 
 .bar-value,
@@ -452,7 +454,7 @@ h1 {
 
 .btn-ghost {
   background: transparent;
-  border: 1px dashed #dccbd6;
+  border: 1px dashed #d9d5cf;
   color: var(--muted);
   font-weight: 600;
   justify-content: center;
@@ -535,7 +537,7 @@ h1 {
   display: block;
   height: 14px;
   border-radius: 7px;
-  background: #dcc3d6;
+  background: #d9d5cf;
 }
 
 
@@ -560,7 +562,7 @@ button.link {
 .btn-light {
   background: var(--card);
   color: var(--button);
-  box-shadow: 0 2px 8px rgba(82, 21, 78, 0.15);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
 
 .btn-outline {
@@ -842,26 +844,6 @@ button.link {
   margin: 10px 0;
 }
 
-/* the notches: circles in the page colour, top and bottom of the tear line */
-.ticket-tear::before,
-.ticket-tear::after {
-  content: '';
-  position: absolute;
-  left: 61px;
-  width: 16px;
-  height: 16px;
-  border-radius: 8px;
-  background: var(--bg);
-}
-
-.ticket-tear::before {
-  top: -8px;
-}
-
-.ticket-tear::after {
-  bottom: -8px;
-}
-
 .plan-ticket .run-text {
   flex: 1;
   padding: 12px 0 12px 16px;
@@ -1096,7 +1078,7 @@ body.is-drag-active {
   cursor: grabbing;
 }
 
-/* ---- "Plum ink" details ---- */
+/* ---- page details: headings, cards, tab bar ---- */
 
 .gear-btn {
   width: 44px;
@@ -1338,7 +1320,7 @@ body.is-drag-active {
 
 .type-square.is-none {
   background: none;
-  border: 1.5px dashed #cdb7c6;
+  border: 1.5px dashed #c9c4bd;
 }
 
 .type-square input {
