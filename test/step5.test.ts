@@ -157,3 +157,20 @@ describe('Runs page list', () => {
     expect(html.indexOf('November 2026')).toBeLessThan(html.indexOf('October 2026'));
   });
 });
+
+describe('maps on or off', () => {
+  const run = buildRun(sample, 'sample-5k.gpx', 0, 'r1').run;
+
+  it('Settings has a switch, on unless turned off', () => {
+    expect(settingsPageHtml({ zone: 400, runCount: 0, planCount: 0 })).toContain('id="show-map" class="switch" checked');
+    expect(settingsPageHtml({ zone: 400, showMap: false, runCount: 0, planCount: 0 })).not.toContain('class="switch" checked');
+  });
+
+  it('with maps off the run page gets a drawing area instead of a map', async () => {
+    const { runPageHtml } = await import('../src/ui/runPage');
+    expect(runPageHtml(run, { editing: false, zone: 400 })).toContain('class="map"');
+    const off = runPageHtml(run, { editing: false, zone: 400, showMap: false });
+    expect(off).toContain('class="map map-off"');
+    expect(off).toContain('First and last 400 m hidden · Map off');
+  });
+});

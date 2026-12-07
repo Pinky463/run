@@ -17,7 +17,7 @@ These were decided in an earlier planning conversation. Don't revisit them unles
 - **Getting runs into the app:** the user exports a run with **WorkoutGPX** (preferred: no servers, no accounts, no analytics) or **GPX Export**, saves it to Files/iCloud Drive, then imports it in this app via a file picker. A few manual steps per run are fine for the user.
 - **Local-first, no backend.** All run data is stored **only in the browser on the iPhone** (IndexedDB). The hosting only serves static code. Reasons: maximum privacy (GPS tracks reveal home location), zero maintenance, free. The user does **not** want to run a home server (Raspberry Pi etc.).
 - **Hosting:** static hosting on **GitHub Pages** (Netlify/Vercel are fine alternatives).
-- **Privacy is a top priority.** No analytics, no third-party trackers, no external requests except map tiles.
+- **Privacy is a top priority.** No analytics, no third-party trackers, no external requests except map tiles — and those can be switched off: Settings → **Show maps** (2026-12-07, setting `showMap`, default on). When off, no tiles are requested and the run page draws the route as a plain SVG (`src/ui/routeDrawing.ts`, same `RouteMap` interface incl. interval highlight; privacy zone still applied; note "Map off").
 
 ## v1 features
 

@@ -20,6 +20,7 @@ import { attachInterval } from './ui/intervalControl';
 import { todayPageHtml } from './ui/todayPage';
 import { planFormHtml, planPageHtml, planPreviewHtml, type PlanDraft } from './ui/planPage';
 import { showRouteMap, type RouteMap } from './ui/runMap';
+import { showRouteDrawing } from './ui/routeDrawing';
 import { typeInkHex } from './ui/colors';
 import { esc } from './ui/format';
 import { icons } from './ui/icons';
@@ -54,6 +55,7 @@ const state = {
   planDraft: undefined as PlanDraft | undefined, // the plan form, when open
   planError: '',
   zone: 400, // privacy zone in metres (changeable in Settings, step 5)
+  showMap: true, // false: no map images are downloaded; the route is drawn on its own
 };
 
 const app = document.querySelector<HTMLElement>('#app')!;
@@ -90,13 +92,14 @@ function render() {
     content = runPageHtml(run, {
       editing: state.editing,
       zone: state.zone,
+      showMap: state.showMap,
       plan: planForDay(state.plans, runDay(run)),
       tab: state.detailTab,
       interval: state.interval,
     });
     activeTab = 'runs';
   } else if (state.settingsOpen) {
-    content = settingsPageHtml({ zone: state.zone, runCount: state.runs.length, planCount: state.plans.length, lastBackup: state.lastBackup, ...state.storage }, now);
+    content = settingsPageHtml({ zone: state.zone, showMap: state.showMap, runCount: state.runs.length, planCount: state.plans.length, lastBackup: state.lastBackup, ...state.storage }, now);
     activeTab = 'today';
   } else if (state.statsOpen) {
     content = statsPageHtml(state.runs, now, state.statsSlide);
@@ -126,7 +129,10 @@ function render() {
 
   // The map can only be created once its element is on the page.
   const mapEl = page.querySelector<HTMLElement>('#run-map');
-  if (run && mapEl) routeMap = showRouteMap(mapEl, trimEnds(run.segments, state.zone), typeInkHex(run.type));
+  if (run && mapEl) {
+    const show = state.showMap ? showRouteMap : showRouteDrawing;
+    routeMap = show(mapEl, trimEnds(run.segments, state.zone), typeInkHex(run.type));
+  }
 
   // Interval tab: draggable handles, live numbers, and the stretch on the map.
   const graph = page.querySelector<SVGSVGElement>('svg.graph.is-interval');
@@ -436,10 +442,14 @@ function updatePlanForm(form: HTMLFormElement) {
   });
 }
 app.addEventListener('change', async (e) => {
-  const slider = e.target as HTMLInputElement;
-  if (slider.id !== 'zone') return;
-  state.zone = Number(slider.value);
-  await settingsStore.set('privacyZone', state.zone);
+  const input = e.target as HTMLInputElement;
+  if (input.id === 'zone') {
+    state.zone = Number(input.value);
+    await settingsStore.set('privacyZone', state.zone);
+  } else if (input.id === 'show-map') {
+    state.showMap = input.checked;
+    await settingsStore.set('showMap', state.showMap);
+  }
 });
 
 async function refreshStorageInfo() {
@@ -559,9 +569,10 @@ enablePlanDrag(page, () => dayKey(new Date()), async (id, date) => {
 // Ask the browser to keep our data even when the phone is low on space.
 navigator.storage?.persist?.();
 
-Promise.all([settingsStore.get('privacyZone', 400), settingsStore.get<number | undefined>('lastBackup', undefined)]).then(
-  ([zone, lastBackup]) => {
+Promise.all([settingsStore.get('privacyZone', 400), settingsStore.get<number | undefined>('lastBackup', undefined), settingsStore.get('showMap', true)]).then(
+  ([zone, lastBackup, showMap]) => {
     state.zone = zone;
+    state.showMap = showMap;
     state.lastBackup = lastBackup;
     reload();
   },

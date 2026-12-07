@@ -1,9 +1,11 @@
-// Settings: privacy zone, backup, and how the browser storage is doing.
+// Settings: privacy zone, maps on/off, backup, and how the browser storage is doing.
 
 import { icons } from './icons';
 
 export interface SettingsInfo {
   zone: number;
+  /** Whether run pages show a map (downloads map images from OpenStreetMap). */
+  showMap?: boolean;
   runCount: number;
   planCount: number;
   /** When the last backup was exported (ms), if ever. */
@@ -33,6 +35,13 @@ export function settingsPageHtml(info: SettingsInfo, now = Date.now()): string {
       <p class="muted small">Hides the first and last part of every run on the map, so it doesn’t show where you start and finish. Stats still use the whole run.</p>
       <label class="zone-label"><span>Hide the first and last <output id="zone-out">${info.zone} m</output></span>
         <input type="range" id="zone" name="zone" min="0" max="1000" step="50" value="${info.zone}">
+      </label>
+    </section>
+
+    <section class="card form">
+      <label class="toggle-row"><span><strong>Show maps</strong>
+        <span class="muted small">Loads map images from OpenStreetMap, the only thing the app downloads. When off, nothing is downloaded and the route is drawn on its own, without streets.</span></span>
+        <input type="checkbox" id="show-map" class="switch"${info.showMap ?? true ? ' checked' : ''}>
       </label>
     </section>
 

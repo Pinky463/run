@@ -16,6 +16,8 @@ export interface RunPageOptions {
   editing: boolean;
   /** Privacy zone in metres. */
   zone: number;
+  /** False when maps are turned off: the route is drawn without a map (no downloads). */
+  showMap?: boolean;
   /** The plan for that day, if there is one. */
   plan?: PlannedRun;
   /** Which tab is shown below the stats. */
@@ -41,7 +43,7 @@ export function runPageHtml(run: Run, opt: RunPageOptions): string {
       <div><h1>${title}</h1><div class="muted">${dateText}${timeText}</div></div>
       ${chip}
     </header>
-    ${mapHtml(run, opt.zone)}
+    ${mapHtml(run, opt.zone, opt.showMap ?? true)}
     ${statsHtml(run)}
     ${opt.plan ? `<p class="plan-line">Planned <strong>${formatPlanKm(opt.plan.distance)} km${opt.plan.type ? ' ' + opt.plan.type : ''}</strong> · ran <strong>${km(run.stats.distance)} km</strong></p>` : ''}
     ${opt.editing ? editHtml(run) : noteHtml(run)}
@@ -99,12 +101,13 @@ export function intervalResultHtml(profile: Profile, sel: { from: number; to: nu
     </div>`;
 }
 
-function mapHtml(run: Run, zone: number): string {
+function mapHtml(run: Run, zone: number, showMap: boolean): string {
   if (trimEnds(run.segments, zone).length === 0) {
     return `<div class="map map-empty muted">Route hidden: this run is shorter than twice the privacy zone (${zone} m).</div>`;
   }
-  const note = zone > 0 ? `<p class="map-note muted small">First and last ${zone} m hidden</p>` : '';
-  return `<div id="run-map" class="map" aria-label="Map of the route"></div>${note}`;
+  const notes = [zone > 0 ? `First and last ${zone} m hidden` : '', showMap ? '' : 'Map off'].filter(Boolean).join(' · ');
+  const note = notes ? `<p class="map-note muted small">${notes}</p>` : '';
+  return `<div id="run-map" class="map${showMap ? '' : ' map-off'}" aria-label="${showMap ? 'Map of the route' : 'Drawing of the route'}"></div>${note}`;
 }
 
 function statsHtml(run: Run): string {
