@@ -44,6 +44,7 @@ export function runFromTrack(track: ParsedTrack, source: Run['source'], fileName
     segments: track.segments,
     hasTime: track.hasTime,
     stats: computeStats(track.segments, track.hasTime),
+    ...(track.laps ? { laps: track.laps } : {}),
   };
   return { run, warnings: track.warnings };
 }

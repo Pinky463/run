@@ -13,7 +13,7 @@ const at = (s: number) => new Date(START.getTime() + s * 1000);
  * A made-up FIT activity: 60 s running north at ~3 m/s, a 2-minute pause,
  * then 60 s more. Built with Garmin's own encoder, so it is a real FIT file.
  */
-function syntheticFit(opts: { gps?: boolean; name?: string } = {}): Uint8Array {
+function syntheticFit(opts: { gps?: boolean; name?: string; laps?: boolean } = {}): Uint8Array {
   const gps = opts.gps ?? true;
   const encoder = new Encoder();
   // The SDK's types only list the common fields; the encoder accepts any profile field.
@@ -34,6 +34,17 @@ function syntheticFit(opts: { gps?: boolean; name?: string } = {}): Uint8Array {
   enc.onMesg(Profile.MesgNum.EVENT, { timestamp: at(180), event: 'timer', eventType: 'start' });
   for (let s = 180; s <= 240; s += 5) point(s, 200 + (s - 180) * 3);
   enc.onMesg(Profile.MesgNum.EVENT, { timestamp: at(241), event: 'timer', eventType: 'stopAll' });
+  if (opts.laps) {
+    // warm-up 0–30 s, rep 30–60 s (named step), then after the pause: recovery, rep, cool-down
+    enc.onMesg(Profile.MesgNum.WORKOUT_STEP, { messageIndex: 1, wktStepName: '400 m fast', intensity: 'interval' });
+    const lap = (start: number, end: number, dist: number, intensity: string, step?: number) =>
+      enc.onMesg(Profile.MesgNum.LAP, { timestamp: at(end), startTime: at(start), totalDistance: dist, totalTimerTime: end - start, intensity, avgHeartRate: 150, ...(step !== undefined ? { wktStepIndex: step } : {}) });
+    lap(0, 30, 80, 'warmup');
+    lap(30, 61, 100, 'interval', 1);
+    lap(180, 200, 50, 'recovery');
+    lap(200, 230, 100, 'interval');
+    lap(230, 241, 30, 'cooldown');
+  }
   enc.onMesg(Profile.MesgNum.SESSION, { timestamp: at(241), startTime: START, sport: 'running', totalElapsedTime: 241, totalTimerTime: 120 });
   return encoder.close();
 }
@@ -77,5 +88,31 @@ describe('FIT import', () => {
     expect(run.source).toBe('fit');
     expect(run.stats.duration).toBe(120); // the pause is not counted
     expect(run.stats.distance).toBeCloseTo(360, -1);
+  });
+
+  it('reads laps with their kind, step name, distance, time and heart rate', () => {
+    expect(parseFit(syntheticFit()).laps).toBeUndefined();
+    const laps = parseFit(syntheticFit({ laps: true })).laps!;
+    expect(laps).toHaveLength(5);
+    expect(laps[0]).toMatchObject({ start: START.getTime(), distance: 80, duration: 30, intensity: 'warmup', avgHr: 150 });
+    expect(laps[1]).toMatchObject({ intensity: 'interval', name: '400 m fast' });
+    expect(laps[3].name).toBeUndefined();
+  });
+
+  it('shows a Laps tab with reps in colour and the rest quiet', async () => {
+    const { runPageHtml } = await import('../src/ui/runPage');
+    const runs: Run[] = [];
+    const sink: RunSink = { allRuns: async () => [...runs], addRun: async (r) => void runs.push(r) };
+    const bytes = syntheticFit({ laps: true });
+    await importFiles([{ name: 'i.fit', text: async () => '', arrayBuffer: async () => bytes.slice().buffer }], sink);
+    const run = runs[0];
+    expect(runPageHtml(run, { zone: 0, editing: false })).toContain('data-tab-id="laps"');
+    const html = runPageHtml(run, { zone: 0, editing: false, tab: 'laps' });
+    expect(html).toContain('2 reps · avg 5:05/km'); // 200 m in 31 + 30 s
+    expect(html).toContain('400 m fast');
+    expect(html).toContain('Rep 2');
+    expect(html).toContain('Warm-up');
+    expect(html.match(/class="lap is-work"/g)).toHaveLength(2);
+    expect(html.match(/class="lap is-easy"/g)).toHaveLength(3);
   });
 });

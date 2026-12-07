@@ -13,6 +13,25 @@ export interface TrackPoint {
 }
 
 /**
+ * A lap as the watch recorded it (FIT files). In a structured workout every
+ * step (warm-up, each rep, each recovery, cool-down) is usually its own lap.
+ */
+export interface Lap {
+  /** Start time (ms since 1970). */
+  start: number;
+  /** Metres, as measured by the watch. */
+  distance?: number;
+  /** Seconds the timer ran (pauses excluded). */
+  duration?: number;
+  /** What kind of step: 'active', 'interval', 'rest', 'recovery', 'warmup', 'cooldown' or 'other'. */
+  intensity?: string;
+  /** The workout step's name, if the file has one (e.g. "400 m fast"). */
+  name?: string;
+  avgHr?: number;
+  maxHr?: number;
+}
+
+/**
  * What a parser returns: the raw track from one file, before any analysis.
  * Every source (GPX, FIT) produces this same shape.
  */
@@ -32,6 +51,8 @@ export interface ParsedTrack {
   startTime?: number;
   /** Things that were fixed or skipped while reading, for showing after import. */
   warnings: string[];
+  /** Laps, if the file has more than one (FIT). */
+  laps?: Lap[];
 }
 
 /** The kinds of run a plan (and later a run) can have. */
@@ -68,4 +89,6 @@ export interface Run {
   segments: TrackPoint[][];
   hasTime: boolean;
   stats: RunStats;
+  /** Laps from the file (FIT only), when there is more than one. */
+  laps?: Lap[];
 }

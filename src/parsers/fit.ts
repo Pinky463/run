@@ -8,7 +8,7 @@
 // - "workout" / "session" messages: a name and the sport, if present.
 
 import { Decoder, Stream } from '@garmin/fitsdk';
-import type { ParsedTrack, TrackPoint } from '../model/run';
+import type { Lap, ParsedTrack, TrackPoint } from '../model/run';
 import { looksLikeFit } from './fitHeader';
 
 /** FIT stores positions as "semicircles": 2^31 of them make 180 degrees. */
@@ -86,6 +86,8 @@ export function parseFit(bytes: Uint8Array): ParsedTrack {
   if (current.length) segments.push(current);
   if (skipped) warnings.push(`Skipped ${skipped} point${skipped > 1 ? 's' : ''} with an impossible position.`);
 
+  const laps = readLaps(messages);
+
   const workout = (messages.workoutMesgs ?? [])[0] as { wktName?: string } | undefined;
   const session = (messages.sessionMesgs ?? [])[0] as { sport?: string } | undefined;
   const all = segments.flat();
@@ -96,5 +98,48 @@ export function parseFit(bytes: Uint8Array): ParsedTrack {
     hasTime: true,
     startTime: all[0]?.t,
     warnings,
+    ...(laps.length > 1 ? { laps } : {}),
   };
+}
+
+interface FitLap {
+  startTime?: Date;
+  totalDistance?: number;
+  totalTimerTime?: number;
+  intensity?: string;
+  wktStepIndex?: number;
+  avgHeartRate?: number;
+  maxHeartRate?: number;
+}
+
+interface FitStep {
+  messageIndex?: number;
+  wktStepName?: string;
+}
+
+/**
+ * The laps, in order. A lap that belongs to a workout step gets that step's
+ * name (if it has one).
+ */
+function readLaps(messages: { lapMesgs?: unknown[]; workoutStepMesgs?: unknown[] }): Lap[] {
+  const steps = (messages.workoutStepMesgs ?? []) as FitStep[];
+  const stepName = (i?: number) => {
+    if (i === undefined) return undefined;
+    const step = steps.find((s) => s.messageIndex === i) ?? steps[i];
+    return step?.wktStepName?.trim() || undefined;
+  };
+  return ((messages.lapMesgs ?? []) as FitLap[])
+    .filter((l) => l.startTime instanceof Date)
+    .sort((a, b) => a.startTime!.getTime() - b.startTime!.getTime())
+    .map((l) => {
+      const lap: Lap = { start: l.startTime!.getTime() };
+      if (l.totalDistance !== undefined) lap.distance = l.totalDistance;
+      if (l.totalTimerTime !== undefined) lap.duration = l.totalTimerTime;
+      if (l.intensity) lap.intensity = l.intensity;
+      const name = stepName(l.wktStepIndex);
+      if (name) lap.name = name;
+      if (l.avgHeartRate) lap.avgHr = l.avgHeartRate;
+      if (l.maxHeartRate) lap.maxHr = l.maxHeartRate;
+      return lap;
+    });
 }

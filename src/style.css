@@ -1784,3 +1784,44 @@ body.is-drag-active {
   font-weight: 800;
   color: var(--heading);
 }
+
+/* ---- laps (FIT): reps in the run's colour, the rest quiet ---- */
+.laps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.lap-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.lap-kind {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.lap.is-work .lap-bar {
+  background: var(--c);
+}
+
+.lap.is-easy .lap-bar {
+  background: #e3dfdb;
+}
+
+.lap.is-easy .lap-kind,
+.lap.is-easy .split-pace {
+  color: var(--muted);
+  font-weight: 600;
+}

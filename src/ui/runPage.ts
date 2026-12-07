@@ -1,7 +1,7 @@
 // The run detail page: map, stats, name/note/type, then tabs Splits / Graph / Interval.
 // The map and the draggable interval handles are added by main.ts after this HTML is on the page.
 
-import type { Run } from '../model/run';
+import type { Lap, Run } from '../model/run';
 import type { PlannedRun } from '../model/plan';
 import { runDate } from '../storage/db';
 import { trimEnds } from '../analysis/privacy';
@@ -24,7 +24,7 @@ export interface RunPageOptions {
   interval?: { from: number; to: number };
 }
 
-export type DetailTab = 'splits' | 'graph' | 'interval';
+export type DetailTab = 'splits' | 'laps' | 'graph' | 'interval';
 
 export function runPageHtml(run: Run, opt: RunPageOptions): string {
   const date = new Date(runDate(run));
@@ -55,11 +55,13 @@ function tabsHtml(run: Run, opt: RunPageOptions): string {
   const button = (t: DetailTab, label: string) =>
     `<button class="seg-btn${tab === t ? ' is-active' : ''}" data-action="detail-tab" data-tab-id="${t}" aria-pressed="${tab === t}">${label}</button>`;
   let body: string;
-  if (tab === 'graph') body = graphHtml(profile);
+  const hasLaps = (run.laps?.length ?? 0) > 1;
+  if (tab === 'laps' && hasLaps) body = lapsHtml(run);
+  else if (tab === 'graph') body = graphHtml(profile);
   else if (tab === 'interval') body = intervalHtml(profile, opt.interval ?? defaultInterval(profile));
   else body = splitsHtml(run);
   return `
-    <div class="seg" role="group" aria-label="Details">${button('splits', 'Splits')}${button('graph', 'Graph')}${button('interval', 'Interval')}</div>
+    <div class="seg" role="group" aria-label="Details">${button('splits', 'Splits')}${hasLaps ? button('laps', 'Laps') : ''}${button('graph', 'Graph')}${button('interval', 'Interval')}</div>
     ${body}`;
 }
 
@@ -139,6 +141,65 @@ function editHtml(run: Run): string {
       </div>
       <button class="btn btn-danger" type="button" data-action="delete-run">Delete this run</button>
     </form>`;
+}
+
+const LAP_KIND: Record<string, string> = {
+  warmup: 'Warm-up',
+  cooldown: 'Cool-down',
+  rest: 'Rest',
+  recovery: 'Recovery',
+  active: 'Run',
+  interval: 'Rep',
+};
+/** Laps where you were meant to run hard (or just run, in an unstructured run). */
+const isWork = (l: Lap) => !l.intensity || l.intensity === 'active' || l.intensity === 'interval';
+
+/** "400 m" / "1.20 km" */
+const lapDistance = (m: number) => (m < 1000 ? `${Math.round(m)} m` : `${km(m)} km`);
+
+/**
+ * The laps from the watch. Work laps (reps) get a bar in the run's colour, the
+ * rest (warm-up, recovery, cool-down) a quiet grey one. Bar length ∝ speed,
+ * like the km splits.
+ */
+function lapsHtml(run: Run): string {
+  const laps = run.laps ?? [];
+  const lapPace = (l: Lap) => (l.distance && l.duration && l.distance > 0 ? (l.duration / l.distance) * 1000 : undefined);
+  const paces = laps.map(lapPace).filter((p): p is number => p !== undefined && Number.isFinite(p));
+  const fastest = Math.min(...paces);
+  const structured = laps.some((l) => !isWork(l));
+  const reps = structured ? laps.filter((l) => isWork(l) && lapPace(l) !== undefined) : [];
+  const repDist = reps.reduce((s, l) => s + l.distance!, 0);
+  const repTime = reps.reduce((s, l) => s + l.duration!, 0);
+  const summary = reps.length
+    ? `${reps.length} ${reps.length === 1 ? 'rep' : 'reps'} · avg ${pace((repTime / repDist) * 1000)}/km`
+    : `${laps.length} laps`;
+  let rep = 0;
+  const rows = laps
+    .map((l, i) => {
+      const work = isWork(l);
+      if (work && structured) rep++;
+      const kind = l.name ?? (structured && work ? `Rep ${rep}` : LAP_KIND[l.intensity ?? ''] ?? `Lap ${i + 1}`);
+      const p = lapPace(l);
+      const facts = [l.distance !== undefined ? lapDistance(l.distance) : '', l.duration !== undefined ? duration(l.duration) : '', l.avgHr ? `♥ ${l.avgHr}` : '']
+        .filter(Boolean)
+        .join(' · ');
+      const width = p ? (fastest / p) * 100 : 0;
+      return `
+        <div class="lap${work ? ' is-work' : ' is-easy'}">
+          <div class="lap-top"><span class="lap-kind">${esc(kind)}</span><span class="muted small">${facts}</span></div>
+          <div class="split">
+            <span class="split-pace">${p ? pace(p) : '–'}</span>
+            <span class="split-track"><span class="split-bar lap-bar" style="width: ${width.toFixed(0)}%"></span></span>
+          </div>
+        </div>`;
+    })
+    .join('');
+  return `
+    <section class="card" style="--c: ${typeColor(run.type ?? 'Intervals')}">
+      <div class="row-between"><strong>Laps</strong><span class="muted small">${summary}</span></div>
+      <div class="laps">${rows}</div>
+    </section>`;
 }
 
 function splitsHtml(run: Run): string {
