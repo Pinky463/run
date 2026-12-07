@@ -14,7 +14,7 @@ export interface TrackPoint {
 
 /**
  * What a parser returns: the raw track from one file, before any analysis.
- * Every source (GPX now, FIT later) produces this same shape.
+ * Every source (GPX, FIT) produces this same shape.
  */
 export interface ParsedTrack {
   /** The name in the file (e.g. "Morning run"), if any. */
@@ -53,7 +53,7 @@ export interface RunStats {
 export interface Run {
   id: string;
   /** Where it came from; all sources end up in this same shape. */
-  source: 'gpx';
+  source: 'gpx' | 'fit';
   fileName: string;
   /** When it was imported (ms since 1970). */
   importedAt: number;

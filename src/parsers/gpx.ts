@@ -37,7 +37,7 @@ interface RawPoint {
 export function parseGpx(text: string): ParsedTrack {
   const xml = cleanUp(text);
   if (!/<([\w.-]+:)?gpx[\s>/]/i.test(xml)) {
-    throw new GpxError('This does not look like a GPX file.');
+    throw new GpxError('This does not look like a GPX or FIT file.');
   }
 
   const warnings: string[] = [];

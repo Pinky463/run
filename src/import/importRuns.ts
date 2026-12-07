@@ -1,9 +1,10 @@
-// Turning files into stored runs: parse → compute stats → skip duplicates → save.
+// Turning files (GPX or FIT) into stored runs: parse → compute stats → skip duplicates → save.
 
-import type { Run } from '../model/run';
+import type { ParsedTrack, Run } from '../model/run';
 import type { PlannedRun } from '../model/plan';
 import { applyPlanType } from '../analysis/plans';
 import { parseGpx } from '../parsers/gpx';
+import { looksLikeFit } from '../parsers/fitHeader';
 import { computeStats } from '../analysis/stats';
 import { haversine } from '../analysis/distance';
 
@@ -28,10 +29,14 @@ export function newId(): string {
 
 /** Builds a Run from the text of a GPX file. Throws if the file can't be read. */
 export function buildRun(text: string, fileName: string, now = Date.now(), id = newId()): { run: Run; warnings: string[] } {
-  const track = parseGpx(text);
+  return runFromTrack(parseGpx(text), 'gpx', fileName, now, id);
+}
+
+/** Builds a Run from a parsed track (from any source). */
+export function runFromTrack(track: ParsedTrack, source: Run['source'], fileName: string, now = Date.now(), id = newId()): { run: Run; warnings: string[] } {
   const run: Run = {
     id,
-    source: 'gpx',
+    source,
     fileName,
     importedAt: now,
     startTime: track.startTime,
@@ -66,8 +71,31 @@ export function findDuplicate(run: Run, existing: Run[]): Run | undefined {
  * Imports files one by one; one bad file never stops the others.
  * A run on a day with a planned run gets the plan's type.
  */
+/** A file to import: the browser's File, or a stand-in in tests. */
+export interface ImportFile {
+  name: string;
+  text(): Promise<string>;
+  arrayBuffer?(): Promise<ArrayBuffer>;
+}
+
+/**
+ * Reads one file as a run. FIT files are recognised by their header (not by
+ * the name); the FIT decoder is only loaded when a FIT file comes along.
+ */
+export async function readRunFile(file: ImportFile, now = Date.now()): Promise<{ run: Run; warnings: string[] }> {
+  if (file.arrayBuffer) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (looksLikeFit(bytes)) {
+      const { parseFit } = await import('../parsers/fit');
+      return runFromTrack(parseFit(bytes), 'fit', file.name, now);
+    }
+    return buildRun(new TextDecoder().decode(bytes), file.name, now);
+  }
+  return buildRun(await file.text(), file.name, now);
+}
+
 export async function importFiles(
-  files: { name: string; text(): Promise<string> }[],
+  files: ImportFile[],
   sink: RunSink,
   plans: PlannedRun[] = [],
 ): Promise<ImportSummary> {
@@ -75,7 +103,7 @@ export async function importFiles(
   const existing = await sink.allRuns();
   for (const file of files) {
     try {
-      const built = buildRun(await file.text(), file.name);
+      const built = await readRunFile(file);
       const run = applyPlanType(built.run, plans);
       const warnings = built.warnings;
       if (findDuplicate(run, existing)) {

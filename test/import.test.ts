@@ -59,7 +59,7 @@ describe('importFiles', () => {
     );
     expect(summary.imported.map((r) => r.fileName)).toEqual(['a.gpx', 'b.gpx']);
     expect(summary.duplicates).toEqual(['a-again.gpx']);
-    expect(summary.failed).toEqual([{ file: 'photo.jpg', reason: 'This does not look like a GPX file.' }]);
+    expect(summary.failed).toEqual([{ file: 'photo.jpg', reason: 'This does not look like a GPX or FIT file.' }]);
     expect(sink.runs).toHaveLength(2);
   });
 

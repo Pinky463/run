@@ -15,7 +15,7 @@ export function runsPageHtml(runs: Run[], now = Date.now()): string {
       <header class="page-head"><h1>Runs</h1>${importButton()}</header>
       <section class="card empty">
         <p><strong>No runs yet.</strong></p>
-        <p class="muted">Export a run as a GPX file (for example with WorkoutGPX), save it to Files, then import it here.</p>
+        <p class="muted">Export a run as a GPX or FIT file (for example with WorkoutGPX, or from Runna or Garmin), save it to Files, then import it here. You can pick many files at once.</p>
       </section>`;
   }
   return `
