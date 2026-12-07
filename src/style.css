@@ -1518,10 +1518,7 @@ body.is-drag-active {
   gap: 4px;
   padding: 10px 12px 12px;
   border-radius: 14px;
-  /* a faint inner frame, like the white edge of a postcard */
   background: var(--card);
-  outline: 1px dashed #e7e1dc;
-  outline-offset: -5px;
   color: var(--text);
 }
 
@@ -1541,16 +1538,13 @@ body.is-drag-active {
   padding-top: 3px;
 }
 
-/* a little stamp in the type colour, with a perforated edge */
+/* a little stamp in the type colour: a plain rounded shape */
 .stamp {
-  width: 20px;
-  height: 24px;
+  width: 18px;
+  height: 22px;
   flex: none;
-  border-radius: 3px;
+  border-radius: 5px;
   background: var(--c);
-  outline: 2px dotted var(--card);
-  outline-offset: -2px;
-  transform: rotate(4deg);
 }
 
 .postcard-route {
@@ -1574,7 +1568,7 @@ body.is-drag-active {
 }
 
 .postcard-km strong {
-  font-size: 20px;
+  font-size: 16px;
   font-weight: 800;
   color: var(--heading);
 }
@@ -1600,14 +1594,14 @@ body.is-drag-active {
 }
 
 .stats-pill {
-  height: 34px;
-  padding: 0 14px;
+  height: 30px;
+  padding: 0 12px;
   border: none;
   border-radius: 17px;
   background: none;
   color: var(--muted);
   font: inherit;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
 }
 
@@ -1633,10 +1627,10 @@ body.is-drag-active {
   flex: 0 0 100%;
   scroll-snap-align: start;
   box-sizing: border-box;
-  padding: 18px 20px 24px;
+  padding: 14px 20px 24px;
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 24px;
 }
 
 .stats-kicker {
@@ -1652,20 +1646,18 @@ body.is-drag-active {
 
 .total-label {
   font-size: 13px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-weight: 600;
   color: var(--muted);
 }
 
 .total {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
 }
 
 .total-number {
-  font-size: 52px;
+  font-size: 28px;
   font-weight: 800;
   letter-spacing: -0.03em;
   color: var(--heading);
@@ -1673,7 +1665,7 @@ body.is-drag-active {
 }
 
 .total-unit {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: 0;
   color: var(--text);
@@ -1681,9 +1673,9 @@ body.is-drag-active {
 
 .total-bar {
   display: flex;
-  gap: 3px;
-  height: 12px;
-  border-radius: 6px;
+  gap: 2px;
+  height: 8px;
+  border-radius: 4px;
   overflow: hidden;
   background: #ebe7e3;
 }
@@ -1773,10 +1765,10 @@ body.is-drag-active {
   color: var(--text);
   text-align: left;
   display: grid;
-  grid-template-columns: 64px 96px 1fr;
+  grid-template-columns: 64px 72px 1fr;
   align-items: baseline;
   gap: 8px;
-  padding: 12px 0;
+  padding: 10px 0;
 }
 
 .best-row.is-empty .best-time {
@@ -1788,7 +1780,7 @@ body.is-drag-active {
 }
 
 .best-time {
-  font-size: 24px;
+  font-size: 17px;
   font-weight: 800;
   color: var(--heading);
 }
