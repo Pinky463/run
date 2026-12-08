@@ -27,7 +27,7 @@ export function todayPageHtml(
     ${heroHtml(planForDay(plans, today), runsOnDay(runs, today)[0], drawings)}
     ${calendarHtml({ id: 'today', look: 'detailed', view, runs, plans, now })}
     <section class="coming-up">${comingUpHtml(runs, plans, now)}</section>
-    ${runs.length ? recentHtml(runs.slice(0, 2)) : ''}
+    ${runs.length ? recentHtml(runs.slice(0, 2), drawings) : ''}
     ${backupReminder ? `<button class="card reminder" data-action="open-settings"><span><strong>Time for a backup</strong><span class="muted small">Your runs only live in this browser.</span></span><span aria-hidden="true">›</span></button>` : ''}`;
 }
 
@@ -89,10 +89,10 @@ function heroHtml(plan: PlannedRun | undefined, run: Run | undefined, drawings =
 }
 
 /** The latest runs as postcards (planned runs are tickets, finished runs postcards). */
-function recentHtml(recent: Run[]): string {
+function recentHtml(recent: Run[], drawings: boolean): string {
   return `
     <section class="coming-up">
       <div class="row-between list-head"><strong>Recent runs</strong><button class="link small" data-tab="runs">All runs ›</button></div>
-      <ul class="postcards">${recent.map((r) => `<li>${postcardHtml(r)}</li>`).join('')}</ul>
+      <ul class="postcards">${recent.map((r) => `<li>${postcardHtml(r, drawings)}</li>`).join('')}</ul>
     </section>`;
 }

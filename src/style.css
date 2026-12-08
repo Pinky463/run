@@ -1248,6 +1248,262 @@ body.is-drag-active {
   height: 56px;
 }
 
+/* Postcards: a tiny flag where the route ends (may stick out above the drawing). */
+.postcard-route {
+  overflow: visible;
+}
+
+/* ---- "Run added!" sheet (after importing one run, with drawings on) ---- */
+
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100; /* above the tab bar */
+  background: rgba(17, 17, 17, 0.32);
+}
+
+.sheet {
+  position: fixed;
+  z-index: 1101;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-width: 600px;
+  margin: 0 auto;
+  background: var(--bg);
+  border-radius: 28px 28px 0 0;
+  padding: 14px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  animation: sheet-up 0.25s ease-out;
+}
+
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet { animation: none; }
+}
+
+.sheet-grip {
+  width: 40px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--untyped);
+  margin-bottom: 4px;
+}
+
+.added-art {
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+  height: 180px;
+}
+
+.added-art .sheet-confetti {
+  width: 100%;
+  height: 100%;
+}
+
+.added-runner {
+  position: absolute;
+  left: calc(50% - 100px);
+  bottom: 0;
+  height: 170px;
+}
+
+.added-flag {
+  position: absolute;
+  left: calc(50% + 30px);
+  bottom: 4px;
+  height: 100px;
+}
+
+.added-sheet h2 {
+  margin: 4px 0 0;
+  font-size: 28px;
+  color: var(--heading);
+}
+
+.added-sheet p {
+  margin: 0;
+}
+
+.added-km {
+  color: var(--heading);
+}
+
+.added-plan {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--easy-ink);
+  background: color-mix(in srgb, var(--easy) 22%, white);
+  padding: 4px 10px;
+  border-radius: 10px;
+  margin-top: 4px !important;
+}
+
+.added-open {
+  width: 100%;
+  height: 50px;
+  justify-content: center;
+  margin-top: 14px;
+}
+
+.added-close {
+  padding: 10px;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+/* ---- Plan as a trail map (with drawings on, see src/ui/planTrail.ts) ---- */
+
+.plan-trail {
+  position: relative;
+}
+
+/* The path is stretched to the page width; the line itself keeps its thickness. */
+.trail-path {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.trail-path path {
+  fill: none;
+  stroke: var(--untyped);
+  stroke-width: 4;
+  stroke-dasharray: 7 7;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.trail-head {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0;
+  z-index: 2;
+}
+
+/* A week's lane: km in run colours (soft = still planned), the runner at the km done. */
+.trail-lane-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+}
+
+.trail-lane {
+  position: relative;
+  height: 46px;
+}
+
+.trail-pieces {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 6px;
+  height: 14px;
+  display: flex;
+  gap: 2px;
+  background: var(--tint);
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.trail-piece {
+  border-radius: 4px;
+}
+
+.trail-piece.is-planned {
+  opacity: 0.35;
+}
+
+.trail-runner {
+  position: absolute;
+  bottom: 18px;
+  height: 30px;
+  width: auto;
+  transform: translateX(-50%);
+}
+
+.trail-day {
+  position: absolute;
+  left: 0;
+  z-index: 1;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--untyped);
+}
+
+.trail-dot {
+  position: absolute;
+  z-index: 2;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 3px solid var(--bg);
+  box-sizing: border-box;
+  transform: translate(-50%, -50%);
+}
+
+.trail-ticket {
+  position: absolute;
+  z-index: 3;
+  width: 196px;
+}
+
+/* A smaller ticket than in the list; the type sits in the second line. */
+.trail-plan {
+  width: 100%;
+  min-height: 56px;
+  border: none;
+  text-align: left;
+}
+
+.trail-plan .ticket-stub {
+  width: 50px;
+  padding: 8px 0;
+}
+
+.trail-plan .stub-km {
+  font-size: 18px;
+}
+
+.trail-plan .ticket-tear {
+  margin: 7px 0;
+}
+
+.trail-plan .run-text {
+  padding: 8px 0 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.trail-plan .ticket-date {
+  font-size: 14px;
+}
+
+.trail-plan .run-text .small {
+  font-size: 12px;
+}
+
+.ticket-type-inline {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.trail-plan.is-past {
+  opacity: 0.6;
+}
+
 /* ---- plan form: compact, no cards or lines; sections with headers, like the week groups on Plan ---- */
 
 .ticket-preview {

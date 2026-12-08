@@ -8,6 +8,7 @@ import { calendarHtml, type CalendarView } from './calendar';
 import { esc, formatPlanKm, weekLabel } from './format';
 import { RUN_TYPES, ticketStyle, typeColor } from './colors';
 import { icons } from './icons';
+import { planTrailHtml } from './planTrail';
 
 /** The form's contents while adding or editing a plan. */
 export interface PlanDraft {
@@ -17,9 +18,17 @@ export interface PlanDraft {
   type: RunType | '';
 }
 
-export function planPageHtml(runs: Run[], plans: PlannedRun[], view: CalendarView, now = Date.now()): string {
+export function planPageHtml(runs: Run[], plans: PlannedRun[], view: CalendarView, now = Date.now(), drawings = false): string {
   const today = dayKey(now);
   const upcoming = plans.filter((p) => p.date >= today);
+  if (drawings && upcoming.length) {
+    // Settings → "New drawings": the plans as a trail map (see planTrail.ts).
+    const ticket = (p: PlannedRun) => trailTicketHtml(p, today, runsOnDay(runs, p.date).length > 0);
+    return `
+    <header class="page-head"><h1>Plan</h1><button class="btn btn-primary btn-small" data-action="new-plan">+ Plan run</button></header>
+    ${calendarHtml({ id: 'plan', look: 'detailed', view, runs, plans, now })}
+    ${planTrailHtml(runs, upcoming, now, ticket)}`;
+  }
   const thisMonday = startOfWeek(now).getTime();
   const weeks = plansByWeek(upcoming)
     .map((w) => {
@@ -60,6 +69,17 @@ function planRowHtml(p: PlannedRun, today: string, done: boolean): string {
   return `
     <li><button class="card plan-row plan-ticket${done || p.skipped ? ' is-past' : ''}" data-action="edit-plan" data-id="${p.id}"
         style="${ticketVars(p.type)}">${ticketInner(formatPlanKm(p.distance), dateText(p.date), sub, p.type)}</button></li>`;
+}
+
+/** A small ticket for the trail map: the type moves into the second line ("In 2 days · Tempo"). */
+function trailTicketHtml(p: PlannedRun, today: string, done: boolean): string {
+  const short = new Date(p.date + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  let sub = relativeDay(p.date, today);
+  if (done) sub += ' · done';
+  else if (p.skipped) sub += ' · skipped';
+  else if (p.type) sub += ` · <span class="ticket-type-inline">${p.type}</span>`;
+  return `<button class="card plan-ticket trail-plan${done || p.skipped ? ' is-past' : ''}" data-action="edit-plan" data-id="${p.id}"
+      style="${ticketVars(p.type)}">${ticketInner(formatPlanKm(p.distance), short, sub)}</button>`;
 }
 
 /** "Tue 8 December" */

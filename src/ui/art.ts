@@ -101,3 +101,22 @@ export function confetti(colors: string[], className = 'art-confetti'): string {
     .join('');
   return `<svg class="${className}" viewBox="0 0 220 110" aria-hidden="true" focusable="false">${plus}</svg>`;
 }
+
+/**
+ * A tiny flag (no face; too small for one) standing on point (x, y) of a route drawing in a
+ * 40 × 40 box, like the postcards. Returns SVG shapes to put inside that drawing.
+ */
+export function miniFlag(x: number, y: number): string {
+  const top = y - 11;
+  return `<g class="art-miniflag">` +
+    `<path d="M${x} ${y} L${x} ${top}" style="fill: none; stroke: ${INK}; stroke-width: 1.1; stroke-linecap: round"/>` +
+    `<path d="M${x + 0.3} ${top} Q ${x + 3.5} ${top - 1} ${x + 7.5} ${top + 0.4} Q ${x + 6.3} ${top + 2.4} ${x + 7.5} ${top + 4.6} Q ${x + 4} ${top + 3.8} ${x + 0.3} ${top + 4.6} Z" style="fill: ${GOLD}; stroke: none"/>` +
+    `</g>`;
+}
+
+/** The last point of an SVG path made of "M x y L x y …" (as routeThumb makes them). */
+export function pathEnd(d: string): [number, number] | undefined {
+  const nums = d.match(/-?\d+(\.\d+)?/g);
+  if (!nums || nums.length < 2) return undefined;
+  return [Number(nums[nums.length - 2]), Number(nums[nums.length - 1])];
+}

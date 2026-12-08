@@ -18,6 +18,7 @@ import { defaultInterval, intervalResultHtml, runPageHtml, type DetailTab } from
 import { needsBackupReminder, settingsPageHtml, type SettingsInfo } from './ui/settingsPage';
 import { attachInterval } from './ui/intervalControl';
 import { todayPageHtml } from './ui/todayPage';
+import { addedSheetHtml } from './ui/addedSheet';
 import { planFormHtml, planPageHtml, planPreviewHtml, type PlanDraft } from './ui/planPage';
 import { showRouteMap, type RouteMap } from './ui/runMap';
 import { showRouteDrawing } from './ui/routeDrawing';
@@ -59,6 +60,7 @@ const state = {
   zone: 400, // privacy zone in metres (changeable in Settings, step 5)
   showMap: true, // false: no map images are downloaded; the route is drawn on its own
   drawings: false, // Settings → "New drawings (preview)": runner, flag and confetti
+  added: undefined as string | undefined, // id of a just-imported run: shows the "Run added!" sheet
 };
 
 const app = document.querySelector<HTMLElement>('#app')!;
@@ -113,10 +115,12 @@ function render() {
   } else if (state.planDraft) {
     content = planFormHtml(state.planDraft, state.planError, now, state.plans);
     activeTab = 'plan';
-  } else if (state.tab === 'runs') content = runsPageHtml(state.runs, now, state.chartMetric);
-  else if (state.tab === 'plan') content = planPageHtml(state.runs, state.plans, state.calendars.plan, now);
+  } else if (state.tab === 'runs') content = runsPageHtml(state.runs, now, state.chartMetric, state.drawings);
+  else if (state.tab === 'plan') content = planPageHtml(state.runs, state.plans, state.calendars.plan, now, state.drawings);
   else content = todayPageHtml(state.runs, state.plans, state.calendars.today, now, needsBackupReminder(state.runs.length, state.lastBackup, now), state.drawings);
-  page.innerHTML = banner + content;
+  const added = state.added ? state.runs.find((r) => r.id === state.added) : undefined;
+  const sheet = added ? addedSheetHtml(added, planForDay(state.plans, runDay(added)), now) : '';
+  page.innerHTML = banner + content + sheet;
 
   // Stats: the pager scrolls sideways; keep the pills in step and remember the page.
   const pager = page.querySelector<HTMLElement>('.stats-pager');
@@ -264,6 +268,10 @@ app.addEventListener('click', async (e) => {
       state.message = '';
       render();
       break;
+    case 'close-added':
+      state.added = undefined;
+      render();
+      break;
 
     // calendar
     case 'cal-prev':
@@ -295,6 +303,7 @@ app.addEventListener('click', async (e) => {
 
     // runs
     case 'open-run':
+      state.added = undefined; // "See your run" on the Run added! sheet
       if (id) openOverlay(() => (state.openRunId = id));
       break;
     case 'back':
@@ -551,7 +560,11 @@ fileInput.addEventListener('change', async () => {
   fileInput.value = ''; // so choosing the same file again still triggers "change"
   if (!files.length) return;
   const summary = await importFiles(files, runStore, state.plans);
-  state.message = describe(summary);
+  // One new run with the new drawings on: a happy "Run added!" sheet instead of the banner
+  // (the banner still appears if there is something else to tell, like a skipped duplicate).
+  const single = state.drawings && summary.imported.length === 1 && !summary.failed.length;
+  state.added = single ? summary.imported[0].id : undefined;
+  state.message = single && !summary.duplicates.length && !summary.warnings.length ? '' : describe(summary);
   // Jump the Runs calendar to the newest imported run.
   const newest = [...summary.imported].sort((a, b) => (b.startTime ?? 0) - (a.startTime ?? 0))[0];
   if (newest?.startTime) {

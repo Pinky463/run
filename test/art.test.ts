@@ -3,7 +3,10 @@
 import { describe, expect, it } from 'vitest';
 import type { PlannedRun } from '../src/model/plan';
 import { buildRun } from '../src/import/importRuns';
-import { confetti, flagFriend, runner } from '../src/ui/art';
+import { confetti, flagFriend, miniFlag, pathEnd, runner } from '../src/ui/art';
+import { postcardHtml } from '../src/ui/runsPage';
+import { addedSheetHtml } from '../src/ui/addedSheet';
+import { planPageHtml } from '../src/ui/planPage';
 import { todayPageHtml } from '../src/ui/todayPage';
 import { settingsPageHtml } from '../src/ui/settingsPage';
 import outrun2 from './fixtures/outrun-2x.gpx?raw'; // a run on Friday 20 November 2026
@@ -72,5 +75,81 @@ describe('Settings switch', () => {
   it('is off unless turned on', () => {
     expect(settingsPageHtml({ zone: 400, runCount: 0, planCount: 0 })).toContain('id="drawings" class="switch">');
     expect(settingsPageHtml({ zone: 400, runCount: 0, planCount: 0, drawings: true })).toContain('id="drawings" class="switch" checked');
+  });
+});
+
+describe('postcards with drawings', () => {
+  it('finds where a route drawing ends', () => {
+    expect(pathEnd('M1 2 L3.5 4 L10.2 -3')).toEqual([10.2, -3]);
+    expect(pathEnd('')).toBeUndefined();
+  });
+
+  it('put a tiny flag at the end of the route, only when drawings are on', () => {
+    expect(postcardHtml(run)).not.toContain('art-miniflag');
+    const card = postcardHtml(run, true);
+    expect(card).toContain('<g class="art-miniflag">');
+    const [x, y] = pathEnd(card.match(/<path d="([^"]+)"/)![1])!;
+    expect(card).toContain(miniFlag(x, y)); // standing on the last point
+  });
+});
+
+describe('Run added! sheet', () => {
+  it('shows the run, a way to open it and to close the sheet', () => {
+    const html = addedSheetHtml(run, undefined, noon(2026, 10, 20));
+    expect(html).toContain('Run added!');
+    expect(html).toContain('0.50 km');
+    expect(html).toContain(`data-action="open-run" data-id="${run.id}"`);
+    expect(html.match(/data-action="close-added"/g)).toHaveLength(2); // backdrop + Close
+    expect(html).not.toContain('added-plan');
+  });
+
+  it('says when the run was the plan for that day', () => {
+    const today = addedSheetHtml(run, plan('2026-11-20'), new Date(run.startTime!).getTime());
+    expect(today).toContain('That was today’s plan');
+    const later = addedSheetHtml(run, plan('2026-11-20'), noon(2026, 10, 25));
+    expect(later).toContain('That was the plan for Fri 20 Nov');
+  });
+});
+
+describe('Plan as a trail map', () => {
+  const plans = [
+    plan('2026-11-22', { id: 'a', type: 'Easy' }), // Sunday = today
+    plan('2026-11-24', { id: 'b', type: 'Intervals' }),
+    plan('2026-11-26', { id: 'c', type: 'Tempo' }),
+    plan('2026-11-29', { id: 'd', type: 'Long', distance: 14 }),
+  ];
+  const now = noon(2026, 10, 22);
+
+  it('is only used with drawings on', () => {
+    expect(planPageHtml([], plans, { ...view, open: true }, now)).not.toContain('plan-trail');
+    expect(planPageHtml([], plans, { ...view, open: true }, now, true)).toContain('class="plan-trail"');
+  });
+
+  it('keeps every plan as a ticket that opens the plan form, with a dot on the path', () => {
+    const html = planPageHtml([], plans, { ...view, open: true }, now, true);
+    for (const id of ['a', 'b', 'c', 'd']) expect(html).toContain(`data-action="edit-plan" data-id="${id}"`);
+    expect(html.match(/class="trail-dot"/g)).toHaveLength(4);
+    expect(html).toContain('In 2 days · <span class="ticket-type-inline">Intervals</span>');
+    expect(html).toContain('<svg class="trail-path"');
+  });
+
+  it('has one lane per week and no flag on it', () => {
+    const html = planPageHtml([], plans, { ...view, open: true }, now, true);
+    expect(html.match(/class="trail-lane"/g)).toHaveLength(2); // this week + next week
+    expect(html).not.toContain('art-flag');
+    expect(html.match(/trail-piece is-planned/g)).toHaveLength(4);
+  });
+
+  it('draws the same path every time (random, but from a fixed seed)', () => {
+    const a = planPageHtml([], plans, { ...view, open: true }, now, true);
+    const b = planPageHtml([], plans, { ...view, open: true }, now, true);
+    expect(a).toBe(b);
+  });
+
+  it('leaves more room for more days between two plans', () => {
+    const html = planPageHtml([], plans, { ...view, open: true }, now, true);
+    const tops = [...html.matchAll(/class="trail-dot" style="left: [\d.]+%; top: (\d+)px/g)].map((m) => Number(m[1]));
+    // next week: Tue → Thu is 2 days, Thu → Sun is 3 days
+    expect(tops[3] - tops[2]).toBeGreaterThan(tops[2] - tops[1]);
   });
 });

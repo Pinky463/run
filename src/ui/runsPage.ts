@@ -8,11 +8,12 @@ import { duration, esc, hoursMinutes, km, monthTitle, pace } from './format';
 import { routeThumb } from './routeThumb';
 import { icons } from './icons';
 import { typeColor, typeInk } from './colors';
+import { miniFlag, pathEnd } from './art';
 
 /** What the weekly chart measures: kilometres or running time. */
 export type ChartMetric = 'distance' | 'time';
 
-export function runsPageHtml(runs: Run[], now = Date.now(), metric: ChartMetric = 'distance'): string {
+export function runsPageHtml(runs: Run[], now = Date.now(), metric: ChartMetric = 'distance', drawings = false): string {
   if (runs.length === 0) {
     return `
       <header class="page-head"><h1>Runs</h1>${importButton()}</header>
@@ -24,7 +25,7 @@ export function runsPageHtml(runs: Run[], now = Date.now(), metric: ChartMetric 
   return `
     <header class="page-head"><h1>Runs</h1><span class="head-buttons"><button class="btn btn-light btn-small" data-action="open-stats">Stats</button>${importButton()}</span></header>
     ${weekChartHtml(runs, now, metric)}
-    ${listHtml(runs)}`;
+    ${listHtml(runs, drawings)}`;
 }
 
 const importButton = () =>
@@ -84,7 +85,7 @@ function weekChartHtml(runs: Run[], now: number, metric: ChartMetric): string {
 }
 
 /** All runs, newest first, grouped by month (not tied to the calendar). */
-function listHtml(runs: Run[]): string {
+function listHtml(runs: Run[], drawings: boolean): string {
   const groups: Run[][] = [];
   for (const r of runs) {
     const last = groups[groups.length - 1];
@@ -93,23 +94,26 @@ function listHtml(runs: Run[]): string {
     if (ld && ld.getFullYear() === d.getFullYear() && ld.getMonth() === d.getMonth()) last.push(r);
     else groups.push([r]);
   }
-  return groups.map(groupHtml).join('');
+  return groups.map((g) => groupHtml(g, drawings)).join('');
 }
 
-function groupHtml(inMonth: Run[]): string {
+function groupHtml(inMonth: Run[], drawings: boolean): string {
   const d = new Date(runDate(inMonth[0]));
   const total = inMonth.reduce((s, r) => s + r.stats.distance, 0);
   const summary = `${inMonth.length} run${inMonth.length > 1 ? 's' : ''} · ${km(total)} km`;
   return `
     <div class="row-between list-head"><strong>${monthTitle(d.getFullYear(), d.getMonth())}</strong><span class="muted small">${summary}</span></div>
-    <ul class="postcards">${inMonth.map((r) => `<li>${postcardHtml(r)}</li>`).join('')}</ul>`;
+    <ul class="postcards">${inMonth.map((r) => `<li>${postcardHtml(r, drawings)}</li>`).join('')}</ul>`;
 }
 
 /**
  * A finished run as a small postcard: the date like a postmark, a stamp in the
  * type colour, the route drawing as the picture, then km and pace.
+ * With `drawings` on, a tiny flag stands where the route ends.
  */
-export function postcardHtml(r: Run): string {
+export function postcardHtml(r: Run, drawings = false): string {
+  const route = routeThumb(r.segments);
+  const end = drawings ? pathEnd(route) : undefined;
   const date = new Date(runDate(r)).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   const facts = [r.stats.pace !== undefined ? `${pace(r.stats.pace)}/km` : r.hasTime ? '' : 'route only', r.stats.duration !== undefined ? duration(r.stats.duration) : '']
     .filter(Boolean)
@@ -120,7 +124,7 @@ export function postcardHtml(r: Run): string {
         <span class="postmark">${date}</span>
         <span class="stamp" title="${r.type ?? 'No type'}"></span>
       </span>
-      <svg class="postcard-route" viewBox="0 0 40 40" aria-hidden="true"><path d="${routeThumb(r.segments)}"/></svg>
+      <svg class="postcard-route" viewBox="0 0 40 40" aria-hidden="true"><path d="${route}"/>${end ? miniFlag(end[0], end[1]) : ''}</svg>
       <span class="postcard-km"><strong>${km(r.stats.distance)}</strong> km</span>
       <span class="muted small postcard-facts">${r.name ? `<span class="postcard-name">${esc(r.name)}</span>` : ''}${facts}</span>
     </button>`;
