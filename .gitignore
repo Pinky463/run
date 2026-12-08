@@ -7,3 +7,6 @@ dist/
 *.fit
 runlog-backup*.json
 !test/fixtures/**
+
+# Private working notes, kept only on this computer
+CLAUDE.md
