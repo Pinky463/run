@@ -411,6 +411,49 @@ h1 {
   isolation: isolate; /* keeps Leaflet's layers below the tab bar */
 }
 
+/* the map with the replay button and clock on top of it */
+.map-wrap {
+  position: relative;
+}
+
+.map-play {
+  position: absolute;
+  right: 10px;
+  bottom: 22px; /* above the map credit line */
+  z-index: 1000; /* above Leaflet's layers */
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--shadow), 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+
+.map-play svg path {
+  fill: currentColor; /* a solid play triangle */
+}
+
+.map-clock {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  z-index: 1000;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.map-clock[hidden] {
+  display: none;
+}
+
 .map-empty {
   height: auto;
   padding: 20px;

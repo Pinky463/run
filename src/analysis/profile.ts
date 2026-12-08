@@ -76,6 +76,22 @@ export function timeAt(profile: Profile, distance: number): number {
   return span > 0 ? t[lo] + ((distance - d[lo]) / span) * (t[hi] - t[lo]) : t[lo];
 }
 
+/** Distance (metres) reached after `seconds` of running: the opposite of `timeAt`. */
+export function distanceAtTime(profile: Profile, seconds: number): number {
+  const { d, t } = profile;
+  if (seconds <= 0) return 0;
+  if (seconds >= t[t.length - 1]) return profile.total;
+  let lo = 0;
+  let hi = t.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (t[mid] <= seconds) lo = mid;
+    else hi = mid;
+  }
+  const span = t[hi] - t[lo];
+  return span > 0 ? d[lo] + ((seconds - t[lo]) / span) * (d[hi] - d[lo]) : d[lo];
+}
+
 /** Distance, time and pace between two distances along the run. */
 export function intervalStats(profile: Profile, from: number, to: number) {
   const a = Math.max(0, Math.min(from, to));

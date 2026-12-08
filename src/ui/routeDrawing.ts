@@ -62,13 +62,37 @@ export function showRouteDrawing(el: HTMLElement, segments: TrackPoint[][], colo
   el.append(svg);
 
   let marked: SVGPathElement | undefined;
-  return {
-    highlight(part) {
+  let head: SVGCircleElement | undefined;
+  /** Dims the route (or not) and draws `part` bold on top, optionally with a dot at its end. */
+  const mark = (part: TrackPoint[][], dim: boolean, withHead: boolean) => {
+    route.setAttribute('opacity', dim ? '0.3' : '0.9');
+    if (part.length) {
+      marked ??= line('', 6, 1);
+      marked.setAttribute('d', path(part));
+    } else {
       marked?.remove();
       marked = undefined;
-      route.setAttribute('opacity', part.length ? '0.3' : '0.9');
-      if (part.length) marked = line(path(part), 6, 1);
-    },
+    }
+    const end = part.at(-1)?.at(-1);
+    if (withHead && end) {
+      if (!head) {
+        head = document.createElementNS(SVG, 'circle');
+        head.setAttribute('r', '7');
+        head.setAttribute('fill', color);
+        head.setAttribute('stroke', '#ffffff');
+        head.setAttribute('stroke-width', '3');
+      }
+      head.setAttribute('cx', x(end));
+      head.setAttribute('cy', y(end));
+      svg.append(head); // (re)appending keeps the dot on top of the line
+    } else {
+      head?.remove();
+      head = undefined;
+    }
+  };
+  return {
+    highlight: (part) => mark(part, part.length > 0, false),
+    replay: (drawn) => (drawn ? mark(drawn, true, true) : mark([], false, false)),
     remove: () => svg.remove(),
   };
 }

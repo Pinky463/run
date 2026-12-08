@@ -21,6 +21,7 @@ import { todayPageHtml } from './ui/todayPage';
 import { planFormHtml, planPageHtml, planPreviewHtml, type PlanDraft } from './ui/planPage';
 import { showRouteMap, type RouteMap } from './ui/runMap';
 import { showRouteDrawing } from './ui/routeDrawing';
+import { attachReplay, type Replay } from './ui/routeReplay';
 import { typeInkHex } from './ui/colors';
 import { esc } from './ui/format';
 import { icons } from './ui/icons';
@@ -74,10 +75,13 @@ const page = app.querySelector<HTMLElement>('#page')!;
 const fileInput = app.querySelector<HTMLInputElement>('#file-input')!;
 const backupInput = app.querySelector<HTMLInputElement>('#backup-input')!;
 let routeMap: RouteMap | undefined;
+let replay: Replay | undefined;
 
 const openRun = () => state.runs.find((r) => r.id === state.openRunId);
 
 function render() {
+  replay?.cancel();
+  replay = undefined;
   routeMap?.remove();
   routeMap = undefined;
 
@@ -134,19 +138,38 @@ function render() {
     routeMap = show(mapEl, trimEnds(run.segments, state.zone), typeInkHex(run.type));
   }
 
+  // What the map shows outside a replay: the interval on the Interval tab, else just the route.
+  let restoreMap = () => routeMap?.highlight([]);
+
+  // Play button on the map: draws the run from start to finish.
+  const playBtn = page.querySelector<HTMLButtonElement>('[data-replay]');
+  if (run && routeMap && playBtn) {
+    replay = attachReplay({
+      map: routeMap,
+      segments: run.segments,
+      profile: run.hasTime ? buildProfile(run.segments) : undefined,
+      zone: state.zone,
+      button: playBtn,
+      clock: page.querySelector<HTMLElement>('.map-clock')!,
+      onEnd: () => restoreMap(),
+    });
+  }
+
   // Interval tab: draggable handles, live numbers, and the stretch on the map.
   const graph = page.querySelector<SVGSVGElement>('svg.graph.is-interval');
   if (run && graph) {
     const profile = buildProfile(run.segments)!;
     const result = page.querySelector<HTMLElement>('#interval-result')!;
-    const show = (sel: { from: number; to: number }) => {
-      state.interval = sel;
+    let sel = state.interval ?? defaultInterval(profile);
+    restoreMap = () => routeMap?.highlight(visibleSlice(run.segments, sel.from, sel.to, state.zone));
+    const show = (next: { from: number; to: number }) => {
+      sel = state.interval = next;
       result.innerHTML = intervalResultHtml(profile, sel);
-      routeMap?.highlight(visibleSlice(run.segments, sel.from, sel.to, state.zone));
+      replay?.stop(); // dragging a handle ends a replay (which then shows the interval)
+      restoreMap();
     };
-    const start = state.interval ?? defaultInterval(profile);
-    attachInterval(graph, start, show);
-    routeMap?.highlight(visibleSlice(run.segments, start.from, start.to, state.zone));
+    attachInterval(graph, sel, show);
+    restoreMap();
   }
 
   app.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => {

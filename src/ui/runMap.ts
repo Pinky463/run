@@ -9,6 +9,11 @@ import type { TrackPoint } from '../model/run';
 export interface RouteMap {
   /** Highlights part of the route (e.g. an interval); [] removes the highlight. */
   highlight(segments: TrackPoint[][]): void;
+  /**
+   * Replay: the route is dimmed and only `drawn` is shown bold, with a dot
+   * where it ends (the runner). `null` ends the replay (back to normal).
+   */
+  replay(drawn: TrackPoint[][] | null): void;
   remove(): void;
 }
 
@@ -35,17 +40,31 @@ export function showRouteMap(el: HTMLElement, segments: TrackPoint[][], color: s
   map.fitBounds(route.getBounds(), { padding: [24, 24] });
 
   let marked: L.Polyline | undefined;
-  return {
-    highlight(part) {
+  let head: L.CircleMarker | undefined;
+  /** Dims the route (or not) and draws `part` bold on top, optionally with a dot at its end. */
+  const mark = (part: TrackPoint[][], dim: boolean, withHead: boolean) => {
+    route.setStyle({ opacity: dim ? 0.3 : 0.9 });
+    if (part.length) {
+      // Reuse the same line while replaying, so each frame is cheap.
+      marked ??= L.polyline([], { color, weight: 7, opacity: 1, lineCap: 'round', lineJoin: 'round' }).addTo(map);
+      marked.setLatLngs(toLines(part));
+    } else {
       marked?.remove();
       marked = undefined;
-      if (part.length) {
-        route.setStyle({ opacity: 0.3 });
-        marked = L.polyline(toLines(part), { color, weight: 7, opacity: 1, lineCap: 'round' }).addTo(map);
-      } else {
-        route.setStyle({ opacity: 0.9 });
-      }
-    },
+    }
+    const end = part.at(-1)?.at(-1);
+    if (withHead && end) {
+      head ??= L.circleMarker([end.lat, end.lon], { radius: 7, color: '#ffffff', weight: 3, fillColor: color, fillOpacity: 1 }).addTo(map);
+      head.setLatLng([end.lat, end.lon]);
+      head.bringToFront();
+    } else {
+      head?.remove();
+      head = undefined;
+    }
+  };
+  return {
+    highlight: (part) => mark(part, part.length > 0, false),
+    replay: (drawn) => (drawn ? mark(drawn, true, true) : mark([], false, false)),
     remove: () => map.remove(),
   };
 }

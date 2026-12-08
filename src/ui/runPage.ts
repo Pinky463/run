@@ -107,7 +107,12 @@ function mapHtml(run: Run, zone: number, showMap: boolean): string {
   }
   const notes = [zone > 0 ? `First and last ${zone} m hidden` : '', showMap ? '' : 'Map off'].filter(Boolean).join(' · ');
   const note = notes ? `<p class="map-note muted small">${notes}</p>` : '';
-  return `<div id="run-map" class="map${showMap ? '' : ' map-off'}" aria-label="${showMap ? 'Map of the route' : 'Drawing of the route'}"></div>${note}`;
+  return `
+    <div class="map-wrap">
+      <div id="run-map" class="map${showMap ? '' : ' map-off'}" aria-label="${showMap ? 'Map of the route' : 'Drawing of the route'}"></div>
+      <span class="map-clock" hidden></span>
+      <button class="map-play" data-replay aria-label="Play the run"></button>
+    </div>${note}`;
 }
 
 function statsHtml(run: Run): string {

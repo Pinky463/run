@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TrackPoint } from '../src/model/run';
-import { buildProfile, intervalStats, timeAt, bins } from '../src/analysis/profile';
+import { buildProfile, intervalStats, timeAt, distanceAtTime, bins } from '../src/analysis/profile';
 import { visibleSlice } from '../src/analysis/privacy';
 import { trackDistance } from '../src/analysis/distance';
 import { makeBackup, newItems, parseBackup, BackupError, backupFileName } from '../src/import/backup';
@@ -52,6 +52,15 @@ describe('profile', () => {
     expect(fast.pace).toBeCloseTo(250, 0);
     // Handles the wrong way round still work.
     expect(intervalStats(p, 550, 250).distance).toBeCloseTo(300, 5);
+  });
+
+  it('distance after some running time (for the route replay)', () => {
+    const p = buildProfile([line([...Array(10).fill(2), ...Array(10).fill(4)])])!; // 100 s slow, 100 s fast
+    expect(distanceAtTime(p, 50)).toBeCloseTo(100, 0);
+    expect(distanceAtTime(p, 150)).toBeCloseTo(400, 0);
+    expect(distanceAtTime(p, 0)).toBe(0);
+    expect(distanceAtTime(p, 999)).toBe(p.total);
+    expect(timeAt(p, distanceAtTime(p, 123))).toBeCloseTo(123, 5);
   });
 
   it('bins cover the whole run', () => {
