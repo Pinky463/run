@@ -68,6 +68,9 @@ export function showRouteDrawing(el: HTMLElement, segments: TrackPoint[][], colo
     route.setAttribute('opacity', dim ? '0.3' : '0.9');
     if (part.length) {
       marked ??= line('', 6, 1);
+      // Replay draws the regular route line; an interval is a bit thicker.
+      marked.setAttribute('stroke-width', withHead ? '4' : '6');
+      marked.setAttribute('opacity', withHead ? '0.9' : '1');
       marked.setAttribute('d', path(part));
     } else {
       marked?.remove();

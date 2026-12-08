@@ -46,7 +46,9 @@ export function showRouteMap(el: HTMLElement, segments: TrackPoint[][], color: s
     route.setStyle({ opacity: dim ? 0.3 : 0.9 });
     if (part.length) {
       // Reuse the same line while replaying, so each frame is cheap.
-      marked ??= L.polyline([], { color, weight: 7, opacity: 1, lineCap: 'round', lineJoin: 'round' }).addTo(map);
+      marked ??= L.polyline([], { color, lineCap: 'round', lineJoin: 'round' }).addTo(map);
+      // Replay draws the regular route line; an interval is a bit thicker.
+      marked.setStyle(withHead ? { weight: 5, opacity: 0.9 } : { weight: 7, opacity: 1 });
       marked.setLatLngs(toLines(part));
     } else {
       marked?.remove();
