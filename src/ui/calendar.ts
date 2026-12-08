@@ -10,6 +10,7 @@ import { runDay } from '../analysis/plans';
 import { formatPlanKm, km, monthTitle, shortDate, weekLabel } from './format';
 import { typeColor, typeOnColor } from './colors';
 import { icons } from './icons';
+import { weekBarHtml } from './planTrail';
 
 export type CalendarId = 'runs' | 'today' | 'plan';
 
@@ -87,6 +88,7 @@ export function calendarHtml({ id, look, view, runs, plans, now }: CalendarInput
       <div class="cal-head">${head}${toggle}</div>
       <div class="cal-grid cal-dow" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
       <div class="cal-grid">${cells}</div>
+      ${id === 'today' && !view.open ? weekBarHtml(runs, plans.filter((p) => shownWeek.has(p.date)), monday) : ''}
     </section>`;
 }
 

@@ -47,6 +47,29 @@ function smoothPath(pts: [number, number][]): string {
   return d;
 }
 
+/** The pieces of one week's lane: the week's runs (solid, in date order), then plans without a run yet (soft). */
+export function weekPieces(runs: Run[], weekPlans: PlannedRun[], monday: Date): { km: number; color: string; done: boolean; type?: string }[] {
+  const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+  const weekRuns = runs
+    .filter((r) => { const d = dayKey(runDate(r)); return d >= dayKey(monday.getTime()) && d <= dayKey(sunday.getTime()); })
+    .sort((a, b) => runDate(a) - runDate(b));
+  const toDo = weekPlans.filter((p) => !p.skipped && runsOnDay(runs, p.date).length === 0);
+  return [
+    ...weekRuns.map((r) => ({ km: r.stats.distance / 1000, color: typeColor(r.type), done: true, type: r.type })),
+    ...toDo.map((p) => ({ km: p.distance, color: typeColor(p.type), done: false, type: p.type })),
+  ];
+}
+
+/** Just the bar (no runner): used under the week calendar on Today. Empty when the week has nothing. */
+export function weekBarHtml(runs: Run[], weekPlans: PlannedRun[], monday: Date): string {
+  const pieces = weekPieces(runs, weekPlans, monday);
+  if (!pieces.length) return '';
+  const bits = pieces
+    .map((p) => `<span class="trail-piece${p.done ? '' : ' is-planned'}" style="flex: ${p.km}; background: ${p.color}"></span>`)
+    .join('');
+  return `<div class="week-bar"><div class="trail-pieces">${bits}</div></div>`;
+}
+
 /** The lane: one piece per run (solid) and per plan still to do (soft), width ∝ km. */
 function laneHtml(pieces: { km: number; color: string; done: boolean }[], headColor: string, withRunner: boolean): string {
   const total = pieces.reduce((s, p) => s + p.km, 0);
@@ -76,7 +99,6 @@ export function planTrailHtml(runs: Run[], upcoming: PlannedRun[], now: number, 
 
   for (const w of plansByWeek(upcoming)) {
     const monday = w.start;
-    const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
     const isThisWeek = monday.getTime() === thisMonday;
 
     // Header (the path passes behind its middle).
@@ -85,15 +107,9 @@ export function planTrailHtml(runs: Run[], upcoming: PlannedRun[], now: number, 
     y += HEAD;
 
     // Lane: runs of this week (solid), then plans without a run yet (soft).
-    const weekRuns = runs
-      .filter((r) => { const d = dayKey(runDate(r)); return d >= dayKey(monday.getTime()) && d <= dayKey(sunday.getTime()); })
-      .sort((a, b) => runDate(a) - runDate(b));
-    const toDo = w.plans.filter((p) => !p.skipped && runsOnDay(runs, p.date).length === 0);
-    const pieces = [
-      ...weekRuns.map((r) => ({ km: r.stats.distance / 1000, color: typeColor(r.type), done: true })),
-      ...toDo.map((p) => ({ km: p.distance, color: typeColor(p.type), done: false })),
-    ];
-    const lane = laneHtml(pieces, typeColor(toDo[0]?.type ?? weekRuns[weekRuns.length - 1]?.type), withRunner);
+    const pieces = weekPieces(runs, w.plans, monday);
+    const next = pieces.find((p) => !p.done) ?? pieces[pieces.length - 1];
+    const lane = laneHtml(pieces, typeColor(next?.type as Run['type']), withRunner);
     if (lane) {
       parts.push(`<div class="trail-lane-wrap" style="top: ${y}px">${lane}</div>`);
       pts.push([between(22, 78), y + LANE - 8]); // passes under the lane, like under a bridge

@@ -80,7 +80,7 @@ function heroHtml(plan: PlannedRun | undefined, run: Run | undefined, drawings =
   return `
     <section class="hero hero-ticket${drawings ? ' has-art' : ''}" style="${style}">${party}
       <button class="hero-edit" data-action="edit-plan" data-id="${plan.id}">
-        <span class="hero-label">Planned today</span>
+        <span class="hero-label">${run ? 'Done today' : 'Planned today'}</span>
         <span class="hero-km"><span class="hero-number">${formatPlanKm(plan.distance)}</span><span class="hero-unit">km<br><span class="hero-type">${plan.type ? `${plan.type} run` : 'run'}</span></span></span>
       </button>
       <div class="hero-tear" aria-hidden="true"><span></span>${art}</div>

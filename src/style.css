@@ -12,15 +12,23 @@
   --button: #111111; /* main buttons */
   --tint: #efede8; /* soft neutral highlights */
 
-  /* Run types: fill colour, and a darker "ink" for lines and text on light backgrounds */
+  /* The palette's named colours. Small UI accents (links, the reminder, the fastest-km star)
+     use these names directly, so they don't change when run types swap colours. */
+  --plum: #4d0f49;
+  --rust: #a8331f;
+  --pink: #ff9fb0;
+  --pink-ink: #c23a58;
+
+  /* Run types: fill colour, and a darker "ink" for lines and text on light backgrounds.
+     2026-12-08: Long = pink, Tempo = plum, Intervals = rust-red. */
   --easy: #b4d43a;
   --easy-ink: #4f6000;
-  --long: #4d0f49;
-  --long-ink: #4d0f49;
-  --tempo: #a8331f;
-  --tempo-ink: #a8331f;
-  --intervals: #ff9fb0;
-  --intervals-ink: #c23a58;
+  --long: var(--pink);
+  --long-ink: var(--pink-ink);
+  --tempo: var(--plum);
+  --tempo-ink: var(--plum);
+  --intervals: var(--rust);
+  --intervals-ink: var(--rust);
   --event: #ffb21e;
   --event-ink: #8a5600;
   --untyped: #d3cec8; /* warm grey for runs without a type */
@@ -291,7 +299,7 @@ h1 {
 }
 
 .is-current .bar {
-  background: var(--long);
+  background: var(--plum);
 }
 
 .is-current .bar-value {
@@ -587,7 +595,7 @@ h1 {
 
 .split-star {
   width: 14px;
-  color: var(--tempo-ink);
+  color: var(--rust);
 }
 
 .strong {
@@ -600,7 +608,7 @@ button.link {
   padding: 0;
   height: 36px;
   font-weight: 700;
-  color: var(--long-ink);
+  color: var(--plum);
 }
 
 .btn-light {
@@ -738,7 +746,7 @@ button.link {
 }
 
 .hero-rest .hero-label {
-  color: var(--long-ink);
+  color: var(--plum);
 }
 
 .hero-title {
@@ -1002,7 +1010,7 @@ button.link {
 }
 
 .g-sel {
-  fill: var(--intervals);
+  fill: var(--pink);
   opacity: 0.35;
 }
 
@@ -1059,7 +1067,7 @@ button.link {
 }
 
 .reminder {
-  border: 1.5px dashed var(--tempo);
+  border: 1.5px dashed var(--rust);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -1263,6 +1271,7 @@ body.is-drag-active {
 }
 
 .sheet {
+  overflow: hidden;
   position: fixed;
   z-index: 1101;
   left: 0;
@@ -1288,38 +1297,32 @@ body.is-drag-active {
   .sheet { animation: none; }
 }
 
-.sheet-grip {
-  width: 40px;
-  height: 5px;
-  border-radius: 3px;
-  background: var(--untyped);
-  margin-bottom: 4px;
+/* Twinkles over the whole sheet, behind the text. */
+.sheet-confetti {
+  top: 0;
+  left: 0;
+  right: auto;
+  width: 100%;
+  height: 250px;
 }
 
-.added-art {
+.added-sheet > :not(.sheet-confetti) {
   position: relative;
-  width: 100%;
-  max-width: 340px;
-  height: 180px;
 }
 
-.added-art .sheet-confetti {
-  width: 100%;
-  height: 100%;
+.added-km {
+  margin-top: 34px;
+  font-size: 56px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--heading);
 }
 
-.added-runner {
-  position: absolute;
-  left: calc(50% - 100px);
-  bottom: 0;
-  height: 170px;
-}
-
-.added-flag {
-  position: absolute;
-  left: calc(50% + 30px);
-  bottom: 4px;
-  height: 100px;
+.added-km span {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0;
 }
 
 .added-sheet h2 {
@@ -1330,10 +1333,6 @@ body.is-drag-active {
 
 .added-sheet p {
   margin: 0;
-}
-
-.added-km {
-  color: var(--heading);
 }
 
 .added-plan {
@@ -1389,6 +1388,17 @@ body.is-drag-active {
   right: 0;
   margin: 0;
   z-index: 2;
+}
+
+/* Today's week calendar: the same bar at the bottom (km run solid, planned km soft). */
+.week-bar {
+  position: relative;
+  height: 14px;
+  margin-top: 10px;
+}
+
+.week-bar .trail-pieces {
+  bottom: 0;
 }
 
 /* A week's lane: km in run colours (soft = still planned), the runner at the km done. */

@@ -11,16 +11,16 @@ export const typeInk = (t?: RunType) => (t ? `var(--${t.toLowerCase()}-ink)` : '
 /** The same "ink" colours as plain hex values, for places that can't use CSS variables (the map). */
 const INK_HEX: Record<RunType | 'none', string> = {
   Easy: '#4f6000',
-  Long: '#4d0f49',
-  Tempo: '#a8331f',
-  Intervals: '#c23a58',
+  Long: '#c23a58',
+  Tempo: '#4d0f49',
+  Intervals: '#a8331f',
   Event: '#8a5600',
   none: '#6f6862',
 };
 export const typeInkHex = (t?: RunType) => INK_HEX[t ?? 'none'];
 
 /** Text colour that reads well on top of the fill colour. */
-export const typeOnColor = (t?: RunType) => (t === 'Long' || t === 'Tempo' ? '#ffffff' : '#111111');
+export const typeOnColor = (t?: RunType) => (t === 'Tempo' || t === 'Intervals' ? '#ffffff' : '#111111');
 
 export const RUN_TYPES: RunType[] = ['Easy', 'Long', 'Tempo', 'Intervals', 'Event'];
 

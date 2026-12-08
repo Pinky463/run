@@ -91,15 +91,36 @@ export function flagFriend(className = 'art'): string {
 }
 
 /** Little "+" sparkles spread over a card. `colors` are used in turn. */
+/**
+ * One "twinkle": a soft four-point star around (x, y), `r` = half its width. The sides bend in
+ * only a little and the tips are rounded, so it's softer than a sharp sparkle.
+ */
+function twinkle(x: number, y: number, r: number, color: string): string {
+  const k = r * 0.22; // how far the sides bend in towards the middle (0 = very sharp)
+  const d =
+    `M${x} ${y - r} Q ${x + k} ${y - k} ${x + r} ${y} Q ${x + k} ${y + k} ${x} ${y + r} ` +
+    `Q ${x - k} ${y + k} ${x - r} ${y} Q ${x - k} ${y - k} ${x} ${y - r} Z`;
+  return `<path d="${d}" style="fill: ${color}; stroke: ${color}" stroke-width="${(r * 0.18).toFixed(2)}" stroke-linejoin="round"/>`;
+}
+
+/** Twinkles in the top-right corner of a card (a 220 × 110 box), away from the text. */
 export function confetti(colors: string[], className = 'art-confetti'): string {
-  // Positions in a 220 × 110 box that sits in the top-right corner of the card, away from the text.
   const spots: [number, number, number][] = [
-    [30, 22, 1], [92, 12, 0.8], [158, 30, 1], [206, 14, 0.9], [118, 58, 0.8], [204, 70, 0.8], [20, 74, 0.7],
+    [34, 24, 6], [96, 14, 4.5], [160, 32, 8], [206, 14, 5], [120, 62, 4], [202, 74, 6], [22, 78, 3.5],
   ];
-  const plus = spots
-    .map(([x, y, s], i) => `<path d="M${x} ${y - 5 * s} l0 ${10 * s} M${x - 5 * s} ${y} l${10 * s} 0" style="stroke: ${colors[i % colors.length]}" stroke-width="${2.4 * s}" stroke-linecap="round"/>`)
-    .join('');
-  return `<svg class="${className}" viewBox="0 0 220 110" aria-hidden="true" focusable="false">${plus}</svg>`;
+  const stars = spots.map(([x, y, r], i) => twinkle(x, y, r, colors[i % colors.length])).join('');
+  return `<svg class="${className}" viewBox="0 0 220 110" aria-hidden="true" focusable="false">${stars}</svg>`;
+}
+
+/** Twinkles spread over the whole "Run added!" sheet (a 390 × 250 box), around the text in the middle. */
+export function sheetTwinkles(colors: string[], className = 'art-confetti sheet-confetti'): string {
+  const spots: [number, number, number][] = [
+    [28, 40, 5], [70, 18, 3.5], [118, 52, 4], [176, 14, 4.5], [236, 22, 3], [290, 46, 7], [352, 20, 4],
+    [372, 86, 3.5], [36, 112, 3.5], [60, 168, 6], [22, 222, 4], [332, 150, 5], [364, 214, 3.5], [306, 236, 3],
+    [84, 236, 3], [346, 122, 3],
+  ];
+  const stars = spots.map(([x, y, r], i) => twinkle(x, y, r, colors[i % colors.length])).join('');
+  return `<svg class="${className}" viewBox="0 0 390 250" preserveAspectRatio="xMidYMin slice" aria-hidden="true" focusable="false">${stars}</svg>`;
 }
 
 /**

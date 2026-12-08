@@ -3,7 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import type { PlannedRun } from '../src/model/plan';
 import { buildRun } from '../src/import/importRuns';
-import { confetti, flagFriend, miniFlag, pathEnd, runner } from '../src/ui/art';
+import { confetti, flagFriend, miniFlag, pathEnd, runner, sheetTwinkles } from '../src/ui/art';
+import { calendarHtml } from '../src/ui/calendar';
 import { postcardHtml } from '../src/ui/runsPage';
 import { addedSheetHtml } from '../src/ui/addedSheet';
 import { planPageHtml } from '../src/ui/planPage';
@@ -102,7 +103,11 @@ describe('Run added! sheet', () => {
   it('shows the run, a way to open it and to close the sheet', () => {
     const html = addedSheetHtml(run, undefined, noon(2026, 10, 20));
     expect(html).toContain('Run added!');
-    expect(html).toContain('0.50 km');
+    expect(html).toContain('0.50<span> km</span>'); // the km is the big number
+    expect(html).toContain('sheet-confetti'); // twinkles around it
+    expect(html).not.toContain('sheet-grip'); // no swipe-down stripe
+    expect(html).not.toContain('art-runner'); // no figure or flag any more
+    expect(html).not.toContain('<ellipse');
     expect(html).toContain(`data-action="open-run" data-id="${run.id}"`);
     expect(html.match(/data-action="close-added"/g)).toHaveLength(2); // backdrop + Close
     expect(html).not.toContain('added-plan');
@@ -161,5 +166,38 @@ describe('Plan as a trail map', () => {
     const tops = [...html.matchAll(/class="trail-dot" style="left: [\d.]+%; top: (\d+)px/g)].map((m) => Number(m[1]));
     // next week: Tue → Thu is 2 days, Thu → Sun is 3 days
     expect(tops[3] - tops[2]).toBeGreaterThan(tops[2] - tops[1]);
+  });
+});
+
+describe('Twinkles, Done today, week bar (2026-12-08)', () => {
+  it('draws twinkles (soft four-point stars) in the given colours', () => {
+    const c = confetti(['red', 'blue']);
+    expect(c.match(/<path/g)).toHaveLength(7);
+    expect(c).toContain('fill: red');
+    expect(c).toContain('stroke-linejoin="round"'); // rounded tips
+    expect(sheetTwinkles(['red']).match(/<path/g)!.length).toBeGreaterThan(10);
+  });
+
+  it('says "Done today" on today\'s ticket once the run is imported', () => {
+    const today = new Date(run.startTime!).getTime();
+    const before = todayPageHtml([], [plan('2026-11-20')], view, today);
+    expect(before).toContain('Planned today');
+    const after = todayPageHtml([run], [plan('2026-11-20')], view, today);
+    expect(after).toContain('Done today');
+    expect(after).not.toContain('Planned today');
+  });
+
+  it('shows the week bar under Today\'s week calendar: runs solid, plans still to do soft', () => {
+    const now = new Date(run.startTime!).getTime(); // Friday 20 November
+    const plans = [plan('2026-11-20', { type: 'Easy' }), plan('2026-11-22', { id: 'x', type: 'Long', distance: 12 })];
+    const html = calendarHtml({ id: 'today', look: 'detailed', view, runs: [run], plans, now });
+    expect(html).toContain('week-bar');
+    expect(html.match(/class="trail-piece"/g)).toHaveLength(1); // the run
+    expect(html.match(/trail-piece is-planned/g)).toHaveLength(1); // Sunday's plan (Friday's is done)
+    expect(html).toContain('flex: 12; background: var(--long)');
+    // Not on the month view, not on Plan, and not for an empty week.
+    expect(calendarHtml({ id: 'today', look: 'detailed', view: { ...view, open: true }, runs: [run], plans, now })).not.toContain('week-bar');
+    expect(calendarHtml({ id: 'plan', look: 'detailed', view, runs: [run], plans, now })).not.toContain('week-bar');
+    expect(calendarHtml({ id: 'today', look: 'detailed', view, runs: [], plans: [], now })).not.toContain('week-bar');
   });
 });
