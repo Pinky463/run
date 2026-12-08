@@ -172,7 +172,7 @@ describe('maps on or off', () => {
 
   it('Settings has a switch, on unless turned off', () => {
     expect(settingsPageHtml({ zone: 400, runCount: 0, planCount: 0 })).toContain('id="show-map" class="switch" checked');
-    expect(settingsPageHtml({ zone: 400, showMap: false, runCount: 0, planCount: 0 })).not.toContain('class="switch" checked');
+    expect(settingsPageHtml({ zone: 400, showMap: false, runCount: 0, planCount: 0 })).toContain('id="show-map" class="switch">');
   });
 
   it('with maps off the run page gets a drawing area instead of a map', async () => {

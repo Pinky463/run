@@ -18,16 +18,23 @@ export interface PlanDraft {
   type: RunType | '';
 }
 
-export function planPageHtml(runs: Run[], plans: PlannedRun[], view: CalendarView, now = Date.now(), drawings = false): string {
+export function planPageHtml(
+  runs: Run[],
+  plans: PlannedRun[],
+  view: CalendarView,
+  now = Date.now(),
+  trail = false, // Settings → "Plan as a trail"
+  drawings = false, // Settings → "New drawings": adds the little runner on the week lanes
+): string {
   const today = dayKey(now);
   const upcoming = plans.filter((p) => p.date >= today);
-  if (drawings && upcoming.length) {
-    // Settings → "New drawings": the plans as a trail map (see planTrail.ts).
+  if (trail && upcoming.length) {
+    // The plans as a trail map (see planTrail.ts).
     const ticket = (p: PlannedRun) => trailTicketHtml(p, today, runsOnDay(runs, p.date).length > 0);
     return `
     <header class="page-head"><h1>Plan</h1><button class="btn btn-primary btn-small" data-action="new-plan">+ Plan run</button></header>
     ${calendarHtml({ id: 'plan', look: 'detailed', view, runs, plans, now })}
-    ${planTrailHtml(runs, upcoming, now, ticket)}`;
+    ${planTrailHtml(runs, upcoming, now, ticket, drawings)}`;
   }
   const thisMonday = startOfWeek(now).getTime();
   const weeks = plansByWeek(upcoming)

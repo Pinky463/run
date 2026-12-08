@@ -71,7 +71,12 @@ describe('drawings on Today', () => {
   });
 });
 
-describe('Settings switch', () => {
+describe('Settings switches', () => {
+  it('has the trail on and the drawings off unless changed', () => {
+    expect(settingsPageHtml({ zone: 400, runCount: 0, planCount: 0 })).toContain('id="plan-trail" class="switch" checked');
+    expect(settingsPageHtml({ zone: 400, runCount: 0, planCount: 0, planTrail: false })).toContain('id="plan-trail" class="switch">');
+  });
+
   it('is off unless turned on', () => {
     expect(settingsPageHtml({ zone: 400, runCount: 0, planCount: 0 })).toContain('id="drawings" class="switch">');
     expect(settingsPageHtml({ zone: 400, runCount: 0, planCount: 0, drawings: true })).toContain('id="drawings" class="switch" checked');
@@ -120,9 +125,14 @@ describe('Plan as a trail map', () => {
   ];
   const now = noon(2026, 10, 22);
 
-  it('is only used with drawings on', () => {
+  it('is only used with its own switch on', () => {
     expect(planPageHtml([], plans, { ...view, open: true }, now)).not.toContain('plan-trail');
     expect(planPageHtml([], plans, { ...view, open: true }, now, true)).toContain('class="plan-trail"');
+  });
+
+  it('shows the runner on the lanes only when the drawings are on too', () => {
+    expect(planPageHtml([], plans, { ...view, open: true }, now, true)).not.toContain('trail-runner');
+    expect(planPageHtml([], plans, { ...view, open: true }, now, true, true)).toContain('trail-runner');
   });
 
   it('keeps every plan as a ticket that opens the plan form, with a dot on the path', () => {

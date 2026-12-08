@@ -8,6 +8,8 @@ export interface SettingsInfo {
   showMap?: boolean;
   /** Whether the new drawings (little runner, flag, confetti) are shown. Off by default. */
   drawings?: boolean;
+  /** Whether the Plan page shows the plans as a trail map. On by default. */
+  planTrail?: boolean;
   runCount: number;
   planCount: number;
   /** When the last backup was exported (ms), if ever. */
@@ -48,8 +50,15 @@ export function settingsPageHtml(info: SettingsInfo, now = Date.now()): string {
     </section>
 
     <section class="card form">
+      <label class="toggle-row"><span><strong>Plan as a trail</strong>
+        <span class="muted small">Shows your planned runs along a winding path, with a lane per week. Turn off for a plain list.</span></span>
+        <input type="checkbox" id="plan-trail" class="switch"${info.planTrail ?? true ? ' checked' : ''}>
+      </label>
+    </section>
+
+    <section class="card form">
       <label class="toggle-row"><span><strong>New drawings (preview)</strong>
-        <span class="muted small">Try the new look: a little runner on today’s card that warms up, cheers when you’re done and rests on rest days. Turn off to go back.</span></span>
+        <span class="muted small">Try the new look: a little runner on today’s card, a “Run added!” moment after importing, and flags on your postcards. Turn off to go back.</span></span>
         <input type="checkbox" id="drawings" class="switch"${info.drawings ? ' checked' : ''}>
       </label>
     </section>
