@@ -24,7 +24,6 @@ export function planPageHtml(
   view: CalendarView,
   now = Date.now(),
   trail = false, // Settings → "Plan as a trail"
-  drawings = false, // Settings → "New drawings": adds the little runner on the week lanes
 ): string {
   const today = dayKey(now);
   const upcoming = plans.filter((p) => p.date >= today);
@@ -34,7 +33,7 @@ export function planPageHtml(
     return `
     <header class="page-head"><h1>Plan</h1><button class="btn btn-primary btn-small" data-action="new-plan">+ Plan run</button></header>
     ${calendarHtml({ id: 'plan', look: 'detailed', view, runs, plans, now })}
-    ${planTrailHtml(runs, upcoming, now, ticket, drawings)}`;
+    ${planTrailHtml(runs, upcoming, now, ticket)}`;
   }
   const thisMonday = startOfWeek(now).getTime();
   const weeks = plansByWeek(upcoming)

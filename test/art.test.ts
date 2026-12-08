@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PlannedRun } from '../src/model/plan';
 import { buildRun } from '../src/import/importRuns';
-import { confetti, flagFriend, miniFlag, pathEnd, runner, sheetTwinkles } from '../src/ui/art';
+import { confetti, flagFriend, pathEnd, runner, sheetTwinkles } from '../src/ui/art';
 import { calendarHtml } from '../src/ui/calendar';
 import { postcardHtml } from '../src/ui/runsPage';
 import { addedSheetHtml } from '../src/ui/addedSheet';
@@ -46,29 +46,24 @@ describe('drawings on Today', () => {
     expect(html).not.toContain('has-art');
   });
 
-  it('put a warming-up runner with a white head on the tear line of a planned run', () => {
-    const html = todayPageHtml([], [plan('2026-11-22', { type: 'Easy' })], view, noon(2026, 10, 22), false, true);
-    expect(html).toMatch(/<div class="hero-tear" aria-hidden="true"><span><\/span><svg class="art art-runner"/);
-    expect(html).toContain('fill: #ffffff');
-    expect(html).not.toContain('art-confetti');
+  it('show no runner or flag (removed on 2026-12-08), on any kind of day', () => {
+    const planned = todayPageHtml([], [plan('2026-11-22', { type: 'Easy' })], view, noon(2026, 10, 22), false, true);
+    const skipped = todayPageHtml([], [plan('2026-11-22', { skipped: true })], view, noon(2026, 10, 22), false, true);
+    const rest = todayPageHtml([], [], view, noon(2026, 10, 22), false, true);
+    for (const html of [planned, skipped, rest]) {
+      expect(html).not.toContain('class="art');
+      expect(html).not.toContain('art-confetti');
+    }
+    expect(rest).toContain('Rest day');
+    expect(skipped).toContain('data-action="unskip"');
   });
 
-  it('celebrate a finished run with confetti, a cheering runner and the flag', () => {
+  it('put twinkles on the ticket once the run is done, and keep the Done button', () => {
     const html = todayPageHtml([run], [plan('2026-11-20')], view, noon(2026, 10, 20), false, true);
     expect(html).toContain('art-confetti');
-    expect(html).toContain('art-runner-done');
-    expect(html).toContain('art-flag');
-    expect(html).toContain('<strong>Done</strong> · 0.50 km'); // the existing button stays
-  });
-
-  it('wave when the run was skipped, and laze on a rest day', () => {
-    const skipped = todayPageHtml([], [plan('2026-11-22', { skipped: true })], view, noon(2026, 10, 22), false, true);
-    expect(skipped).toContain('art-runner');
-    expect(skipped).toContain('data-action="unskip"');
-    const rest = todayPageHtml([], [], view, noon(2026, 10, 22), false, true);
-    expect(rest).toContain('hero hero-rest has-art');
-    expect(rest).toContain('art art-corner');
-    expect(rest).toContain('Rest day');
+    expect(html).not.toContain('art-runner');
+    expect(html).not.toContain('art-flag');
+    expect(html).toContain('<strong>Done</strong> · 0.50 km');
   });
 });
 
@@ -84,18 +79,14 @@ describe('Settings switches', () => {
   });
 });
 
-describe('postcards with drawings', () => {
+describe('postcards', () => {
   it('finds where a route drawing ends', () => {
     expect(pathEnd('M1 2 L3.5 4 L10.2 -3')).toEqual([10.2, -3]);
     expect(pathEnd('')).toBeUndefined();
   });
 
-  it('put a tiny flag at the end of the route, only when drawings are on', () => {
+  it('have no flag on the route any more', () => {
     expect(postcardHtml(run)).not.toContain('art-miniflag');
-    const card = postcardHtml(run, true);
-    expect(card).toContain('<g class="art-miniflag">');
-    const [x, y] = pathEnd(card.match(/<path d="([^"]+)"/)![1])!;
-    expect(card).toContain(miniFlag(x, y)); // standing on the last point
   });
 });
 
@@ -135,9 +126,8 @@ describe('Plan as a trail map', () => {
     expect(planPageHtml([], plans, { ...view, open: true }, now, true)).toContain('class="plan-trail"');
   });
 
-  it('shows the runner on the lanes only when the drawings are on too', () => {
+  it('has no runner on the lanes', () => {
     expect(planPageHtml([], plans, { ...view, open: true }, now, true)).not.toContain('trail-runner');
-    expect(planPageHtml([], plans, { ...view, open: true }, now, true, true)).toContain('trail-runner');
   });
 
   it('keeps every plan as a ticket that opens the plan form, with a dot on the path', () => {

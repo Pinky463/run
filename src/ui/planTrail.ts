@@ -1,7 +1,6 @@
 // Plan page with Settings → "Plan as a trail" on: the upcoming plans as a trail map.
 //
-// Per week: the header, a lane (planned km in run colours, solid once run, the runner at the km
-// done so far, only with "New drawings" on too), then the days of the week from top to bottom. One dashed path winds through all
+// Per week: the header, a lane (planned km in run colours, solid once run), then the days of the week from top to bottom. One dashed path winds through all
 // weeks; each plan is a dot on the path with a small ticket next to it. The space between two
 // plans follows the days between them, so a gap of three days looks longer than one day.
 //
@@ -16,11 +15,10 @@ import { plansByWeek, runsOnDay } from '../analysis/plans';
 import { runDate } from '../storage/db';
 import { formatPlanKm, weekLabel } from './format';
 import { typeColor } from './colors';
-import { runner } from './art';
 
 const DAY = 46; // px between two days
 const HEAD = 30; // week header
-const LANE = 46; // lane incl. the runner standing on it
+const LANE = 28; // the lane (the bar plus a little room)
 const TICKET = 56; // height of a small ticket
 
 /** A small random-number maker that always gives the same numbers for the same seed (mulberry32). */
@@ -71,24 +69,19 @@ export function weekBarHtml(runs: Run[], weekPlans: PlannedRun[], monday: Date):
 }
 
 /** The lane: one piece per run (solid) and per plan still to do (soft), width ∝ km. */
-function laneHtml(pieces: { km: number; color: string; done: boolean }[], headColor: string, withRunner: boolean): string {
-  const total = pieces.reduce((s, p) => s + p.km, 0);
-  if (!total) return '';
-  const doneKm = pieces.filter((p) => p.done).reduce((s, p) => s + p.km, 0);
-  const at = Math.min(96, Math.max(4, (doneKm / total) * 100));
+function laneHtml(pieces: { km: number; color: string; done: boolean }[]): string {
+  if (!pieces.reduce((s, p) => s + p.km, 0)) return '';
   const bits = pieces
     .map((p) => `<span class="trail-piece${p.done ? '' : ' is-planned'}" style="flex: ${p.km}; background: ${p.color}"></span>`)
     .join('');
-  // The runner stands at the km done so far (an inline left: on its <svg>).
-  const figure = !withRunner ? '' : runner('run', headColor, '#111111', 'art trail-runner').replace('<svg ', `<svg style="left: ${at.toFixed(1)}%" `);
-  return `<div class="trail-lane"><div class="trail-pieces">${bits}</div>${figure}</div>`;
+  return `<div class="trail-lane"><div class="trail-pieces">${bits}</div></div>`;
 }
 
 /**
  * The whole trail. `ticket(p)` draws one small ticket (a button that opens the plan form),
  * so the tickets look and behave like the ones in the normal list.
  */
-export function planTrailHtml(runs: Run[], upcoming: PlannedRun[], now: number, ticket: (p: PlannedRun) => string, withRunner = false): string {
+export function planTrailHtml(runs: Run[], upcoming: PlannedRun[], now: number, ticket: (p: PlannedRun) => string): string {
   const thisMonday = startOfWeek(now).getTime();
   const rnd = seeded(upcoming.map((p) => p.id).join('|'));
   const between = (a: number, b: number) => a + rnd() * (b - a);
@@ -108,8 +101,7 @@ export function planTrailHtml(runs: Run[], upcoming: PlannedRun[], now: number, 
 
     // Lane: runs of this week (solid), then plans without a run yet (soft).
     const pieces = weekPieces(runs, w.plans, monday);
-    const next = pieces.find((p) => !p.done) ?? pieces[pieces.length - 1];
-    const lane = laneHtml(pieces, typeColor(next?.type as Run['type']), withRunner);
+    const lane = laneHtml(pieces);
     if (lane) {
       parts.push(`<div class="trail-lane-wrap" style="top: ${y}px">${lane}</div>`);
       pts.push([between(22, 78), y + LANE - 8]); // passes under the lane, like under a bridge

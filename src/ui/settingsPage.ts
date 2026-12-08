@@ -6,7 +6,7 @@ export interface SettingsInfo {
   zone: number;
   /** Whether run pages show a map (downloads map images from OpenStreetMap). */
   showMap?: boolean;
-  /** Whether the new drawings (little runner, flag, confetti) are shown. Off by default. */
+  /** Whether the new drawings (twinkles, "Run added!" sheet) are shown. Off by default. */
   drawings?: boolean;
   /** Whether the Plan page shows the plans as a trail map. On by default. */
   planTrail?: boolean;
@@ -58,7 +58,7 @@ export function settingsPageHtml(info: SettingsInfo, now = Date.now()): string {
 
     <section class="card form">
       <label class="toggle-row"><span><strong>New drawings (preview)</strong>
-        <span class="muted small">Try the new look: a little runner on today’s card, a “Run added!” moment after importing, and flags on your postcards. Turn off to go back.</span></span>
+        <span class="muted small">Try the new look: twinkles on today’s card when your run is done, and a “Run added!” moment after importing. Turn off to go back.</span></span>
         <input type="checkbox" id="drawings" class="switch"${info.drawings ? ' checked' : ''}>
       </label>
     </section>

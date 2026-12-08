@@ -10,7 +10,7 @@ import { postcardHtml } from './runsPage';
 import { formatPlanKm, km } from './format';
 import { typeColor, typeOnColor } from './colors';
 import { icons } from './icons';
-import { confetti, flagFriend, runner } from './art';
+import { confetti } from './art';
 
 export function todayPageHtml(
   runs: Run[],
@@ -27,28 +27,24 @@ export function todayPageHtml(
     ${heroHtml(planForDay(plans, today), runsOnDay(runs, today)[0], drawings)}
     ${calendarHtml({ id: 'today', look: 'detailed', view, runs, plans, now })}
     <section class="coming-up">${comingUpHtml(runs, plans, now)}</section>
-    ${runs.length ? recentHtml(runs.slice(0, 2), drawings) : ''}
+    ${runs.length ? recentHtml(runs.slice(0, 2)) : ''}
     ${backupReminder ? `<button class="card reminder" data-action="open-settings"><span><strong>Time for a backup</strong><span class="muted small">Your runs only live in this browser.</span></span><span aria-hidden="true">›</span></button>` : ''}`;
 }
 
 /** Confetti colours: white plus a few run colours, so some always stand out on the card. */
 const PARTY = ['#ffffff', 'var(--tempo)', 'var(--intervals)', 'var(--event)', 'var(--long)'];
 
-/** The big card at the top. With `drawings` on, a little runner lives in the card (see art.ts). */
+/** The big card at the top. With `drawings` on, twinkles in its corner once the run is done (see art.ts). */
 function heroHtml(plan: PlannedRun | undefined, run: Run | undefined, drawings = false): string {
   const done = run
     ? `<button class="hero-done" data-action="open-run" data-id="${run.id}">${icons.check}<span><strong>Done</strong> · ${km(run.stats.distance)} km</span><span aria-hidden="true">›</span></button>`
     : '';
 
   if (!plan) {
-    // No plan: rest day (runner lazing), or a run without a plan (runner cheering next to the flag).
-    const art = !drawings
-      ? ''
-      : run
-        ? confetti(PARTY.slice(1)) + runner('done', typeColor(run.type), typeOnColor(run.type), 'art art-corner art-runner-corner') + flagFriend('art art-corner art-flag-corner')
-        : runner('rest', 'var(--untyped)', '#111111', 'art art-corner');
+    // No plan: rest day, or a run without a plan (twinkles in the corner).
+    const art = drawings && run ? confetti(PARTY.slice(1)) : '';
     return `
-      <section class="hero hero-rest${drawings ? ' has-art' : ''}">${art}
+      <section class="hero hero-rest${art ? ' has-art' : ''}">${art}
         <div class="hero-label">Today</div>
         <div class="hero-title">${run ? 'You ran today' : 'Rest day'}</div>
         ${run ? done : `<div class="hero-actions"><button class="link" data-action="new-plan-today">Plan a run ›</button><button class="link" data-action="import">Import a run ›</button></div>`}
@@ -65,34 +61,26 @@ function heroHtml(plan: PlannedRun | undefined, run: Run | undefined, drawings =
         <button class="btn btn-outline" data-action="skip" data-id="${plan.id}">Skip</button>
       </div>`;
 
-  // On today's ticket the runner stands on the tear line. Its head is white, because the
-  // ticket already has the run's colour.
-  let art = '';
-  let party = '';
-  if (drawings) {
-    if (run) {
-      party = confetti(PARTY);
-      art = runner('done', '#ffffff', '#111111', 'art art-runner art-runner-done') + flagFriend('art art-flag');
-    } else art = runner(plan.skipped ? 'wave' : 'warm', '#ffffff', '#111111', 'art art-runner');
-  }
+  // Once the run is done: twinkles in the top-right corner of the ticket.
+  const party = drawings && run ? confetti(PARTY) : '';
 
   const style = plan.type ? `background: ${typeColor(plan.type)}; color: ${typeOnColor(plan.type)}` : 'background: var(--tint); color: var(--text)';
   return `
-    <section class="hero hero-ticket${drawings ? ' has-art' : ''}" style="${style}">${party}
+    <section class="hero hero-ticket${party ? ' has-art' : ''}" style="${style}">${party}
       <button class="hero-edit" data-action="edit-plan" data-id="${plan.id}">
         <span class="hero-label">${run ? 'Done today' : 'Planned today'}</span>
         <span class="hero-km"><span class="hero-number">${formatPlanKm(plan.distance)}</span><span class="hero-unit">km<br><span class="hero-type">${plan.type ? `${plan.type} run` : 'run'}</span></span></span>
       </button>
-      <div class="hero-tear" aria-hidden="true"><span></span>${art}</div>
+      <div class="hero-tear" aria-hidden="true"><span></span></div>
       ${bottom}
     </section>`;
 }
 
 /** The latest runs as postcards (planned runs are tickets, finished runs postcards). */
-function recentHtml(recent: Run[], drawings: boolean): string {
+function recentHtml(recent: Run[]): string {
   return `
     <section class="coming-up">
       <div class="row-between list-head"><strong>Recent runs</strong><button class="link small" data-tab="runs">All runs ›</button></div>
-      <ul class="postcards">${recent.map((r) => `<li>${postcardHtml(r, drawings)}</li>`).join('')}</ul>
+      <ul class="postcards">${recent.map((r) => `<li>${postcardHtml(r)}</li>`).join('')}</ul>
     </section>`;
 }

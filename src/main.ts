@@ -59,7 +59,7 @@ const state = {
   planError: '',
   zone: 400, // privacy zone in metres (changeable in Settings, step 5)
   showMap: true, // false: no map images are downloaded; the route is drawn on its own
-  drawings: false, // Settings → "New drawings (preview)": runner, flag and confetti
+  drawings: false, // Settings → "New drawings (preview)": twinkles and the "Run added!" sheet
   planTrail: true, // Settings → "Plan as a trail": the Plan page as a winding path
   added: undefined as string | undefined, // id of a just-imported run: shows the "Run added!" sheet
 };
@@ -116,8 +116,8 @@ function render() {
   } else if (state.planDraft) {
     content = planFormHtml(state.planDraft, state.planError, now, state.plans);
     activeTab = 'plan';
-  } else if (state.tab === 'runs') content = runsPageHtml(state.runs, now, state.chartMetric, state.drawings);
-  else if (state.tab === 'plan') content = planPageHtml(state.runs, state.plans, state.calendars.plan, now, state.planTrail, state.drawings);
+  } else if (state.tab === 'runs') content = runsPageHtml(state.runs, now, state.chartMetric);
+  else if (state.tab === 'plan') content = planPageHtml(state.runs, state.plans, state.calendars.plan, now, state.planTrail);
   else content = todayPageHtml(state.runs, state.plans, state.calendars.today, now, needsBackupReminder(state.runs.length, state.lastBackup, now), state.drawings);
   const added = state.added ? state.runs.find((r) => r.id === state.added) : undefined;
   const sheet = added ? addedSheetHtml(added, planForDay(state.plans, runDay(added)), now) : '';
