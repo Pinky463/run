@@ -6,6 +6,8 @@ export interface SettingsInfo {
   zone: number;
   /** Whether run pages show a map (downloads map images from OpenStreetMap). */
   showMap?: boolean;
+  /** Whether the new drawings (little runner, flag, confetti) are shown. Off by default. */
+  drawings?: boolean;
   runCount: number;
   planCount: number;
   /** When the last backup was exported (ms), if ever. */
@@ -42,6 +44,13 @@ export function settingsPageHtml(info: SettingsInfo, now = Date.now()): string {
       <label class="toggle-row"><span><strong>Show maps</strong>
         <span class="muted small">Loads map images from OpenStreetMap, the only thing the app downloads. When off, nothing is downloaded and the route is drawn on its own, without streets.</span></span>
         <input type="checkbox" id="show-map" class="switch"${info.showMap ?? true ? ' checked' : ''}>
+      </label>
+    </section>
+
+    <section class="card form">
+      <label class="toggle-row"><span><strong>New drawings (preview)</strong>
+        <span class="muted small">Try the new look: a little runner on today’s card that warms up, cheers when you’re done and rests on rest days. Turn off to go back.</span></span>
+        <input type="checkbox" id="drawings" class="switch"${info.drawings ? ' checked' : ''}>
       </label>
     </section>
 

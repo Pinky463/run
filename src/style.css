@@ -1166,6 +1166,88 @@ body.is-drag-active {
   right: -12px;
 }
 
+/* ---- Drawings (Settings → "New drawings", see src/ui/art.ts) ---- */
+
+/* Drawings never catch taps; they are part of the card, cut off by its edges. */
+.art,
+.art-confetti {
+  pointer-events: none;
+}
+
+/* The runner stands on today's tear line (the tear is 0 px tall, so bottom = the line). */
+.hero-tear .art {
+  position: absolute;
+  bottom: 1px;
+  height: 92px;
+  width: auto;
+}
+
+.hero-tear .art-runner {
+  right: 34px;
+}
+
+/* When a run is done, the runner cheers a bit further left and the flag stands at the end. */
+.hero-tear .art-runner-done {
+  right: 86px;
+}
+
+.hero-tear .art-flag {
+  right: 22px;
+  height: 74px;
+}
+
+/* Confetti in the top-right corner of the card, behind the text and buttons. */
+.art-confetti {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 220px;
+  height: 110px;
+}
+
+.hero.has-art .hero-edit {
+  position: relative;
+}
+
+/* Rest day / a run without a plan: the drawing sits in the bottom-right corner of the card. */
+.hero-rest.has-art {
+  min-height: 132px;
+}
+
+.hero-rest .hero-label,
+.hero-rest .hero-title,
+.hero-rest .hero-actions,
+.hero-rest .hero-done {
+  position: relative;
+}
+
+.art-corner {
+  position: absolute;
+  right: 10px;
+  bottom: 4px;
+  height: 104px;
+  width: auto;
+  color: var(--muted); /* the "z z" on rest days */
+}
+
+.hero-rest .art-runner-corner,
+.hero-rest .art-flag-corner {
+  bottom: auto;
+}
+
+/* A run without a plan: runner + flag small, next to the title (the Done button is below). */
+.art-runner-corner {
+  top: 10px;
+  right: 58px;
+  height: 66px;
+}
+
+.art-flag-corner {
+  top: 20px;
+  right: 12px;
+  height: 56px;
+}
+
 /* ---- plan form: compact, no cards or lines; sections with headers, like the week groups on Plan ---- */
 
 .ticket-preview {

@@ -58,6 +58,7 @@ const state = {
   planError: '',
   zone: 400, // privacy zone in metres (changeable in Settings, step 5)
   showMap: true, // false: no map images are downloaded; the route is drawn on its own
+  drawings: false, // Settings → "New drawings (preview)": runner, flag and confetti
 };
 
 const app = document.querySelector<HTMLElement>('#app')!;
@@ -104,7 +105,7 @@ function render() {
     });
     activeTab = 'runs';
   } else if (state.settingsOpen) {
-    content = settingsPageHtml({ zone: state.zone, showMap: state.showMap, runCount: state.runs.length, planCount: state.plans.length, lastBackup: state.lastBackup, ...state.storage }, now);
+    content = settingsPageHtml({ zone: state.zone, showMap: state.showMap, drawings: state.drawings, runCount: state.runs.length, planCount: state.plans.length, lastBackup: state.lastBackup, ...state.storage }, now);
     activeTab = 'today';
   } else if (state.statsOpen) {
     content = statsPageHtml(state.runs, now, state.statsSlide);
@@ -114,7 +115,7 @@ function render() {
     activeTab = 'plan';
   } else if (state.tab === 'runs') content = runsPageHtml(state.runs, now, state.chartMetric);
   else if (state.tab === 'plan') content = planPageHtml(state.runs, state.plans, state.calendars.plan, now);
-  else content = todayPageHtml(state.runs, state.plans, state.calendars.today, now, needsBackupReminder(state.runs.length, state.lastBackup, now));
+  else content = todayPageHtml(state.runs, state.plans, state.calendars.today, now, needsBackupReminder(state.runs.length, state.lastBackup, now), state.drawings);
   page.innerHTML = banner + content;
 
   // Stats: the pager scrolls sideways; keep the pills in step and remember the page.
@@ -477,6 +478,9 @@ app.addEventListener('change', async (e) => {
   } else if (input.id === 'show-map') {
     state.showMap = input.checked;
     await settingsStore.set('showMap', state.showMap);
+  } else if (input.id === 'drawings') {
+    state.drawings = input.checked;
+    await settingsStore.set('drawings', state.drawings);
   }
 });
 
@@ -597,10 +601,11 @@ enablePlanDrag(page, () => dayKey(new Date()), async (id, date) => {
 // Ask the browser to keep our data even when the phone is low on space.
 navigator.storage?.persist?.();
 
-Promise.all([settingsStore.get('privacyZone', 400), settingsStore.get<number | undefined>('lastBackup', undefined), settingsStore.get('showMap', true)]).then(
-  ([zone, lastBackup, showMap]) => {
+Promise.all([settingsStore.get('privacyZone', 400), settingsStore.get<number | undefined>('lastBackup', undefined), settingsStore.get('showMap', true), settingsStore.get('drawings', false)]).then(
+  ([zone, lastBackup, showMap, drawings]) => {
     state.zone = zone;
     state.showMap = showMap;
+    state.drawings = drawings;
     state.lastBackup = lastBackup;
     reload();
   },
