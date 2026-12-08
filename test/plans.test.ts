@@ -77,7 +77,8 @@ describe('Today page', () => {
 
   it('shows "Done" once a run on that day exists', () => {
     const html = todayPageHtml([run], [plan('2026-11-20')], { year: 2026, month: 10, open: false }, noon(2026, 10, 20));
-    expect(html).toContain('<strong>Done</strong> · 0.50 km at 5:00/km');
+    expect(html).toContain('<strong>Done</strong> · 0.50 km</span>');
+    expect(html).not.toContain('km at 5:00/km'); // no pace on the ticket
     expect(html).not.toContain('data-action="skip"');
   });
 

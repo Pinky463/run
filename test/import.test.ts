@@ -86,6 +86,19 @@ describe('Runs page', () => {
     expect(html.match(/class="stack-block"/g)).toHaveLength(1);
   });
 
+  it('switches the weekly chart between distance and time', async () => {
+    const { runsPageHtml } = await import('../src/ui/runsPage');
+    const run = buildRun(outrun2, 'a.gpx').run; // 0.50 km in 2:30
+    const km = runsPageHtml([run], Date.UTC(2026, 10, 24));
+    expect(km).toContain('km per week');
+    expect(km).toMatch(/metric-switch is-active" data-action="chart-metric" data-metric="distance"/);
+    const time = runsPageHtml([run], Date.UTC(2026, 10, 24), 'time');
+    expect(time).toContain('hours per week · avg 0:00');
+    expect(time).toContain('<span class="bar-value">0:03</span>'); // 2:30 rounds to 3 minutes
+    expect(time).toMatch(/metric-switch is-active" data-action="chart-metric" data-metric="time"/);
+    expect(time.match(/class="stack-block"/g)).toHaveLength(1);
+  });
+
   it('shows an empty state without runs', async () => {
     const { runsPageHtml } = await import('../src/ui/runsPage');
     expect(runsPageHtml([])).toContain('No runs yet');

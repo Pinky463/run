@@ -17,6 +17,12 @@ export function duration(seconds: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
 }
 
+/** Hours and minutes for longer totals: 6300 → "1:45", 2700 → "0:45" */
+export function hoursMinutes(seconds: number): string {
+  const m = Math.round(seconds / 60);
+  return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+}
+
 /** 329 (seconds per km) → "5:29" */
 export function pace(secondsPerKm: number): string {
   const s = Math.round(secondsPerKm);

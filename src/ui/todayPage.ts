@@ -7,7 +7,7 @@ import { planForDay, runsOnDay } from '../analysis/plans';
 import { calendarHtml, type CalendarView } from './calendar';
 import { comingUpHtml } from './planPage';
 import { postcardHtml } from './runsPage';
-import { formatPlanKm, km, pace } from './format';
+import { formatPlanKm, km } from './format';
 import { typeColor, typeOnColor } from './colors';
 import { icons } from './icons';
 
@@ -32,7 +32,7 @@ export function todayPageHtml(
 /** The big card at the top. */
 function heroHtml(plan: PlannedRun | undefined, run: Run | undefined): string {
   const done = run
-    ? `<button class="hero-done" data-action="open-run" data-id="${run.id}">${icons.check}<span><strong>Done</strong> · ${km(run.stats.distance)} km${run.stats.pace ? ` at ${pace(run.stats.pace)}/km` : ''}</span><span aria-hidden="true">›</span></button>`
+    ? `<button class="hero-done" data-action="open-run" data-id="${run.id}">${icons.check}<span><strong>Done</strong> · ${km(run.stats.distance)} km</span><span aria-hidden="true">›</span></button>`
     : '';
 
   if (!plan) {

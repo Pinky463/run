@@ -59,8 +59,9 @@ h1 {
 #page {
   max-width: 600px;
   margin: 0 auto;
-  /* Room for the notch at the top and the tab bar at the bottom */
-  padding: calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 96px);
+  /* Room for the notch at the top (plus a little extra so iOS's soft blur
+     under the status bar doesn't touch the page title) and the tab bar at the bottom */
+  padding: calc(env(safe-area-inset-top) + 34px) 16px calc(env(safe-area-inset-bottom) + 96px);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -1915,4 +1916,24 @@ body.is-drag-active {
 .switch:focus-visible {
   outline: 2px solid var(--text);
   outline-offset: 2px;
+}
+
+/* Runs page: "Distance | Time" words that switch the weekly chart. */
+.metric-switches {
+  display: inline-flex;
+  gap: 14px;
+}
+
+.metric-switch {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.metric-switch.is-active {
+  color: var(--heading);
 }

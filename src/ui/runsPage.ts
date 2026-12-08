@@ -4,12 +4,15 @@
 import type { Run } from '../model/run';
 import { runDate } from '../storage/db';
 import { startOfWeek } from '../analysis/weeks';
-import { duration, esc, km, monthTitle, pace } from './format';
+import { duration, esc, hoursMinutes, km, monthTitle, pace } from './format';
 import { routeThumb } from './routeThumb';
 import { icons } from './icons';
 import { typeColor, typeInk } from './colors';
 
-export function runsPageHtml(runs: Run[], now = Date.now()): string {
+/** What the weekly chart measures: kilometres or running time. */
+export type ChartMetric = 'distance' | 'time';
+
+export function runsPageHtml(runs: Run[], now = Date.now(), metric: ChartMetric = 'distance'): string {
   if (runs.length === 0) {
     return `
       <header class="page-head"><h1>Runs</h1>${importButton()}</header>
@@ -20,7 +23,7 @@ export function runsPageHtml(runs: Run[], now = Date.now()): string {
   }
   return `
     <header class="page-head"><h1>Runs</h1><span class="head-buttons"><button class="btn btn-light btn-small" data-action="open-stats">Stats</button>${importButton()}</span></header>
-    ${distanceChartHtml(runs, now)}
+    ${weekChartHtml(runs, now, metric)}
     ${listHtml(runs)}`;
 }
 
@@ -28,45 +31,55 @@ const importButton = () =>
   `<button class="btn btn-primary btn-small" data-action="import">${icons.import}Import</button>`;
 
 /**
- * Distance per week for the last 8 weeks. Each run is its own block in its
- * type colour, stacked; the week's total on top.
+ * Distance (or running time) per week for the last 8 weeks. Each run is its
+ * own block in its type colour, stacked; the week's total on top. The two
+ * words in the header switch between distance and time.
  */
-function distanceChartHtml(runs: Run[], now: number): string {
+function weekChartHtml(runs: Run[], now: number, metric: ChartMetric): string {
   const COUNT = 8;
   const BAR_AREA = 110; // px for the biggest week
+  // How much one run counts: km, or hours of running time (0 if the run has no times).
+  const amount = (r: Run) => (metric === 'time' ? (r.stats.duration ?? 0) / 3600 : r.stats.distance / 1000);
   const thisMonday = startOfWeek(now);
   const weeks = Array.from({ length: COUNT }, (_, i) => {
     const start = new Date(thisMonday.getFullYear(), thisMonday.getMonth(), thisMonday.getDate() - 7 * (COUNT - 1 - i));
-    return { start, runs: [] as Run[], km: 0 };
+    return { start, runs: [] as Run[], total: 0 };
   });
   for (const r of runs) {
     const week = weeks.find((w) => w.start.getTime() === startOfWeek(runDate(r)).getTime());
-    if (week) {
+    if (week && amount(r) > 0) {
       week.runs.push(r);
-      week.km += r.stats.distance / 1000;
+      week.total += amount(r);
     }
   }
-  const max = Math.max(20, ...weeks.map((w) => w.km));
-  const avg = weeks.reduce((s, w) => s + w.km, 0) / COUNT;
+  // The scale never goes below 20 km or 2 hours, so a quiet week looks quiet.
+  const max = Math.max(metric === 'time' ? 2 : 20, ...weeks.map((w) => w.total));
+  const avg = weeks.reduce((s, w) => s + w.total, 0) / COUNT;
+  // Week total on top of the bar: "12" km or "1:45" hours.
+  const totalText = (t: number) => (t < 0.01 ? '' : metric === 'time' ? hoursMinutes(t * 3600) : String(Math.round(t)));
   const cols = weeks
     .map((w, i) => {
       const showMonth = i === 0 || w.start.getMonth() !== weeks[i - 1].start.getMonth();
       const label = showMonth ? w.start.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : String(w.start.getDate());
       const blocks = [...w.runs]
         .sort((a, b) => runDate(b) - runDate(a)) // oldest run at the bottom
-        .map((r) => `<span class="stack-block" style="--c: ${typeColor(r.type)}; height: ${Math.max(3, Math.round((r.stats.distance / 1000 / max) * BAR_AREA) - 3)}px"></span>`)
+        .map((r) => `<span class="stack-block" style="--c: ${typeColor(r.type)}; height: ${Math.max(3, Math.round((amount(r) / max) * BAR_AREA) - 3)}px"></span>`)
         .join('');
       return `
         <div class="stack-col${i === COUNT - 1 ? ' is-current' : ''}">
-          <span class="bar-value">${w.km >= 0.05 ? Math.round(w.km) : ''}</span>${blocks}
+          <span class="bar-value">${totalText(w.total)}</span>${blocks}
           <span class="bar-label">${label}</span>
         </div>`;
     })
     .join('');
+  const switchBtn = (m: ChartMetric, text: string) =>
+    `<button class="metric-switch${m === metric ? ' is-active' : ''}" data-action="chart-metric" data-metric="${m}" aria-pressed="${m === metric}">${text}</button>`;
+  const note = metric === 'time' ? `hours per week · avg ${hoursMinutes(avg * 3600)}` : `km per week · avg ${avg.toFixed(1)}`;
+  const aria = metric === 'time' ? 'Running time per week' : 'Kilometres per week';
   return `
     <section class="week-chart">
-      <div class="row-between list-head"><strong>Distance</strong><span class="muted small">km per week · avg ${avg.toFixed(1)}</span></div>
-      <div class="stack-chart" role="img" aria-label="Kilometres per week for the last 8 weeks, each run a block">${cols}</div>
+      <div class="row-between list-head"><span class="metric-switches">${switchBtn('distance', 'Distance')}${switchBtn('time', 'Time')}</span><span class="muted small">${note}</span></div>
+      <div class="stack-chart" role="img" aria-label="${aria} for the last 8 weeks, each run a block">${cols}</div>
     </section>`;
 }
 

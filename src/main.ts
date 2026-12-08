@@ -12,7 +12,7 @@ import { dayKey, startOfWeek } from './analysis/weeks';
 import { movePlan, planForDay, runDay } from './analysis/plans';
 import { enablePlanDrag, lastDragEnd } from './ui/calendarDrag';
 import { shownMonday, type CalendarId, type CalendarView } from './ui/calendar';
-import { runsPageHtml } from './ui/runsPage';
+import { runsPageHtml, type ChartMetric } from './ui/runsPage';
 import { statsPageHtml } from './ui/statsPage';
 import { defaultInterval, intervalResultHtml, runPageHtml, type DetailTab } from './ui/runPage';
 import { needsBackupReminder, settingsPageHtml, type SettingsInfo } from './ui/settingsPage';
@@ -51,6 +51,7 @@ const state = {
   settingsOpen: false,
   statsOpen: false,
   statsSlide: 0,
+  chartMetric: 'distance' as ChartMetric, // Runs page chart: km or time per week
   storage: {} as Pick<SettingsInfo, 'persisted' | 'usage'>,
   lastBackup: undefined as number | undefined,
   planDraft: undefined as PlanDraft | undefined, // the plan form, when open
@@ -111,7 +112,7 @@ function render() {
   } else if (state.planDraft) {
     content = planFormHtml(state.planDraft, state.planError, now, state.plans);
     activeTab = 'plan';
-  } else if (state.tab === 'runs') content = runsPageHtml(state.runs, now);
+  } else if (state.tab === 'runs') content = runsPageHtml(state.runs, now, state.chartMetric);
   else if (state.tab === 'plan') content = planPageHtml(state.runs, state.plans, state.calendars.plan, now);
   else content = todayPageHtml(state.runs, state.plans, state.calendars.today, now, needsBackupReminder(state.runs.length, state.lastBackup, now));
   page.innerHTML = banner + content;
@@ -329,6 +330,10 @@ app.addEventListener('click', async (e) => {
     case 'close-settings':
     case 'close-stats':
       closeOverlay();
+      break;
+    case 'chart-metric':
+      state.chartMetric = el.dataset.metric === 'time' ? 'time' : 'distance';
+      render();
       break;
     case 'open-stats':
       openOverlay(() => {
