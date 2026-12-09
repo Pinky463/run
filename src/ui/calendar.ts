@@ -35,9 +35,11 @@ export interface CalendarInput {
   runs: Run[];
   plans: PlannedRun[];
   now: number;
+  /** Today page only: the day shown in the big card (tapping a day picks it). Default: today. */
+  picked?: string;
 }
 
-export function calendarHtml({ id, look, view, runs, plans, now }: CalendarInput): string {
+export function calendarHtml({ id, look, view, runs, plans, now, picked }: CalendarInput): string {
   const today = dayKey(now);
   const monday = shownMonday(view, now);
   const days = view.open ? monthGrid(view.year, view.month) : weekDays(monday);
@@ -53,19 +55,27 @@ export function calendarHtml({ id, look, view, runs, plans, now }: CalendarInput
       const dayRuns = runsByDay.get(k);
       return look === 'activity'
         ? activityCell(k, today, dim, dayRuns)
-        : detailedCell(d, k, today, dim, dayRuns, plansByDay.get(k));
+        : id === 'today'
+          ? pickCell(d, k, today, picked ?? today, dim, dayRuns, plansByDay.get(k))
+          : detailedCell(d, k, today, dim, dayRuns, plansByDay.get(k));
     })
     .join('');
 
-  // Folded: km run in the shown week; for a week still to come, the planned km.
+  // Folded: a line under the days with the km. A week still to come: the planned km. This week
+  // or an earlier one: km run "of" the km planned (just the km run when nothing was planned).
   const shownWeek = new Set(days.map(dayKey));
   const ranKm = runs.filter((r) => shownWeek.has(runDay(r))).reduce((s, r) => s + r.stats.distance, 0);
   const plannedKm = plans.filter((p) => shownWeek.has(p.date) && !p.skipped).reduce((s, p) => s + p.distance, 0);
-  const weekKmText = (view.week ?? 0) > 0 ? `${formatPlanKm(plannedKm)} km planned` : `${km(ranKm)} km`;
+  const weekKmText =
+    (view.week ?? 0) > 0
+      ? `${formatPlanKm(plannedKm)} km planned`
+      : plannedKm > 0
+        ? `${km(ranKm)} of ${formatPlanKm(plannedKm)} km`
+        : `${km(ranKm)} km`;
   const current = new Date(now);
-  const awayFromToday = view.open
-    ? view.year !== current.getFullYear() || view.month !== current.getMonth()
-    : (view.week ?? 0) !== 0;
+  const awayFromToday =
+    (view.open ? view.year !== current.getFullYear() || view.month !== current.getMonth() : (view.week ?? 0) !== 0) ||
+    (picked !== undefined && picked !== today); // Today page: another day is picked
   const unit = view.open ? 'month' : 'week';
   const btn = (action: string, label: string, content: string, cls = 'icon-btn') =>
     `<button class="${cls}" data-action="${action}" data-cal="${id}" aria-label="${label}">${content}</button>`;
@@ -74,7 +84,6 @@ export function calendarHtml({ id, look, view, runs, plans, now }: CalendarInput
     ? `<span class="cal-title">${monthTitle(view.year, view.month)}</span>`
     : `<span class="cal-title is-week">${weekLabel(monday, startOfWeek(now))}</span>`;
   const head = `${btn('cal-prev', `Previous ${unit}`, icons.left)}${title}${btn('cal-next', `Next ${unit}`, icons.right)}
-       ${view.open ? '' : `<span class="muted small cal-week-km">${weekKmText}</span>`}
        ${awayFromToday ? btn('cal-today', `Back to this ${unit}`, 'Today', 'cal-today') : ''}`;
   const toggle = btn(
     'cal-toggle',
@@ -88,6 +97,7 @@ export function calendarHtml({ id, look, view, runs, plans, now }: CalendarInput
       <div class="cal-head">${head}${toggle}</div>
       <div class="cal-grid cal-dow" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
       <div class="cal-grid">${cells}</div>
+      ${view.open ? '' : `<div class="muted small cal-week-km">${weekKmText}</div>`}
       ${id === 'today' && !view.open ? weekBarHtml(runs, plans.filter((p) => shownWeek.has(p.date)), monday) : ''}
     </section>`;
 }
@@ -121,4 +131,28 @@ function detailedCell(d: Date, k: string, today: string, dim: boolean, dayRuns?:
     inner = `<span data-date="${k}" class="${classes}">${n}</span>`;
   }
   return `<span class="cal-cell is-detailed">${inner}<span class="cal-mark"></span></span>`;
+}
+
+/**
+ * Today page: every day is a button that picks it (the big card then shows that day). Runs and
+ * plans look the same as on Plan; plans can still be dragged. The picked day gets a dark ring.
+ */
+function pickCell(d: Date, k: string, today: string, picked: string, dim: boolean, dayRuns?: Run[], plan?: PlannedRun): string {
+  const classes = ['cal-day', dim ? 'is-dim' : '', k === today ? 'is-today' : '', k === picked && picked !== today ? 'is-picked' : ''];
+  let style = '';
+  let drag = '';
+  let label = shortDate(d.getTime());
+  if (dayRuns) {
+    classes.push('is-run');
+    style = ` style="--c: ${typeColor(dayRuns[0].type)}; --on: ${typeOnColor(dayRuns[0].type)}"`;
+    label += `: run, ${km(dayRuns[0].stats.distance)} km`;
+  } else if (plan) {
+    classes.push('is-plan');
+    if (k < today) classes.push('is-missed');
+    style = ` style="--c: ${typeColor(plan.type)}"`;
+    drag = ` data-drag-plan="${plan.id}"`;
+    label += `: planned ${plan.distance} km ${plan.type ?? ''}`;
+  }
+  const cls = classes.filter(Boolean).join(' ');
+  return `<span class="cal-cell is-detailed"><button data-date="${k}" class="${cls}"${style} data-action="pick-day"${drag} aria-label="${label}" aria-pressed="${k === picked}">${d.getDate()}</button><span class="cal-mark"></span></span>`;
 }

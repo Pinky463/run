@@ -7,7 +7,7 @@ import { confetti, flagFriend, pathEnd, runner, sheetTwinkles } from '../src/ui/
 import { calendarHtml } from '../src/ui/calendar';
 import { postcardHtml } from '../src/ui/runsPage';
 import { addedSheetHtml } from '../src/ui/addedSheet';
-import { planPageHtml } from '../src/ui/planPage';
+import { planFormHtml, planPageHtml } from '../src/ui/planPage';
 import { todayPageHtml } from '../src/ui/todayPage';
 import { settingsPageHtml } from '../src/ui/settingsPage';
 import outrun2 from './fixtures/outrun-2x.gpx?raw'; // a run on Friday 20 November 2026
@@ -94,7 +94,7 @@ describe('Run added! sheet', () => {
   it('shows the run, a way to open it and to close the sheet', () => {
     const html = addedSheetHtml(run, undefined, noon(2026, 10, 20));
     expect(html).toContain('Run added!');
-    expect(html).toContain('0.50<span> km</span>'); // the km is the big number
+    expect(html).toMatch(/<h2>Run added!<\/h2>\s*<p class="muted">Fri 20 Nov · <strong class="added-km">0.50 km<\/strong>/); // bold km between date and type
     expect(html).toContain('sheet-confetti'); // twinkles around it
     expect(html).not.toContain('sheet-grip'); // no swipe-down stripe
     expect(html).not.toContain('art-runner'); // no figure or flag any more
@@ -189,5 +189,47 @@ describe('Twinkles, Done today, week bar (2026-12-08)', () => {
     expect(calendarHtml({ id: 'today', look: 'detailed', view: { ...view, open: true }, runs: [run], plans, now })).not.toContain('week-bar');
     expect(calendarHtml({ id: 'plan', look: 'detailed', view, runs: [run], plans, now })).not.toContain('week-bar');
     expect(calendarHtml({ id: 'today', look: 'detailed', view, runs: [], plans: [], now })).not.toContain('week-bar');
+  });
+});
+
+describe('Todo list 2026-12-09', () => {
+  const friday = new Date(run.startTime!).getTime(); // Friday 20 November 2026
+  const plans = [plan('2026-11-20', { type: 'Easy' }), plan('2026-11-22', { id: 'sun', type: 'Long', distance: 12 })];
+
+  it('Today: tapping a day shows that day in the big card, with a way back to today', () => {
+    const now = todayPageHtml([run], plans, view, friday);
+    expect(now).toContain('data-action="pick-day"');
+    expect(now).toContain('Done today');
+    expect(now).not.toContain('data-action="cal-today"');
+    const sunday = todayPageHtml([run], plans, view, friday, false, false, '2026-11-22');
+    expect(sunday).toContain('Planned · Sun 22 Nov');
+    expect(sunday).toContain('data-action="cal-today"'); // the Today button
+    expect(sunday).toContain('is-picked');
+    const saturday = todayPageHtml([run], plans, view, friday, false, false, '2026-11-21');
+    expect(saturday).toContain('Rest day');
+    expect(saturday).toContain('data-action="new-plan-on" data-date="2026-11-21"');
+    const past = todayPageHtml([run], plans, view, friday, false, false, '2026-11-17');
+    expect(past).not.toContain('new-plan-on" data-date="2026-11-17"'); // no planning in the past
+  });
+
+  it('shows the week km on its own line: km run of km planned', () => {
+    const html = calendarHtml({ id: 'today', look: 'detailed', view, runs: [run], plans, now: friday });
+    expect(html).toContain('<div class="muted small cal-week-km">0.50 of 18 km</div>');
+    const next = calendarHtml({ id: 'plan', look: 'detailed', view: { ...view, week: 1 }, runs: [run], plans: [plan('2026-11-25')], now: friday });
+    expect(next).toContain('6 km planned');
+  });
+
+  it('Plan trail: tickets can be dragged, and every day can be tapped (or dropped on)', () => {
+    const html = planPageHtml([], plans, { ...view, open: true }, friday, true);
+    expect(html).toContain('data-drag-plan="sun"');
+    expect(html).toContain('class="trail-day"');
+    expect(html).toContain('data-action="new-plan-on" data-date="2026-11-21"');
+  });
+
+  it('plan form asks type, then distance, then when', () => {
+    const html = planFormHtml({ date: '2026-11-23', distance: '', type: '' });
+    const at = (t: string) => html.indexOf(t);
+    expect(at('id="plan-type-label"')).toBeLessThan(at('for="plan-km"'));
+    expect(at('for="plan-km"')).toBeLessThan(at('for="plan-date"'));
   });
 });

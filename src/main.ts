@@ -44,6 +44,7 @@ const state = {
   plans: [] as PlannedRun[],
   // Each page has its own calendar; Today starts folded to this week.
   calendars: { runs: thisMonth(true), today: thisMonth(false), plan: thisMonth(true) } as Record<CalendarId, CalendarView>,
+  todayPick: undefined as string | undefined, // Today page: the day tapped in the calendar (undefined = today)
   message: '', // HTML of the banner shown after an import
   openRunId: undefined as string | undefined, // the run shown in detail, if any
   editing: false, // editing the open run's name/type/note
@@ -118,7 +119,7 @@ function render() {
     activeTab = 'plan';
   } else if (state.tab === 'runs') content = runsPageHtml(state.runs, now, state.chartMetric);
   else if (state.tab === 'plan') content = planPageHtml(state.runs, state.plans, state.calendars.plan, now, state.planTrail);
-  else content = todayPageHtml(state.runs, state.plans, state.calendars.today, now, needsBackupReminder(state.runs.length, state.lastBackup, now), state.drawings);
+  else content = todayPageHtml(state.runs, state.plans, state.calendars.today, now, needsBackupReminder(state.runs.length, state.lastBackup, now), state.drawings, state.todayPick);
   const added = state.added ? state.runs.find((r) => r.id === state.added) : undefined;
   const sheet = added ? addedSheetHtml(added, planForDay(state.plans, runDay(added)), now) : '';
   page.innerHTML = banner + content + sheet;
@@ -281,6 +282,12 @@ app.addEventListener('click', async (e) => {
       break;
     case 'cal-today':
       if (cal) Object.assign(cal, thisMonth(cal.open));
+      if (el.dataset.cal === 'today') state.todayPick = undefined; // the big card shows today again
+      render();
+      break;
+    case 'pick-day':
+      // Today page: the big card shows the tapped day (tap today, or "Today", to go back).
+      state.todayPick = el.dataset.date === dayKey(new Date()) ? undefined : el.dataset.date;
       render();
       break;
     case 'cal-toggle':

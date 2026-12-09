@@ -7,7 +7,7 @@ import { planForDay, runsOnDay } from '../analysis/plans';
 import { calendarHtml, type CalendarView } from './calendar';
 import { comingUpHtml } from './planPage';
 import { postcardHtml } from './runsPage';
-import { formatPlanKm, km } from './format';
+import { formatPlanKm, km, shortDate } from './format';
 import { typeColor, typeOnColor } from './colors';
 import { icons } from './icons';
 import { confetti } from './art';
@@ -19,13 +19,15 @@ export function todayPageHtml(
   now = Date.now(),
   backupReminder = false,
   drawings = false, // Settings → "New drawings (preview)"
+  picked?: string, // the day tapped in the calendar ("YYYY-MM-DD"); the big card shows that day
 ): string {
   const today = dayKey(now);
+  const day = picked ?? today;
   const dateText = new Date(now).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   return `
     <header class="page-head"><div><div class="muted small strong">${dateText}</div><h1>Today</h1></div><button class="icon-btn gear-btn" data-action="open-settings" aria-label="Settings">${icons.gear}</button></header>
-    ${heroHtml(planForDay(plans, today), runsOnDay(runs, today)[0], drawings)}
-    ${calendarHtml({ id: 'today', look: 'detailed', view, runs, plans, now })}
+    ${heroHtml(planForDay(plans, day), runsOnDay(runs, day)[0], drawings, day, today)}
+    ${calendarHtml({ id: 'today', look: 'detailed', view, runs, plans, now, picked: day })}
     <section class="coming-up">${comingUpHtml(runs, plans, now)}</section>
     ${runs.length ? recentHtml(runs.slice(0, 2)) : ''}
     ${backupReminder ? `<button class="card reminder" data-action="open-settings"><span><strong>Time for a backup</strong><span class="muted small">Your runs only live in this browser.</span></span><span aria-hidden="true">›</span></button>` : ''}`;
@@ -34,8 +36,13 @@ export function todayPageHtml(
 /** Confetti colours: white plus a few run colours, so some always stand out on the card. */
 const PARTY = ['#ffffff', 'var(--tempo)', 'var(--intervals)', 'var(--event)', 'var(--long)'];
 
-/** The big card at the top. With `drawings` on, twinkles in its corner once the run is done (see art.ts). */
-function heroHtml(plan: PlannedRun | undefined, run: Run | undefined, drawings = false): string {
+/**
+ * The big card at the top, for `day` (today, or another day tapped in the calendar).
+ * With `drawings` on, twinkles in its corner once the run is done (see art.ts).
+ */
+function heroHtml(plan: PlannedRun | undefined, run: Run | undefined, drawings: boolean, day: string, today: string): string {
+  const isToday = day === today;
+  const dayName = shortDate(new Date(day + 'T12:00').getTime()); // "Tue 10 Dec"
   const done = run
     ? `<button class="hero-done" data-action="open-run" data-id="${run.id}">${icons.check}<span><strong>Done</strong> · ${km(run.stats.distance)} km</span><span aria-hidden="true">›</span></button>`
     : '';
@@ -45,16 +52,16 @@ function heroHtml(plan: PlannedRun | undefined, run: Run | undefined, drawings =
     const art = drawings && run ? confetti(PARTY.slice(1)) : '';
     return `
       <section class="hero hero-rest${art ? ' has-art' : ''}">${art}
-        <div class="hero-label">Today</div>
-        <div class="hero-title">${run ? 'You ran today' : 'Rest day'}</div>
-        ${run ? done : `<div class="hero-actions"><button class="link" data-action="new-plan-today">Plan a run ›</button><button class="link" data-action="import">Import a run ›</button></div>`}
+        <div class="hero-label">${isToday ? 'Today' : dayName}</div>
+        <div class="hero-title">${run ? (isToday ? 'You ran today' : 'You ran') : 'Rest day'}</div>
+        ${run ? done : `<div class="hero-actions">${day >= today ? `<button class="link" data-action="new-plan-on" data-date="${day}">Plan a run ›</button>` : ''}<button class="link" data-action="import">Import a run ›</button></div>`}
       </section>`;
   }
 
   let bottom: string;
   if (run) bottom = done;
   else if (plan.skipped)
-    bottom = `<div class="hero-row"><span>Skipped today</span><button class="btn btn-outline" data-action="unskip" data-id="${plan.id}">Undo</button></div>`;
+    bottom = `<div class="hero-row"><span>Skipped${isToday ? ' today' : ''}</span><button class="btn btn-outline" data-action="unskip" data-id="${plan.id}">Undo</button></div>`;
   else
     bottom = `<div class="hero-buttons">
         <button class="btn btn-light" data-action="import">${icons.import}Import run</button>
@@ -68,7 +75,7 @@ function heroHtml(plan: PlannedRun | undefined, run: Run | undefined, drawings =
   return `
     <section class="hero hero-ticket${party ? ' has-art' : ''}" style="${style}">${party}
       <button class="hero-edit" data-action="edit-plan" data-id="${plan.id}">
-        <span class="hero-label">${run ? 'Done today' : 'Planned today'}</span>
+        <span class="hero-label">${run ? 'Done' : 'Planned'}${isToday ? ' today' : ` · ${dayName}`}</span>
         <span class="hero-km"><span class="hero-number">${formatPlanKm(plan.distance)}</span><span class="hero-unit">km<br><span class="hero-type">${plan.type ? `${plan.type} run` : 'run'}</span></span></span>
       </button>
       <div class="hero-tear" aria-hidden="true"><span></span></div>

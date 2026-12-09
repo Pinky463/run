@@ -116,7 +116,11 @@ export function planTrailHtml(runs: Run[], upcoming: PlannedRun[], now: number, 
     const dayY: number[] = [];
     for (let i = first; i < 7; i++) {
       dayY[i] = i === first ? y + 30 : dayY[i - 1] + (planned.has(i) && planned.has(i - 1) ? TICKET + 10 : DAY);
-      parts.push(`<span class="trail-day" style="top: ${dayY[i] - 7}px" aria-hidden="true">${'MTWTFSS'[i]}</span>`);
+      // The whole width of the day is a button: tap = plan a run that day; also a drop area
+      // when dragging a ticket (data-date, see calendarDrag.ts). The letter sits on the left.
+      const date = dayKey(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i).getTime());
+      const name = new Date(date + 'T12:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+      parts.push(`<button class="trail-day" style="top: ${dayY[i] - DAY / 2}px; height: ${DAY}px" data-action="new-plan-on" data-date="${date}" aria-label="Plan a run on ${name}"><span>${'MTWTFSS'[i]}</span></button>`);
     }
 
     let lastSide: 'L' | 'R' | undefined;

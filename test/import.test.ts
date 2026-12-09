@@ -93,7 +93,8 @@ describe('Runs page', () => {
     expect(km).toContain('km per week');
     expect(km).toMatch(/metric-switch is-active" data-action="chart-metric" data-metric="distance"/);
     const time = runsPageHtml([run], Date.UTC(2026, 10, 24), 'time');
-    expect(time).toContain('hours per week · avg 0:00');
+    expect(time).toContain('hours per week');
+    expect(time).not.toContain('avg'); // no weekly average (removed 2026-12-09)
     expect(time).toContain('<span class="bar-value">0:03</span>'); // 2:30 rounds to 3 minutes
     expect(time).toMatch(/metric-switch is-active" data-action="chart-metric" data-metric="time"/);
     expect(time.match(/class="stack-block"/g)).toHaveLength(1);

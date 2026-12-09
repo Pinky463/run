@@ -54,7 +54,6 @@ function weekChartHtml(runs: Run[], now: number, metric: ChartMetric): string {
   }
   // The scale never goes below 20 km or 2 hours, so a quiet week looks quiet.
   const max = Math.max(metric === 'time' ? 2 : 20, ...weeks.map((w) => w.total));
-  const avg = weeks.reduce((s, w) => s + w.total, 0) / COUNT;
   // Week total on top of the bar: "12" km or "1:45" hours.
   const totalText = (t: number) => (t < 0.01 ? '' : metric === 'time' ? hoursMinutes(t * 3600) : String(Math.round(t)));
   const cols = weeks
@@ -74,7 +73,7 @@ function weekChartHtml(runs: Run[], now: number, metric: ChartMetric): string {
     .join('');
   const switchBtn = (m: ChartMetric, text: string) =>
     `<button class="metric-switch${m === metric ? ' is-active' : ''}" data-action="chart-metric" data-metric="${m}" aria-pressed="${m === metric}">${text}</button>`;
-  const note = metric === 'time' ? `hours per week · avg ${hoursMinutes(avg * 3600)}` : `km per week · avg ${avg.toFixed(1)}`;
+  const note = metric === 'time' ? 'hours per week' : 'km per week';
   const aria = metric === 'time' ? 'Running time per week' : 'Kilometres per week';
   return `
     <section class="week-chart">

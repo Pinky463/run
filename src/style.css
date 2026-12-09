@@ -641,13 +641,15 @@ button.link {
 }
 
 /* km of the shown week; shrinks with "…" on narrow screens instead of pushing things off */
+/* Folded calendar: "6.2 of 23 km" on its own line under the days (it didn't fit next to "Today"). */
 .cal-week-km {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  margin-top: 8px;
   padding-left: 2px;
+}
+
+/* Today page: the day tapped in the calendar (shown in the big card) gets a dark ring. */
+.cal-day.is-picked {
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--heading);
 }
 
 .cal-cell.is-detailed {
@@ -1311,22 +1313,11 @@ body.is-drag-active {
 }
 
 .added-km {
-  margin-top: 34px;
-  font-size: 56px;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.03em;
   color: var(--heading);
 }
 
-.added-km span {
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: 0;
-}
-
 .added-sheet h2 {
-  margin: 4px 0 0;
+  margin: 72px 0 0; /* room for the twinkles above */
   font-size: 28px;
   color: var(--heading);
 }
@@ -1394,7 +1385,7 @@ body.is-drag-active {
 .week-bar {
   position: relative;
   height: 14px;
-  margin-top: 10px;
+  margin-top: 6px;
 }
 
 .week-bar .trail-pieces {
@@ -1446,10 +1437,34 @@ body.is-drag-active {
 .trail-day {
   position: absolute;
   left: 0;
+  right: 0;
   z-index: 1;
+  border: none;
+  background: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
   font-size: 10px;
   font-weight: 700;
   color: var(--untyped);
+  border-radius: 12px;
+}
+
+.trail-day:active,
+.trail-day.is-drop-target {
+  background: var(--tint);
+}
+
+/* trail tickets can be held and dragged, like the plans in the calendar */
+.trail-plan {
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.trail-plan.is-dragging {
+  opacity: 0.3;
 }
 
 .trail-dot {

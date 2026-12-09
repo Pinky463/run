@@ -84,7 +84,8 @@ function trailTicketHtml(p: PlannedRun, today: string, done: boolean): string {
   if (done) sub += ' · done';
   else if (p.skipped) sub += ' · skipped';
   else if (p.type) sub += ` · <span class="ticket-type-inline">${p.type}</span>`;
-  return `<button class="card plan-ticket trail-plan${done || p.skipped ? ' is-past' : ''}" data-action="edit-plan" data-id="${p.id}"
+  // data-drag-plan: hold (or drag with a mouse) to move it to another day on the trail.
+  return `<button class="card plan-ticket trail-plan${done || p.skipped ? ' is-past' : ''}" data-action="edit-plan" data-id="${p.id}" data-drag-plan="${p.id}"
       style="${ticketVars(p.type)}">${ticketInner(formatPlanKm(p.distance), short, sub)}</button>`;
 }
 
@@ -162,12 +163,12 @@ export function planFormHtml(draft: PlanDraft, error = '', now = Date.now(), pla
     <h1>${draft.id ? 'Edit planned run' : 'Plan a run'}</h1>
     <div id="plan-preview">${planPreviewHtml(draft, now)}</div>
     <form class="plan-form" data-form="plan" novalidate>
+      <!-- Order: type, distance, then when (the date is usually already picked by tapping a day). -->
       <div class="form-section">
         <div class="form-row">
-          <label class="form-label" for="plan-date">When</label>
-          <input class="date-field" id="plan-date" type="date" name="date" value="${esc(draft.date)}" required>
+          <span class="form-label" id="plan-type-label">Type</span>
         </div>
-        <div class="day-chips">${dayChips}</div>
+        <div class="type-squares" role="radiogroup" aria-labelledby="plan-type-label">${typeSquares}</div>
       </div>
       <div class="form-section">
         <div class="form-row">
@@ -182,9 +183,10 @@ export function planFormHtml(draft: PlanDraft, error = '', now = Date.now(), pla
       </div>
       <div class="form-section">
         <div class="form-row">
-          <span class="form-label" id="plan-type-label">Type</span>
+          <label class="form-label" for="plan-date">When</label>
+          <input class="date-field" id="plan-date" type="date" name="date" value="${esc(draft.date)}" required>
         </div>
-        <div class="type-squares" role="radiogroup" aria-labelledby="plan-type-label">${typeSquares}</div>
+        <div class="day-chips">${dayChips}</div>
       </div>
       ${error ? `<p class="form-error" role="alert">${esc(error)}</p>` : ''}
       <button class="btn btn-primary btn-save" type="submit">${draft.id ? 'Save changes' : 'Add to plan'}</button>

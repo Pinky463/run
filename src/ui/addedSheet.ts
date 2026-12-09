@@ -1,4 +1,4 @@
-// "Run added!": a short happy moment (the km big, twinkles around it) after importing one run (only with Settings → "New drawings").
+// "Run added!": a short happy moment (twinkles around the text) after importing one run (only with Settings → "New drawings").
 // A sheet slides up from the bottom; tapping outside it or "Close" closes it.
 
 import type { Run } from '../model/run';
@@ -22,9 +22,8 @@ export function addedSheetHtml(run: Run, plan: PlannedRun | undefined, now = Dat
     <div class="sheet-backdrop" data-action="close-added"></div>
     <section class="sheet added-sheet" role="dialog" aria-label="Run added">
       ${party}
-      <div class="added-km">${km(run.stats.distance)}<span> km</span></div>
       <h2>Run added!</h2>
-      <p class="muted">${dateText}${run.type ? ` · ${run.type}` : ''}</p>
+      <p class="muted">${dateText} · <strong class="added-km">${km(run.stats.distance)} km</strong>${run.type ? ` · ${run.type}` : ''}</p>
       ${planText ? `<p class="added-plan">${planText}</p>` : ''}
       <button class="btn btn-primary added-open" data-action="open-run" data-id="${run.id}">See your run</button>
       <button class="link added-close" data-action="close-added">Close</button>
