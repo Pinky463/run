@@ -8,7 +8,7 @@ import { calendarHtml, type CalendarView } from './calendar';
 import { comingUpHtml } from './planPage';
 import { postcardHtml } from './runsPage';
 import { esc, km, planAmount, shortDate } from './format';
-import { typeColor, typeOnColor } from './colors';
+import { typeColor, typeOnColor, confettiColors } from './colors';
 import { icons } from './icons';
 import { confetti } from './art';
 
@@ -33,8 +33,6 @@ export function todayPageHtml(
     ${backupReminder ? `<button class="card reminder" data-action="open-settings"><span><strong>Time for a backup</strong><span class="muted small">Your runs only live in this browser.</span></span><span aria-hidden="true">›</span></button>` : ''}`;
 }
 
-/** Confetti colours: white plus a few run colours, so some always stand out on the card. */
-const PARTY = ['#ffffff', 'var(--tempo)', 'var(--intervals)', 'var(--event)', 'var(--long)'];
 
 /**
  * The big card at the top, for `day` (today, or another day tapped in the calendar).
@@ -49,7 +47,8 @@ function heroHtml(plan: PlannedRun | undefined, run: Run | undefined, drawings: 
 
   if (!plan) {
     // No plan: rest day, or a run without a plan (twinkles in the corner).
-    const art = drawings && run ? confetti(PARTY.slice(1)) : '';
+    // (the grey card has no run colour: mixed colours without white)
+    const art = drawings && run ? confetti(confettiColors().slice(1)) : '';
     return `
       <section class="hero hero-rest${art ? ' has-art' : ''}">${art}
         <div class="hero-label">${isToday ? 'Today' : dayName}</div>
@@ -69,7 +68,8 @@ function heroHtml(plan: PlannedRun | undefined, run: Run | undefined, drawings: 
       </div>`;
 
   // Once the run is done: twinkles in the top-right corner of the ticket.
-  const party = drawings && run ? confetti(PARTY) : '';
+  // Tone on tone: shades of the card's own colour plus white (see confettiColors).
+  const party = drawings && run ? confetti(confettiColors(plan.type)) : '';
 
   const amount = planAmount(plan); // "8" km, or "45" min
   const style = plan.type ? `background: ${typeColor(plan.type)}; color: ${typeOnColor(plan.type)}` : 'background: var(--tint); color: var(--text)';

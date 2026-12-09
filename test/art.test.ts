@@ -5,6 +5,7 @@ import type { PlannedRun } from '../src/model/plan';
 import { buildRun } from '../src/import/importRuns';
 import { confetti, flagFriend, pathEnd, runner, sheetTwinkles } from '../src/ui/art';
 import { calendarHtml } from '../src/ui/calendar';
+import { confettiColors } from '../src/ui/colors';
 import { postcardHtml } from '../src/ui/runsPage';
 import { addedSheetHtml } from '../src/ui/addedSheet';
 import { comingUpHtml, draftFor, planFormHtml, planPageHtml, planPreviewHtml } from '../src/ui/planPage';
@@ -273,5 +274,20 @@ describe('Plans by time, and with a name (2026-12-09)', () => {
     expect(byTime).not.toContain('name="distance"');
     expect(byTime).toContain('value="Park loop"');
     expect(planPreviewHtml(draftFor(timed), friday)).toContain('<span class="stub-unit">min</span>');
+  });
+});
+
+describe('Twinkle colours on today\'s card (2026-12-09)', () => {
+  it('are tone on tone: two shades of the card colour plus white', () => {
+    expect(confettiColors('Easy')).toEqual(['#5c6e00', '#eef6c8', '#ffffff', '#5c6e00']);
+    expect(confettiColors('Tempo')).toEqual(['#a46ca0', '#e7cfe5', '#ffffff', '#a46ca0']);
+    expect(confettiColors()).toContain('var(--long)'); // no type: the mixed run colours
+  });
+
+  it('are used on the done ticket', () => {
+    const html = todayPageHtml([run], [plan('2026-11-20', { type: 'Long' })], view, noon(2026, 10, 20), false, true);
+    expect(html).toContain('fill: #c2475f');
+    expect(html).toContain('fill: #ffe1e7');
+    expect(html).not.toContain('fill: var(--tempo)');
   });
 });
