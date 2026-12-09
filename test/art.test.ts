@@ -7,7 +7,8 @@ import { confetti, flagFriend, pathEnd, runner, sheetTwinkles } from '../src/ui/
 import { calendarHtml } from '../src/ui/calendar';
 import { postcardHtml } from '../src/ui/runsPage';
 import { addedSheetHtml } from '../src/ui/addedSheet';
-import { planFormHtml, planPageHtml } from '../src/ui/planPage';
+import { comingUpHtml, draftFor, planFormHtml, planPageHtml, planPreviewHtml } from '../src/ui/planPage';
+import { formatPlanTotal } from '../src/ui/format';
 import { todayPageHtml } from '../src/ui/todayPage';
 import { settingsPageHtml } from '../src/ui/settingsPage';
 import outrun2 from './fixtures/outrun-2x.gpx?raw'; // a run on Friday 20 November 2026
@@ -227,9 +228,50 @@ describe('Todo list 2026-12-09', () => {
   });
 
   it('plan form asks type, then distance, then when', () => {
-    const html = planFormHtml({ date: '2026-11-23', distance: '', type: '' });
+    const html = planFormHtml({ date: '2026-11-23', distance: '', by: 'km', minutes: '', name: '', type: '' });
     const at = (t: string) => html.indexOf(t);
     expect(at('id="plan-type-label"')).toBeLessThan(at('for="plan-km"'));
     expect(at('for="plan-km"')).toBeLessThan(at('for="plan-date"'));
+  });
+});
+
+describe('Plans by time, and with a name (2026-12-09)', () => {
+  const friday = new Date(run.startTime!).getTime(); // Friday 20 November 2026
+  const timed = plan('2026-11-22', { id: 't', distance: 0, minutes: 45, name: 'Park loop', type: 'Easy' });
+  const plans = [plan('2026-11-21', { distance: 13 }), timed];
+
+  it('adds km and minutes as "13 km + 45 min"', () => {
+    expect(formatPlanTotal(13, 45)).toBe('13 km + 45 min');
+    expect(formatPlanTotal(13, 0)).toBe('13 km');
+    expect(formatPlanTotal(0, 45)).toBe('45 min');
+  });
+
+  it('shows "45 min" on the ticket, the name as title and the date in the second line', () => {
+    const html = comingUpHtml([], plans, friday);
+    expect(html).toContain('<span class="stub-km">45</span><span class="stub-unit">min</span>');
+    expect(html).toContain('<span class="ticket-date">Park loop</span><span class="muted small">Sun 22 Nov · In 2 days</span>');
+    expect(html).toContain('13 km + 45 min'); // Coming up total
+    const trail = planPageHtml([], plans, { ...view, open: true }, friday, true);
+    expect(trail).toContain('13 km + 45 min'); // week header
+    expect(trail).not.toContain('flex: 0;'); // a time plan isn't a piece of the bar
+  });
+
+  it('shows the time and the name on Today and "of 13 km + 45 min" under the week', () => {
+    const html = todayPageHtml([], plans, view, friday, false, false, '2026-11-22');
+    expect(html).toContain('<span class="hero-number">45</span><span class="hero-unit">min');
+    expect(html).toContain('<span class="hero-name">Park loop</span>');
+    expect(html).toContain('0.00 of 13 km + 45 min');
+  });
+
+  it('plan form: "Distance | Time" switch and a name field', () => {
+    const byKm = planFormHtml({ date: '2026-11-22', distance: '8', by: 'km', minutes: '', name: '', type: '' });
+    expect(byKm).toContain('name="distance"');
+    expect(byKm).toContain('data-action="plan-by" data-by="time"');
+    expect(byKm).toContain('id="plan-name"');
+    const byTime = planFormHtml(draftFor(timed));
+    expect(byTime).toContain('name="minutes"');
+    expect(byTime).not.toContain('name="distance"');
+    expect(byTime).toContain('value="Park loop"');
+    expect(planPreviewHtml(draftFor(timed), friday)).toContain('<span class="stub-unit">min</span>');
   });
 });

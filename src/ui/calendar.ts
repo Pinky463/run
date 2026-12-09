@@ -7,7 +7,7 @@ import type { Run } from '../model/run';
 import type { PlannedRun } from '../model/plan';
 import { dayKey, monthGrid, startOfWeek, weekDays } from '../analysis/weeks';
 import { runDay } from '../analysis/plans';
-import { formatPlanKm, km, monthTitle, shortDate, weekLabel } from './format';
+import { formatPlanTotal, km, monthTitle, planAmountText, shortDate, weekLabel } from './format';
 import { typeColor, typeOnColor } from './colors';
 import { icons } from './icons';
 import { weekBarHtml } from './planTrail';
@@ -65,13 +65,18 @@ export function calendarHtml({ id, look, view, runs, plans, now, picked }: Calen
   // or an earlier one: km run "of" the km planned (just the km run when nothing was planned).
   const shownWeek = new Set(days.map(dayKey));
   const ranKm = runs.filter((r) => shownWeek.has(runDay(r))).reduce((s, r) => s + r.stats.distance, 0);
-  const plannedKm = plans.filter((p) => shownWeek.has(p.date) && !p.skipped).reduce((s, p) => s + p.distance, 0);
+  const weekPlans = plans.filter((p) => shownWeek.has(p.date) && !p.skipped);
+  const plannedKm = weekPlans.reduce((s, p) => s + p.distance, 0);
+  const plannedMin = weekPlans.reduce((s, p) => s + (p.minutes ?? 0), 0);
+  const plannedText = formatPlanTotal(plannedKm, plannedMin); // "13 km + 45 min"
   const weekKmText =
     (view.week ?? 0) > 0
-      ? `${formatPlanKm(plannedKm)} km planned`
+      ? `${plannedText} planned`
       : plannedKm > 0
-        ? `${km(ranKm)} of ${formatPlanKm(plannedKm)} km`
-        : `${km(ranKm)} km`;
+        ? `${km(ranKm)} of ${plannedText}`
+        : plannedMin > 0
+          ? `${km(ranKm)} km · ${plannedText} planned`
+          : `${km(ranKm)} km`;
   const current = new Date(now);
   const awayFromToday =
     (view.open ? view.year !== current.getFullYear() || view.month !== current.getMonth() : (view.week ?? 0) !== 0) ||
@@ -123,7 +128,7 @@ function detailedCell(d: Date, k: string, today: string, dim: boolean, dayRuns?:
   } else if (plan) {
     const missed = k < today ? ' is-missed' : '';
     // Plans can also be dragged to another day (see calendarDrag.ts).
-    inner = `<button data-date="${k}" class="${classes} is-plan${missed}" style="--c: ${typeColor(plan.type)}" data-action="edit-plan" data-id="${plan.id}" data-drag-plan="${plan.id}" aria-label="${shortDate(d.getTime())}: planned ${plan.distance} km ${plan.type ?? ''}">${n}</button>`;
+    inner = `<button data-date="${k}" class="${classes} is-plan${missed}" style="--c: ${typeColor(plan.type)}" data-action="edit-plan" data-id="${plan.id}" data-drag-plan="${plan.id}" aria-label="${shortDate(d.getTime())}: planned ${planAmountText(plan)} ${plan.type ?? ''}">${n}</button>`;
   } else if (k >= today) {
     // An empty day from today on: tap to plan a run on that date.
     inner = `<button data-date="${k}" class="${classes} is-free" data-action="new-plan-on" aria-label="${shortDate(d.getTime())}: plan a run">${n}</button>`;
@@ -151,7 +156,7 @@ function pickCell(d: Date, k: string, today: string, picked: string, dim: boolea
     if (k < today) classes.push('is-missed');
     style = ` style="--c: ${typeColor(plan.type)}"`;
     drag = ` data-drag-plan="${plan.id}"`;
-    label += `: planned ${plan.distance} km ${plan.type ?? ''}`;
+    label += `: planned ${planAmountText(plan)} ${plan.type ?? ''}`;
   }
   const cls = classes.filter(Boolean).join(' ');
   return `<span class="cal-cell is-detailed"><button data-date="${k}" class="${cls}"${style} data-action="pick-day"${drag} aria-label="${label}" aria-pressed="${k === picked}">${d.getDate()}</button><span class="cal-mark"></span></span>`;

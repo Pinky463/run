@@ -7,7 +7,7 @@ import { planForDay, runsOnDay } from '../analysis/plans';
 import { calendarHtml, type CalendarView } from './calendar';
 import { comingUpHtml } from './planPage';
 import { postcardHtml } from './runsPage';
-import { formatPlanKm, km, shortDate } from './format';
+import { esc, km, planAmount, shortDate } from './format';
 import { typeColor, typeOnColor } from './colors';
 import { icons } from './icons';
 import { confetti } from './art';
@@ -71,12 +71,14 @@ function heroHtml(plan: PlannedRun | undefined, run: Run | undefined, drawings: 
   // Once the run is done: twinkles in the top-right corner of the ticket.
   const party = drawings && run ? confetti(PARTY) : '';
 
+  const amount = planAmount(plan); // "8" km, or "45" min
   const style = plan.type ? `background: ${typeColor(plan.type)}; color: ${typeOnColor(plan.type)}` : 'background: var(--tint); color: var(--text)';
   return `
     <section class="hero hero-ticket${party ? ' has-art' : ''}" style="${style}">${party}
       <button class="hero-edit" data-action="edit-plan" data-id="${plan.id}">
         <span class="hero-label">${run ? 'Done' : 'Planned'}${isToday ? ' today' : ` · ${dayName}`}</span>
-        <span class="hero-km"><span class="hero-number">${formatPlanKm(plan.distance)}</span><span class="hero-unit">km<br><span class="hero-type">${plan.type ? `${plan.type} run` : 'run'}</span></span></span>
+        <span class="hero-km"><span class="hero-number">${amount.num}</span><span class="hero-unit">${amount.unit}<br><span class="hero-type">${plan.type ? `${plan.type} run` : 'run'}</span></span></span>
+        ${plan.name ? `<span class="hero-name">${esc(plan.name)}</span>` : ''}
       </button>
       <div class="hero-tear" aria-hidden="true"><span></span></div>
       ${bottom}

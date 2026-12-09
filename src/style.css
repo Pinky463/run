@@ -1574,6 +1574,48 @@ body.is-drag-active {
   background: var(--card);
 }
 
+/* Plan form: "Distance | Time" in the place of the label; the chosen word is dark. */
+.plan-by {
+  display: inline-flex;
+  gap: 12px;
+}
+
+.plan-by .metric-switch {
+  font-size: 15px;
+}
+
+/* Plan form: the optional name */
+.name-field {
+  font: inherit;
+  font-size: 16px; /* no zoom on iPhone */
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 6px 10px;
+  background: var(--card);
+  width: 60%;
+  min-width: 0;
+  text-align: right;
+}
+
+/* Today's big card: the plan's name under the km */
+.hero-name {
+  display: block;
+  margin-top: 6px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* Text only for screen readers */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 /* the next 14 days as a quiet row of dates; only the chosen one is filled */
 .day-chips {
   display: flex;

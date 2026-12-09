@@ -32,6 +32,22 @@ export function pace(secondsPerKm: number): string {
 /** Planned distance: 6 → "6", 6.5 → "6.5" */
 export const formatPlanKm = (n: number) => String(Math.round(n * 10) / 10);
 
+/** What a plan asks for, split for a ticket stub: "8" + "km", or "45" + "min" when planned by time. */
+export const planAmount = (p: { distance: number; minutes?: number }) =>
+  p.minutes ? { num: String(p.minutes), unit: 'min' } : { num: formatPlanKm(p.distance), unit: 'km' };
+
+/** The same as one text: "8 km" or "45 min". */
+export const planAmountText = (p: { distance: number; minutes?: number }) => {
+  const a = planAmount(p);
+  return `${a.num} ${a.unit}`;
+};
+
+/** A planned total: "13 km", "45 min" or "13 km + 45 min" (plans by time can't be added to km). */
+export function formatPlanTotal(km: number, minutes: number): string {
+  if (minutes && !km) return `${minutes} min`;
+  return minutes ? `${formatPlanKm(km)} km + ${minutes} min` : `${formatPlanKm(km)} km`;
+}
+
 /** "Sat 5 Dec" */
 export const shortDate = (ms: number) =>
   new Date(ms).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });

@@ -13,7 +13,7 @@ import type { PlannedRun } from '../model/plan';
 import { dayKey, startOfWeek } from '../analysis/weeks';
 import { plansByWeek, runsOnDay } from '../analysis/plans';
 import { runDate } from '../storage/db';
-import { formatPlanKm, weekLabel } from './format';
+import { formatPlanTotal, weekLabel } from './format';
 import { typeColor } from './colors';
 
 const DAY = 46; // px between two days
@@ -54,8 +54,8 @@ export function weekPieces(runs: Run[], weekPlans: PlannedRun[], monday: Date): 
   const toDo = weekPlans.filter((p) => !p.skipped && runsOnDay(runs, p.date).length === 0);
   return [
     ...weekRuns.map((r) => ({ km: r.stats.distance / 1000, color: typeColor(r.type), done: true, type: r.type })),
-    ...toDo.map((p) => ({ km: p.distance, color: typeColor(p.type), done: false, type: p.type })),
-  ];
+    ...toDo.filter((p) => p.distance > 0).map((p) => ({ km: p.distance, color: typeColor(p.type), done: false, type: p.type })),
+  ]; // (plans by time have no km, so they're not in the bar)
 }
 
 /** Just the bar (no runner): used under the week calendar on Today. Empty when the week has nothing. */
@@ -96,7 +96,7 @@ export function planTrailHtml(runs: Run[], upcoming: PlannedRun[], now: number, 
 
     // Header (the path passes behind its middle).
     pts.push([between(44, 56), y + HEAD / 2]);
-    parts.push(`<div class="row-between list-head trail-head" style="top: ${y}px"><strong>${weekLabel(monday, thisMonday)}</strong><span class="muted small">${formatPlanKm(w.km)} km</span></div>`);
+    parts.push(`<div class="row-between list-head trail-head" style="top: ${y}px"><strong>${weekLabel(monday, thisMonday)}</strong><span class="muted small">${formatPlanTotal(w.km, w.minutes)}</span></div>`);
     y += HEAD;
 
     // Lane: runs of this week (solid), then plans without a run yet (soft).

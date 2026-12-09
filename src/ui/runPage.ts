@@ -8,7 +8,7 @@ import { trimEnds } from '../analysis/privacy';
 import { kmSplits } from '../analysis/splits';
 import { buildProfile, intervalStats, type Profile } from '../analysis/profile';
 import { paceGraphSvg } from './paceGraph';
-import { duration, esc, formatPlanKm, km, pace } from './format';
+import { duration, esc, km, pace, planAmountText } from './format';
 import { RUN_TYPES, typeColor, typeOnColor } from './colors';
 import { icons } from './icons';
 
@@ -45,7 +45,7 @@ export function runPageHtml(run: Run, opt: RunPageOptions): string {
     </header>
     ${mapHtml(run, opt.zone, opt.showMap ?? true)}
     ${statsHtml(run)}
-    ${opt.plan ? `<p class="plan-line">Planned <strong>${formatPlanKm(opt.plan.distance)} km${opt.plan.type ? ' ' + opt.plan.type : ''}</strong> · ran <strong>${km(run.stats.distance)} km</strong></p>` : ''}
+    ${opt.plan ? `<p class="plan-line">Planned <strong>${planAmountText(opt.plan)}${opt.plan.type ? ' ' + opt.plan.type : ''}</strong> · ran <strong>${km(run.stats.distance)} km</strong></p>` : ''}
     ${opt.editing ? editHtml(run) : noteHtml(run)}
     ${tabsHtml(run, opt)}`;
 }

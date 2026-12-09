@@ -5,7 +5,7 @@ import type { PlannedRun } from '../model/plan';
 import { dayKey, startOfWeek } from '../analysis/weeks';
 import { plansByWeek, runsOnDay } from '../analysis/plans';
 import { calendarHtml, type CalendarView } from './calendar';
-import { esc, formatPlanKm, weekLabel } from './format';
+import { esc, formatPlanKm, formatPlanTotal, planAmount, weekLabel } from './format';
 import { RUN_TYPES, ticketStyle, typeColor } from './colors';
 import { icons } from './icons';
 import { planTrailHtml } from './planTrail';
@@ -15,8 +15,25 @@ export interface PlanDraft {
   id?: string; // missing for a new plan
   date: string; // "2026-12-06"
   distance: string; // as typed, e.g. "6.5"
+  by: 'km' | 'time'; // plan a distance, or a time instead
+  minutes: string; // as typed, e.g. "45" (when planned by time)
+  name: string; // optional
   type: RunType | '';
 }
+
+/** An empty form (optionally on a day already chosen by tapping it). */
+export const emptyDraft = (date = ''): PlanDraft => ({ date, distance: '', by: 'km', minutes: '', name: '', type: '' });
+
+/** The form filled in with an existing plan. */
+export const draftFor = (p: PlannedRun): PlanDraft => ({
+  id: p.id,
+  date: p.date,
+  distance: p.minutes ? '' : String(p.distance),
+  by: p.minutes ? 'time' : 'km',
+  minutes: p.minutes ? String(p.minutes) : '',
+  name: p.name ?? '',
+  type: p.type ?? '',
+});
 
 export function planPageHtml(
   runs: Run[],
@@ -40,7 +57,7 @@ export function planPageHtml(
     .map((w) => {
       const rows = w.plans.map((p) => planRowHtml(p, today, runsOnDay(runs, p.date).length > 0)).join('');
       return `
-        <div class="row-between list-head"><strong>${weekLabel(w.start, thisMonday)}</strong><span class="muted small">${formatPlanKm(w.km)} km</span></div>
+        <div class="row-between list-head"><strong>${weekLabel(w.start, thisMonday)}</strong><span class="muted small">${formatPlanTotal(w.km, w.minutes)}</span></div>
         <ul class="plan-list">${rows}</ul>`;
     })
     .join('');
@@ -59,8 +76,9 @@ export function comingUpHtml(runs: Run[], plans: PlannedRun[], now = Date.now())
   const d = new Date(now);
   const last = dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7));
   const soon = plans.filter((p) => p.date > today && p.date <= last && !p.skipped);
-  const total = soon.reduce((s, p) => s + p.distance, 0);
-  const head = `<div class="row-between list-head"><strong>Coming up</strong><span class="muted small">${soon.length ? `${formatPlanKm(total)} km` : ''}</span></div>`;
+  const km = soon.reduce((s, p) => s + p.distance, 0);
+  const minutes = soon.reduce((s, p) => s + (p.minutes ?? 0), 0);
+  const head = `<div class="row-between list-head"><strong>Coming up</strong><span class="muted small">${soon.length ? formatPlanTotal(km, minutes) : ''}</span></div>`;
   if (!soon.length) {
     return `${head}<p class="muted small coming-empty">Nothing planned for the next 7 days. <button class="link" data-action="new-plan">Plan a run ›</button></p>`;
   }
@@ -69,25 +87,30 @@ export function comingUpHtml(runs: Run[], plans: PlannedRun[], now = Date.now())
 }
 
 function planRowHtml(p: PlannedRun, today: string, done: boolean): string {
-  let sub = relativeDay(p.date, today);
+  // With a name, the name is the title and the date moves to the second line.
+  let sub = (p.name ? `${shortDay(p.date)} · ` : '') + relativeDay(p.date, today);
   if (done) sub += ' · done';
   else if (p.skipped) sub += ' · skipped';
   return `
     <li><button class="card plan-row plan-ticket${done || p.skipped ? ' is-past' : ''}" data-action="edit-plan" data-id="${p.id}"
-        style="${ticketVars(p.type)}">${ticketInner(formatPlanKm(p.distance), dateText(p.date), sub, p.type)}</button></li>`;
+        style="${ticketVars(p.type)}">${ticketInner(planAmount(p), p.name ? esc(p.name) : dateText(p.date), sub, p.type)}</button></li>`;
 }
 
 /** A small ticket for the trail map: the type moves into the second line ("In 2 days · Tempo"). */
 function trailTicketHtml(p: PlannedRun, today: string, done: boolean): string {
-  const short = new Date(p.date + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-  let sub = relativeDay(p.date, today);
+  const short = shortDay(p.date);
+  let sub = (p.name ? `${short} · ` : '') + relativeDay(p.date, today);
   if (done) sub += ' · done';
   else if (p.skipped) sub += ' · skipped';
   else if (p.type) sub += ` · <span class="ticket-type-inline">${p.type}</span>`;
   // data-drag-plan: hold (or drag with a mouse) to move it to another day on the trail.
   return `<button class="card plan-ticket trail-plan${done || p.skipped ? ' is-past' : ''}" data-action="edit-plan" data-id="${p.id}" data-drag-plan="${p.id}"
-      style="${ticketVars(p.type)}">${ticketInner(formatPlanKm(p.distance), short, sub)}</button>`;
+      style="${ticketVars(p.type)}">${ticketInner(planAmount(p), p.name ? esc(p.name) : short, sub)}</button>`;
 }
+
+/** "Tue 8 Dec" */
+const shortDay = (date: string) =>
+  new Date(date + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 
 /** "Tue 8 December" */
 const dateText = (date: string) =>
@@ -109,9 +132,9 @@ const ticketVars = ticketStyle;
  * tear line with a notch at the top and bottom, then the date, a short
  * "Today / In 5 days" line, and the type.
  */
-function ticketInner(kmText: string, title: string, sub: string, type?: RunType): string {
+function ticketInner(amount: { num: string; unit: string }, title: string, sub: string, type?: RunType): string {
   return `
-      <span class="ticket-stub"><span class="stub-km">${kmText}</span><span class="stub-unit">km</span></span>
+      <span class="ticket-stub"><span class="stub-km">${amount.num}</span><span class="stub-unit">${amount.unit}</span></span>
       <span class="ticket-tear" aria-hidden="true"></span>
       <span class="run-text"><span class="ticket-date">${title}</span><span class="muted small">${sub}</span></span>
       ${type ? `<span class="ticket-type">${type}</span>` : ''}`;
@@ -120,14 +143,16 @@ function ticketInner(kmText: string, title: string, sub: string, type?: RunType)
 /** The ticket at the top of the plan form; redrawn live while you fill in the form. */
 export function planPreviewHtml(draft: PlanDraft, now = Date.now()): string {
   const valid = /^\d{4}-\d{2}-\d{2}$/.test(draft.date);
-  const distance = Number(draft.distance.replace(',', '.'));
-  const kmText = distance > 0 ? formatPlanKm(distance) : '–';
-  const title = valid ? dateText(draft.date) : 'Pick a day';
-  const sub = valid ? relativeDay(draft.date, dayKey(now)) : '';
-  return `<div class="card plan-ticket ticket-preview" style="${ticketVars(draft.type || undefined)}">${ticketInner(kmText, title, sub, draft.type || undefined)}</div>`;
+  const value = Number((draft.by === 'time' ? draft.minutes : draft.distance).replace(',', '.'));
+  const amount = { num: value > 0 ? (draft.by === 'time' ? String(Math.round(value)) : formatPlanKm(value)) : '–', unit: draft.by === 'time' ? 'min' : 'km' };
+  const name = draft.name.trim();
+  const title = name ? esc(name) : valid ? dateText(draft.date) : 'Pick a day';
+  const sub = valid ? (name ? `${shortDay(draft.date)} · ` : '') + relativeDay(draft.date, dayKey(now)) : '';
+  return `<div class="card plan-ticket ticket-preview" style="${ticketVars(draft.type || undefined)}">${ticketInner(amount, title, sub, draft.type || undefined)}</div>`;
 }
 
 const QUICK_KM = [5, 8, 10, 15, 21.1];
+const QUICK_MIN = [30, 45, 60, 90];
 
 export function planFormHtml(draft: PlanDraft, error = '', now = Date.now(), plans: PlannedRun[] = []): string {
   // The next 14 days to tap; days with another plan get a dot in its colour.
@@ -145,7 +170,21 @@ export function planFormHtml(draft: PlanDraft, error = '', now = Date.now(), pla
     })
     .join('');
 
-  const kmChips = QUICK_KM.map((k) => `<button type="button" class="km-chip" data-action="pick-km" data-km="${k}">${k}</button>`).join('');
+  const byTime = draft.by === 'time';
+  const kmChips = byTime
+    ? QUICK_MIN.map((m) => `<button type="button" class="km-chip" data-action="pick-km" data-km="${m}">${m}</button>`).join('')
+    : QUICK_KM.map((k) => `<button type="button" class="km-chip" data-action="pick-km" data-km="${k}">${k}</button>`).join('');
+  // "Distance | Time": two words; the chosen one is dark (like the Runs chart switch).
+  const byBtn = (by: PlanDraft['by'], text: string) =>
+    `<button type="button" class="metric-switch${draft.by === by ? ' is-active' : ''}" data-action="plan-by" data-by="${by}" aria-pressed="${draft.by === by}">${text}</button>`;
+  // The number field: km in steps of 0.5, or minutes in steps of 5.
+  const field = byTime
+    ? `<button type="button" class="step-btn" data-action="km-step" data-step="-5" aria-label="5 minutes less">−</button>
+            <span class="km-field"><input id="plan-km" type="number" name="minutes" inputmode="numeric" step="1" min="1" value="${esc(draft.minutes)}" placeholder="0" required><span aria-hidden="true">min</span></span>
+            <button type="button" class="step-btn" data-action="km-step" data-step="5" aria-label="5 minutes more">+</button>`
+    : `<button type="button" class="step-btn" data-action="km-step" data-step="-0.5" aria-label="Half a kilometre less">−</button>
+            <span class="km-field"><input id="plan-km" type="number" name="distance" inputmode="decimal" step="0.1" min="0.1" value="${esc(draft.distance)}" placeholder="0" required><span aria-hidden="true">km</span></span>
+            <button type="button" class="step-btn" data-action="km-step" data-step="0.5" aria-label="Half a kilometre more">+</button>`;
 
   // Type: small colour squares; the ring marks the chosen one, its name shows on the right.
   const typeSquares = (['', ...RUN_TYPES] as (RunType | '')[])
@@ -172,11 +211,9 @@ export function planFormHtml(draft: PlanDraft, error = '', now = Date.now(), pla
       </div>
       <div class="form-section">
         <div class="form-row">
-          <label class="form-label" for="plan-km">Distance</label>
+          <span class="form-label plan-by"><label class="visually-hidden" for="plan-km">${byTime ? 'Time' : 'Distance'}</label>${byBtn('km', 'Distance')}${byBtn('time', 'Time')}</span>
           <div class="km-stepper">
-            <button type="button" class="step-btn" data-action="km-step" data-step="-0.5" aria-label="Half a kilometre less">−</button>
-            <span class="km-field"><input id="plan-km" type="number" name="distance" inputmode="decimal" step="0.1" min="0.1" value="${esc(draft.distance)}" placeholder="0" required><span aria-hidden="true">km</span></span>
-            <button type="button" class="step-btn" data-action="km-step" data-step="0.5" aria-label="Half a kilometre more">+</button>
+            ${field}
           </div>
         </div>
         <div class="km-chips">${kmChips}</div>
@@ -187,6 +224,12 @@ export function planFormHtml(draft: PlanDraft, error = '', now = Date.now(), pla
           <input class="date-field" id="plan-date" type="date" name="date" value="${esc(draft.date)}" required>
         </div>
         <div class="day-chips">${dayChips}</div>
+      </div>
+      <div class="form-section">
+        <div class="form-row">
+          <label class="form-label" for="plan-name">Name</label>
+          <input class="name-field" id="plan-name" type="text" name="name" value="${esc(draft.name)}" placeholder="Optional" maxlength="60" autocomplete="off">
+        </div>
       </div>
       ${error ? `<p class="form-error" role="alert">${esc(error)}</p>` : ''}
       <button class="btn btn-primary btn-save" type="submit">${draft.id ? 'Save changes' : 'Add to plan'}</button>

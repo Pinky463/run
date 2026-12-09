@@ -100,11 +100,11 @@ describe('Plan page', () => {
   });
 
   it('form: keeps typed values, shows errors, offers delete only when editing', () => {
-    const fresh = planFormHtml({ date: '2026-11-23', distance: '', type: '' }, 'Please enter a distance');
+    const fresh = planFormHtml({ date: '2026-11-23', distance: '', by: 'km', minutes: '', name: '', type: '' }, 'Please enter a distance');
     expect(fresh).toContain('Plan a run');
     expect(fresh).toContain('role="alert"');
     expect(fresh).not.toContain('delete-plan');
-    const editing = planFormHtml({ id: 'x', date: '2026-11-23', distance: '6.5', type: 'Long' });
+    const editing = planFormHtml({ id: 'x', date: '2026-11-23', distance: '6.5', by: 'km', minutes: '', name: '', type: 'Long' });
     expect(editing).toContain('value="6.5"');
     expect(editing).toContain('value="Long" checked');
     expect(editing).toContain('<span class="type-name">Intervals</span>');
@@ -198,30 +198,30 @@ describe('plan form', () => {
   it('shows a live ticket preview, 14 day chips with the chosen day selected, and quick distances', async () => {
     const { planPreviewHtml } = await import('../src/ui/planPage');
     const others = [plan('2026-11-24', { type: 'Tempo', id: 'other' })];
-    const html = planFormHtml({ date: '2026-11-23', distance: '7.5', type: 'Easy' }, '', now, others);
+    const html = planFormHtml({ date: '2026-11-23', distance: '7.5', by: 'km', minutes: '', name: '', type: 'Easy' }, '', now, others);
     expect(html.match(/data-action="pick-date"/g)).toHaveLength(14);
     expect(html).toContain('class="day-chip is-selected" data-action="pick-date" data-date="2026-11-23"');
     expect(html).toContain('already has a planned run');
     expect(html).toContain('data-km="21.1"');
     // km on the coloured stub, the date once in the white part, then a relative day
     expect(html).toContain('<span class="stub-km">7.5</span>');
-    const preview = planPreviewHtml({ date: '2026-11-23', distance: '10', type: 'Long' }, now);
+    const preview = planPreviewHtml({ date: '2026-11-23', distance: '10', by: 'km', minutes: '', name: '', type: 'Long' }, now);
     expect(preview).toContain('<span class="ticket-date">Mon 23 November</span>');
     expect(preview).toContain('Tomorrow');
     expect(preview.match(/23/g)).toHaveLength(1);
-    expect(planPreviewHtml({ date: '2026-11-23', distance: '', type: '' }, now)).toContain('<span class="stub-km">–</span>');
-    expect(planPreviewHtml({ date: '2026-11-28', distance: '5', type: '' }, now)).toContain('In 6 days');
-    expect(planPreviewHtml({ date: '', distance: '10', type: '' }, now)).toContain('Pick a day');
+    expect(planPreviewHtml({ date: '2026-11-23', distance: '', by: 'km', minutes: '', name: '', type: '' }, now)).toContain('<span class="stub-km">–</span>');
+    expect(planPreviewHtml({ date: '2026-11-28', distance: '5', by: 'km', minutes: '', name: '', type: '' }, now)).toContain('In 6 days');
+    expect(planPreviewHtml({ date: '', distance: '10', by: 'km', minutes: '', name: '', type: '' }, now)).toContain('Pick a day');
   });
 });
 
 describe('ticket without a type', () => {
   it('keeps the stub white with plum text until a type is chosen', async () => {
     const { planPreviewHtml } = await import('../src/ui/planPage');
-    const none = planPreviewHtml({ date: '', distance: '', type: '' }, noon(2026, 10, 22));
+    const none = planPreviewHtml({ date: '', distance: '', by: 'km', minutes: '', name: '', type: '' }, noon(2026, 10, 22));
     expect(none).toContain('--c: var(--card); --on: var(--heading)');
     expect(none).toContain('Pick a day');
-    expect(planPreviewHtml({ date: '', distance: '', type: 'Tempo' }, noon(2026, 10, 22))).toContain('--c: var(--tempo)');
+    expect(planPreviewHtml({ date: '', distance: '', by: 'km', minutes: '', name: '', type: 'Tempo' }, noon(2026, 10, 22))).toContain('--c: var(--tempo)');
   });
 });
 

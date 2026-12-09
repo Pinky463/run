@@ -28,15 +28,18 @@ export function applyPlanType(run: Run, plans: PlannedRun[]): Run {
   return plan?.type && !plan.skipped ? { ...run, type: plan.type } : run;
 }
 
-/** Plans grouped per week (Monday first), in date order, with planned km (skipped plans don't count). */
-export function plansByWeek(plans: PlannedRun[]): { start: Date; plans: PlannedRun[]; km: number }[] {
-  const weeks: { start: Date; plans: PlannedRun[]; km: number }[] = [];
+/** Plans grouped per week (Monday first), in date order, with planned km and minutes (skipped plans don't count). */
+export function plansByWeek(plans: PlannedRun[]): { start: Date; plans: PlannedRun[]; km: number; minutes: number }[] {
+  const weeks: { start: Date; plans: PlannedRun[]; km: number; minutes: number }[] = [];
   for (const p of [...plans].sort((a, b) => a.date.localeCompare(b.date))) {
     const start = startOfWeek(new Date(p.date + 'T12:00'));
     let week = weeks[weeks.length - 1];
-    if (!week || week.start.getTime() !== start.getTime()) weeks.push((week = { start, plans: [], km: 0 }));
+    if (!week || week.start.getTime() !== start.getTime()) weeks.push((week = { start, plans: [], km: 0, minutes: 0 }));
     week.plans.push(p);
-    if (!p.skipped) week.km += p.distance;
+    if (!p.skipped) {
+      week.km += p.distance;
+      week.minutes += p.minutes ?? 0;
+    }
   }
   return weeks;
 }

@@ -19,7 +19,7 @@ import { needsBackupReminder, settingsPageHtml, type SettingsInfo } from './ui/s
 import { attachInterval } from './ui/intervalControl';
 import { todayPageHtml } from './ui/todayPage';
 import { addedSheetHtml } from './ui/addedSheet';
-import { planFormHtml, planPageHtml, planPreviewHtml, type PlanDraft } from './ui/planPage';
+import { draftFor, emptyDraft, planFormHtml, planPageHtml, planPreviewHtml, type PlanDraft } from './ui/planPage';
 import { showRouteMap, type RouteMap } from './ui/runMap';
 import { showRouteDrawing } from './ui/routeDrawing';
 import { attachReplay, type Replay } from './ui/routeReplay';
@@ -243,7 +243,6 @@ window.addEventListener('popstate', () => {
   render();
 });
 
-const draftFor = (p: PlannedRun): PlanDraft => ({ id: p.id, date: p.date, distance: String(p.distance), type: p.type ?? '' });
 
 // ---- events ----
 
@@ -375,10 +374,10 @@ app.addEventListener('click', async (e) => {
     case 'new-plan':
     case 'new-plan-today':
       // No date yet: you choose it in the form (only tapping a calendar day picks one for you).
-      openOverlay(() => (state.planDraft = { date: '', distance: '', type: '' }));
+      openOverlay(() => (state.planDraft = emptyDraft()));
       break;
     case 'new-plan-on':
-      if (el.dataset.date) openOverlay(() => (state.planDraft = { date: el.dataset.date!, distance: '', type: '' }));
+      if (el.dataset.date) openOverlay(() => (state.planDraft = emptyDraft(el.dataset.date)));
       break;
     case 'edit-plan': {
       const plan = state.plans.find((p) => p.id === id);
@@ -395,14 +394,23 @@ app.addEventListener('click', async (e) => {
       const form = page.querySelector<HTMLFormElement>('form[data-form="plan"]');
       if (!form) break;
       const date = form.elements.namedItem('date') as HTMLInputElement;
-      const dist = form.elements.namedItem('distance') as HTMLInputElement;
+      // The number field is "distance" (km) or "minutes" (planned by time).
+      const dist = (form.elements.namedItem('distance') ?? form.elements.namedItem('minutes')) as HTMLInputElement;
+      const smallest = dist.name === 'minutes' ? 5 : 0.5;
       if (el.dataset.action === 'pick-date') date.value = el.dataset.date!;
       if (el.dataset.action === 'pick-km') dist.value = el.dataset.km!;
       if (el.dataset.action === 'km-step') {
         const current = Number(dist.value.replace(',', '.')) || 0;
-        dist.value = String(Math.max(0.5, Math.round((current + Number(el.dataset.step)) * 10) / 10));
+        dist.value = String(Math.max(smallest, Math.round((current + Number(el.dataset.step)) * 10) / 10));
       }
       updatePlanForm(form);
+      break;
+    }
+    case 'plan-by': {
+      // "Distance | Time": keep what was typed, then redraw the form with the other field.
+      const form = page.querySelector<HTMLFormElement>('form[data-form="plan"]');
+      if (form && state.planDraft) state.planDraft = { ...readPlanForm(form), by: el.dataset.by === 'time' ? 'time' : 'km' };
+      render();
       break;
     }
     case 'delete-plan':
@@ -447,16 +455,27 @@ app.addEventListener('submit', async (e) => {
 
   // Saving a planned run.
   if (form.dataset.form === 'plan' && state.planDraft) {
-    const draft: PlanDraft = { ...state.planDraft, date: text('date'), distance: text('distance'), type: text('type') as RunType | '' };
-    const distance = Number(draft.distance.replace(',', '.'));
+    const draft = readPlanForm(form);
+    const byTime = draft.by === 'time';
+    const distance = byTime ? 0 : Number(draft.distance.replace(',', '.'));
+    const minutes = byTime ? Math.round(Number(draft.minutes.replace(',', '.'))) : undefined;
     state.planDraft = draft;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.date)) state.planError = 'Please choose a date.';
-    else if (!(distance > 0 && distance < 500)) state.planError = 'Please enter a distance in km, for example 5 or 6.5.';
+    else if (byTime && !(minutes! > 0 && minutes! < 1500)) state.planError = 'Please enter a time in minutes, for example 30 or 45.';
+    else if (!byTime && !(distance > 0 && distance < 500)) state.planError = 'Please enter a distance in km, for example 5 or 6.5.';
     else state.planError = '';
     if (state.planError) return render();
 
     const old = state.plans.find((p) => p.id === draft.id);
-    await planStore.putPlan({ id: draft.id ?? newId(), date: draft.date, distance, type: draft.type || undefined, skipped: old?.skipped && old.date === draft.date });
+    await planStore.putPlan({
+      id: draft.id ?? newId(),
+      date: draft.date,
+      distance,
+      minutes,
+      name: draft.name.trim() || undefined,
+      type: draft.type || undefined,
+      skipped: old?.skipped && old.date === draft.date,
+    });
     await reload();
     closeOverlay();
   }
@@ -471,15 +490,23 @@ app.addEventListener('input', (e) => {
   if (planForm) updatePlanForm(planForm);
 });
 
-/** Updates the preview ticket and the selected day in the plan form, without redrawing the form (keeps focus). */
-function updatePlanForm(form: HTMLFormElement) {
+/** What's filled in in the plan form right now (the field that isn't shown keeps its last value). */
+function readPlanForm(form: HTMLFormElement): PlanDraft {
   const data = new FormData(form);
-  const draft: PlanDraft = {
-    ...state.planDraft!,
+  const draft = state.planDraft!;
+  return {
+    ...draft,
     date: String(data.get('date') ?? ''),
-    distance: String(data.get('distance') ?? ''),
+    distance: data.has('distance') ? String(data.get('distance')) : draft.distance,
+    minutes: data.has('minutes') ? String(data.get('minutes')) : draft.minutes,
+    name: String(data.get('name') ?? ''),
     type: String(data.get('type') ?? '') as RunType | '',
   };
+}
+
+/** Updates the preview ticket and the selected day in the plan form, without redrawing the form (keeps focus). */
+function updatePlanForm(form: HTMLFormElement) {
+  const draft = readPlanForm(form);
   page.querySelector('#plan-preview')!.innerHTML = planPreviewHtml(draft);
   form.querySelectorAll<HTMLElement>('.day-chip').forEach((chip) => {
     const on = chip.dataset.date === draft.date;
