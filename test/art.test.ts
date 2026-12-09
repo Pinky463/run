@@ -291,3 +291,18 @@ describe('Twinkle colours on today\'s card (2026-12-09)', () => {
     expect(html).not.toContain('fill: var(--tempo)');
   });
 });
+
+describe('A run without a plan on Today (2026-12-09)', () => {
+  it('looks like a finished plan: a ticket in the run colour with the km run', () => {
+    const typed = { ...run, type: 'Tempo' as const };
+    const html = todayPageHtml([typed], [], view, noon(2026, 10, 20), false, true);
+    expect(html).toContain('hero hero-ticket has-art" style="background: var(--tempo); color: #ffffff"');
+    expect(html).toContain('Done today');
+    expect(html).toContain('<span class="hero-number">0.5</span>');
+    expect(html).toContain('data-action="open-run" data-id="run-1"');
+    expect(html).toContain('class="hero-tear"');
+    expect(html).toContain('fill: #a46ca0'); // tone-on-tone twinkles
+    expect(html).not.toContain('hero-rest');
+    expect(html).not.toContain('You ran');
+  });
+});

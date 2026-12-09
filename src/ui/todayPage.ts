@@ -1,13 +1,13 @@
 // The Today page: today's planned run (large), the calendar, the coming 7 days, and the last run.
 
-import type { Run } from '../model/run';
+import type { Run, RunType } from '../model/run';
 import type { PlannedRun } from '../model/plan';
 import { dayKey } from '../analysis/weeks';
 import { planForDay, runsOnDay } from '../analysis/plans';
 import { calendarHtml, type CalendarView } from './calendar';
 import { comingUpHtml } from './planPage';
 import { postcardHtml } from './runsPage';
-import { esc, km, planAmount, shortDate } from './format';
+import { esc, formatPlanKm, km, planAmount, shortDate } from './format';
 import { typeColor, typeOnColor, confettiColors } from './colors';
 import { icons } from './icons';
 import { confetti } from './art';
@@ -45,15 +45,29 @@ function heroHtml(plan: PlannedRun | undefined, run: Run | undefined, drawings: 
     ? `<button class="hero-done" data-action="open-run" data-id="${run.id}">${icons.check}<span><strong>Done</strong> · ${km(run.stats.distance)} km</span><span aria-hidden="true">›</span></button>`
     : '';
 
-  if (!plan) {
-    // No plan: rest day, or a run without a plan (twinkles in the corner).
-    // (the grey card has no run colour: mixed colours without white)
-    const art = drawings && run ? confetti(confettiColors().slice(1)) : '';
+  if (!plan && run) {
+    // A run without a plan: the same ticket as a finished plan, in the run's own colour,
+    // with the km you ran. Tapping the top opens the run.
+    const party = drawings ? confetti(confettiColors(run.type)) : '';
     return `
-      <section class="hero hero-rest${art ? ' has-art' : ''}">${art}
+    <section class="hero hero-ticket${party ? ' has-art' : ''}" style="${ticketColors(run.type)}">${party}
+      <button class="hero-edit" data-action="open-run" data-id="${run.id}">
+        <span class="hero-label">Done${isToday ? ' today' : ` · ${dayName}`}</span>
+        <span class="hero-km"><span class="hero-number">${formatPlanKm(run.stats.distance / 1000)}</span><span class="hero-unit">km<br><span class="hero-type">${run.type ? `${run.type} run` : 'run'}</span></span></span>
+        ${run.name ? `<span class="hero-name">${esc(run.name)}</span>` : ''}
+      </button>
+      <div class="hero-tear" aria-hidden="true"><span></span></div>
+      ${done}
+    </section>`;
+  }
+
+  if (!plan) {
+    // No plan and no run: a rest day.
+    return `
+      <section class="hero hero-rest">
         <div class="hero-label">${isToday ? 'Today' : dayName}</div>
-        <div class="hero-title">${run ? (isToday ? 'You ran today' : 'You ran') : 'Rest day'}</div>
-        ${run ? done : `<div class="hero-actions">${day >= today ? `<button class="link" data-action="new-plan-on" data-date="${day}">Plan a run ›</button>` : ''}<button class="link" data-action="import">Import a run ›</button></div>`}
+        <div class="hero-title">Rest day</div>
+        <div class="hero-actions">${day >= today ? `<button class="link" data-action="new-plan-on" data-date="${day}">Plan a run ›</button>` : ''}<button class="link" data-action="import">Import a run ›</button></div>
       </section>`;
   }
 
@@ -72,9 +86,8 @@ function heroHtml(plan: PlannedRun | undefined, run: Run | undefined, drawings: 
   const party = drawings && run ? confetti(confettiColors(plan.type)) : '';
 
   const amount = planAmount(plan); // "8" km, or "45" min
-  const style = plan.type ? `background: ${typeColor(plan.type)}; color: ${typeOnColor(plan.type)}` : 'background: var(--tint); color: var(--text)';
   return `
-    <section class="hero hero-ticket${party ? ' has-art' : ''}" style="${style}">${party}
+    <section class="hero hero-ticket${party ? ' has-art' : ''}" style="${ticketColors(plan.type)}">${party}
       <button class="hero-edit" data-action="edit-plan" data-id="${plan.id}">
         <span class="hero-label">${run ? 'Done' : 'Planned'}${isToday ? ' today' : ` · ${dayName}`}</span>
         <span class="hero-km"><span class="hero-number">${amount.num}</span><span class="hero-unit">${amount.unit}<br><span class="hero-type">${plan.type ? `${plan.type} run` : 'run'}</span></span></span>
@@ -84,6 +97,10 @@ function heroHtml(plan: PlannedRun | undefined, run: Run | undefined, drawings: 
       ${bottom}
     </section>`;
 }
+
+/** The big ticket's colours: the run type's colour, or a soft grey without a type. */
+const ticketColors = (t?: RunType) =>
+  t ? `background: ${typeColor(t)}; color: ${typeOnColor(t)}` : 'background: var(--tint); color: var(--text)';
 
 /** The latest runs as postcards (planned runs are tickets, finished runs postcards). */
 function recentHtml(recent: Run[]): string {
