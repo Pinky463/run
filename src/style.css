@@ -1584,18 +1584,26 @@ body.is-drag-active {
   font-size: 15px;
 }
 
-/* Plan form: the optional name */
+/* Plan form: the optional name, typed right under the title like a subtitle (no box, like the km). */
 .name-field {
+  display: block;
+  width: 100%;
+  margin: -6px 0 12px;
+  border: none;
+  background: none;
+  padding: 0 0 0 2px;
   font: inherit;
-  font-size: 16px; /* no zoom on iPhone */
-  color: var(--text);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 6px 10px;
-  background: var(--card);
-  width: 60%;
-  min-width: 0;
-  text-align: right;
+  font-size: 20px; /* 16px or more: no zoom on iPhone */
+  font-weight: 700;
+  color: var(--heading);
+}
+
+.name-field::placeholder {
+  color: var(--untyped);
+}
+
+.name-field:focus {
+  outline: none;
 }
 
 /* Today's big card: the plan's name under the km */

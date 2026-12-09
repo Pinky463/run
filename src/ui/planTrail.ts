@@ -54,8 +54,16 @@ export function weekPieces(runs: Run[], weekPlans: PlannedRun[], monday: Date): 
   const toDo = weekPlans.filter((p) => !p.skipped && runsOnDay(runs, p.date).length === 0);
   return [
     ...weekRuns.map((r) => ({ km: r.stats.distance / 1000, color: typeColor(r.type), done: true, type: r.type })),
-    ...toDo.filter((p) => p.distance > 0).map((p) => ({ km: p.distance, color: typeColor(p.type), done: false, type: p.type })),
-  ]; // (plans by time have no km, so they're not in the bar)
+    ...toDo.map((p) => ({ km: barKm(p), color: typeColor(p.type), done: false, type: p.type })),
+  ];
+}
+
+/**
+ * How long a plan's piece of the bar is. A plan by time has no km, so for the drawing only we
+ * guess: 30 minutes ≈ 4 km. (The numbers on the page never use this guess.)
+ */
+function barKm(p: PlannedRun): number {
+  return p.minutes ? (p.minutes / 30) * 4 : p.distance;
 }
 
 /** Just the bar (no runner): used under the week calendar on Today. Empty when the week has nothing. */

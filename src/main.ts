@@ -486,7 +486,7 @@ app.addEventListener('submit', async (e) => {
 app.addEventListener('input', (e) => {
   const input = e.target as HTMLInputElement;
   if (input.id === 'zone') page.querySelector('#zone-out')!.textContent = `${input.value} m`;
-  const planForm = input.closest<HTMLFormElement>('form[data-form="plan"]');
+  const planForm = input.form?.dataset.form === 'plan' ? input.form : null; // (the name field is outside the <form>, linked to it)
   if (planForm) updatePlanForm(planForm);
 });
 

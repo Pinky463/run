@@ -249,11 +249,11 @@ describe('Plans by time, and with a name (2026-12-09)', () => {
   it('shows "45 min" on the ticket, the name as title and the date in the second line', () => {
     const html = comingUpHtml([], plans, friday);
     expect(html).toContain('<span class="stub-km">45</span><span class="stub-unit">min</span>');
-    expect(html).toContain('<span class="ticket-date">Park loop</span><span class="muted small">Sun 22 Nov · In 2 days</span>');
+    expect(html).toContain('<span class="ticket-date">Park loop</span><span class="muted small">Sun 22 Nov</span>'); // no "In 2 days" when there's a name
     expect(html).toContain('13 km + 45 min'); // Coming up total
     const trail = planPageHtml([], plans, { ...view, open: true }, friday, true);
     expect(trail).toContain('13 km + 45 min'); // week header
-    expect(trail).not.toContain('flex: 0;'); // a time plan isn't a piece of the bar
+    expect(trail).toContain('flex: 6; background: var(--easy)'); // 45 min ≈ 6 km, only for the bar
   });
 
   it('shows the time and the name on Today and "of 13 km + 45 min" under the week', () => {
@@ -267,7 +267,7 @@ describe('Plans by time, and with a name (2026-12-09)', () => {
     const byKm = planFormHtml({ date: '2026-11-22', distance: '8', by: 'km', minutes: '', name: '', type: '' });
     expect(byKm).toContain('name="distance"');
     expect(byKm).toContain('data-action="plan-by" data-by="time"');
-    expect(byKm).toContain('id="plan-name"');
+    expect(byKm).toMatch(/<h1>Plan a run<\/h1>\s*<!--[^>]*-->\s*<input class="name-field" id="plan-name" form="plan-form"/); // name right under the title
     const byTime = planFormHtml(draftFor(timed));
     expect(byTime).toContain('name="minutes"');
     expect(byTime).not.toContain('name="distance"');

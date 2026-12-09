@@ -87,8 +87,8 @@ export function comingUpHtml(runs: Run[], plans: PlannedRun[], now = Date.now())
 }
 
 function planRowHtml(p: PlannedRun, today: string, done: boolean): string {
-  // With a name, the name is the title and the date moves to the second line.
-  let sub = (p.name ? `${shortDay(p.date)} · ` : '') + relativeDay(p.date, today);
+  // With a name, the name is the title and the date moves to the second line (without "Tomorrow").
+  let sub = p.name ? shortDay(p.date) : relativeDay(p.date, today);
   if (done) sub += ' · done';
   else if (p.skipped) sub += ' · skipped';
   return `
@@ -99,7 +99,7 @@ function planRowHtml(p: PlannedRun, today: string, done: boolean): string {
 /** A small ticket for the trail map: the type moves into the second line ("In 2 days · Tempo"). */
 function trailTicketHtml(p: PlannedRun, today: string, done: boolean): string {
   const short = shortDay(p.date);
-  let sub = (p.name ? `${short} · ` : '') + relativeDay(p.date, today);
+  let sub = p.name ? short : relativeDay(p.date, today);
   if (done) sub += ' · done';
   else if (p.skipped) sub += ' · skipped';
   else if (p.type) sub += ` · <span class="ticket-type-inline">${p.type}</span>`;
@@ -147,7 +147,7 @@ export function planPreviewHtml(draft: PlanDraft, now = Date.now()): string {
   const amount = { num: value > 0 ? (draft.by === 'time' ? String(Math.round(value)) : formatPlanKm(value)) : '–', unit: draft.by === 'time' ? 'min' : 'km' };
   const name = draft.name.trim();
   const title = name ? esc(name) : valid ? dateText(draft.date) : 'Pick a day';
-  const sub = valid ? (name ? `${shortDay(draft.date)} · ` : '') + relativeDay(draft.date, dayKey(now)) : '';
+  const sub = valid ? (name ? shortDay(draft.date) : relativeDay(draft.date, dayKey(now))) : '';
   return `<div class="card plan-ticket ticket-preview" style="${ticketVars(draft.type || undefined)}">${ticketInner(amount, title, sub, draft.type || undefined)}</div>`;
 }
 
@@ -200,8 +200,10 @@ export function planFormHtml(draft: PlanDraft, error = '', now = Date.now(), pla
   return `
     <button class="back" data-action="close-plan">${icons.left}Plan</button>
     <h1>${draft.id ? 'Edit planned run' : 'Plan a run'}</h1>
+    <!-- The optional name: typed straight under the title, without a box (it belongs to the form below via form="plan-form"). -->
+    <input class="name-field" id="plan-name" form="plan-form" type="text" name="name" value="${esc(draft.name)}" placeholder="Add a name" aria-label="Name (optional)" maxlength="60" autocomplete="off">
     <div id="plan-preview">${planPreviewHtml(draft, now)}</div>
-    <form class="plan-form" data-form="plan" novalidate>
+    <form class="plan-form" id="plan-form" data-form="plan" novalidate>
       <!-- Order: type, distance, then when (the date is usually already picked by tapping a day). -->
       <div class="form-section">
         <div class="form-row">
@@ -224,12 +226,6 @@ export function planFormHtml(draft: PlanDraft, error = '', now = Date.now(), pla
           <input class="date-field" id="plan-date" type="date" name="date" value="${esc(draft.date)}" required>
         </div>
         <div class="day-chips">${dayChips}</div>
-      </div>
-      <div class="form-section">
-        <div class="form-row">
-          <label class="form-label" for="plan-name">Name</label>
-          <input class="name-field" id="plan-name" type="text" name="name" value="${esc(draft.name)}" placeholder="Optional" maxlength="60" autocomplete="off">
-        </div>
       </div>
       ${error ? `<p class="form-error" role="alert">${esc(error)}</p>` : ''}
       <button class="btn btn-primary btn-save" type="submit">${draft.id ? 'Save changes' : 'Add to plan'}</button>
