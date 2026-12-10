@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PlannedRun } from '../src/model/plan';
-import { applyPlanType, planForDay } from '../src/analysis/plans';
+import { applyPlan, planForDay } from '../src/analysis/plans';
 import { buildRun, importFiles } from '../src/import/importRuns';
 import { calendarHtml } from '../src/ui/calendar';
 import { todayPageHtml } from '../src/ui/todayPage';
@@ -19,12 +19,19 @@ describe('plans and runs', () => {
   });
 
   it('gives an imported run the type of that day’s plan', () => {
-    expect(applyPlanType(run, [plan('2026-11-20', { type: 'Tempo' })]).type).toBe('Tempo');
+    expect(applyPlan(run, [plan('2026-11-20', { type: 'Tempo' })]).type).toBe('Tempo');
   });
 
   it('keeps a type the run already has, and ignores skipped plans', () => {
-    expect(applyPlanType({ ...run, type: 'Long' }, [plan('2026-11-20', { type: 'Tempo' })]).type).toBe('Long');
-    expect(applyPlanType(run, [plan('2026-11-20', { type: 'Tempo', skipped: true })]).type).toBeUndefined();
+    expect(applyPlan({ ...run, type: 'Long' }, [plan('2026-11-20', { type: 'Tempo' })]).type).toBe('Long');
+    expect(applyPlan(run, [plan('2026-11-20', { type: 'Tempo', skipped: true })]).type).toBeUndefined();
+  });
+
+  it('gives an imported run the name of that day’s plan (2026-12-10)', () => {
+    expect(applyPlan(run, [plan('2026-11-20', { name: 'Park loop' })]).name).toBe('Park loop');
+    expect(applyPlan({ ...run, name: 'Morning Run' }, [plan('2026-11-20', { name: 'Park loop' })]).name).toBe('Park loop'); // the plan's name wins over the file's
+    expect(applyPlan({ ...run, name: 'Morning Run' }, [plan('2026-11-20')]).name).toBe('Morning Run'); // no plan name: keep the file's
+    expect(applyPlan(run, [plan('2026-11-20', { name: 'Park loop', skipped: true })]).name).toBe(run.name);
   });
 
   it('applies the plan type while importing', async () => {

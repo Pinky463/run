@@ -2,7 +2,7 @@
 
 import type { ParsedTrack, Run } from '../model/run';
 import type { PlannedRun } from '../model/plan';
-import { applyPlanType } from '../analysis/plans';
+import { applyPlan } from '../analysis/plans';
 import { parseGpx } from '../parsers/gpx';
 import { looksLikeFit } from '../parsers/fitHeader';
 import { computeStats } from '../analysis/stats';
@@ -105,7 +105,7 @@ export async function importFiles(
   for (const file of files) {
     try {
       const built = await readRunFile(file);
-      const run = applyPlanType(built.run, plans);
+      const run = applyPlan(built.run, plans);
       const warnings = built.warnings;
       if (findDuplicate(run, existing)) {
         summary.duplicates.push(file.name);

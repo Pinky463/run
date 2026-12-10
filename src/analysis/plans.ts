@@ -19,13 +19,18 @@ export function planForDay(plans: PlannedRun[], day: string): PlannedRun | undef
 export const runsOnDay = (runs: Run[], day: string) => runs.filter((r) => runDay(r) === day);
 
 /**
- * Gives a freshly imported run the type of that day's plan, unless the run
- * already has a type. Returns the same object when nothing changes.
+ * Gives a freshly imported run what was planned for that day (skipped plans don't count):
+ * - the plan's type, unless the run already has a type;
+ * - the plan's name, if the plan has one (2026-12-10). It wins over a name in the file,
+ *   because the user typed it for this run; renaming the run afterwards is kept as usual.
+ * Returns the same object when nothing changes.
  */
-export function applyPlanType(run: Run, plans: PlannedRun[]): Run {
-  if (run.type) return run;
+export function applyPlan(run: Run, plans: PlannedRun[]): Run {
   const plan = planForDay(plans, runDay(run));
-  return plan?.type && !plan.skipped ? { ...run, type: plan.type } : run;
+  if (!plan || plan.skipped) return run;
+  const type = run.type ?? plan.type;
+  const name = plan.name?.trim() || run.name;
+  return type === run.type && name === run.name ? run : { ...run, type, name };
 }
 
 /** Plans grouped per week (Monday first), in date order, with planned km and minutes (skipped plans don't count). */
