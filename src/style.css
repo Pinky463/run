@@ -758,7 +758,7 @@ button.link {
   color: var(--plum);
 }
 
-/* a short line on why resting matters */
+/* the quiet line under "Rest day" */
 .rest-note {
   margin: 0 0 6px;
   max-width: 30ch;
