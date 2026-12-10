@@ -767,7 +767,7 @@ button.link {
 }
 
 .hero-title {
-  font-size: 32px;
+  font-size: 25px; /* a bit smaller than the page title "Today" (30px), 2026-12-10 */
   font-weight: 800;
 }
 
@@ -1623,9 +1623,9 @@ body.is-drag-active {
    but still clear (2026-12-10: "the name should be more prominent than the km"). */
 .hero-name {
   display: block;
-  font-size: 28px;
+  font-size: 24px; /* smaller than the page title (30px), 2026-12-10 */
   font-weight: 800;
-  line-height: 1.1;
+  line-height: 1.15;
   letter-spacing: -0.01em;
 }
 
