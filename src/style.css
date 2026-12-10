@@ -1636,7 +1636,7 @@ body.is-drag-active {
 }
 
 .hero-km.is-sub .hero-number {
-  font-size: 24px;
+  font-size: 20px; /* stays smaller than the name above it */
   line-height: 1;
 }
 
