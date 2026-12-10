@@ -7,7 +7,7 @@ import { startOfWeek } from '../analysis/weeks';
 import { duration, esc, hoursMinutes, km, monthTitle, pace } from './format';
 import { routeThumb } from './routeThumb';
 import { icons } from './icons';
-import { typeColor, typeInk } from './colors';
+import { typeColor, typeOnColor } from './colors';
 
 /** What the weekly chart measures: kilometres or running time. */
 export type ChartMetric = 'distance' | 'time';
@@ -105,23 +105,31 @@ function groupHtml(inMonth: Run[]): string {
 }
 
 /**
- * A finished run as a small postcard: the date like a postmark, a stamp in the
- * type colour, the route drawing as the picture, then km and pace.
+ * A finished run as half a ticket in an envelope (chosen 2026-12-10, canvas "Flipped A"):
+ * the planned run was a ticket; once run, its stub is torn off and the other half,
+ * in the run's colour with the date and the route drawing, goes into a white envelope.
+ * The envelope shows the name (if any, as the title) and the km.
+ * (The function keeps its old name: it is used on Runs and on Today's "Recent runs".)
  */
 export function postcardHtml(r: Run): string {
   const route = routeThumb(r.segments);
   const date = new Date(runDate(r)).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-  const facts = [r.stats.pace !== undefined ? `${pace(r.stats.pace)}/km` : r.hasTime ? '' : 'route only', r.stats.duration !== undefined ? duration(r.stats.duration) : '']
-    .filter(Boolean)
-    .join(' · ');
+  const paceText = r.stats.pace !== undefined ? `${pace(r.stats.pace)}/km` : r.hasTime ? '' : 'route only';
+  const facts = [paceText, r.stats.duration !== undefined ? duration(r.stats.duration) : ''].filter(Boolean).join(' · ');
+  // With a name, the name is the title and the km sits quietly under it.
+  const text = r.name
+    ? `<span class="postcard-name">${esc(r.name)}</span>
+        <span class="postcard-facts"><strong>${km(r.stats.distance)}</strong> km${paceText ? ` · ${paceText}` : ''}</span>`
+    : `<span class="postcard-km"><strong>${km(r.stats.distance)}</strong> km</span>
+        <span class="postcard-facts">${facts}</span>`;
   return `
-    <button class="card postcard" data-action="open-run" data-id="${r.id}" style="--c: ${typeColor(r.type)}; --ink: ${typeInk(r.type)}">
-      <span class="postcard-top">
+    <button class="postcard" data-action="open-run" data-id="${r.id}" style="--c: ${typeColor(r.type)}; --on: ${typeOnColor(r.type)}">
+      <span class="postcard-ticket">
         <span class="postmark">${date}</span>
-        <span class="stamp" title="${r.type ?? 'No type'}"></span>
+        <svg class="postcard-route" viewBox="0 0 40 40" aria-hidden="true"><path d="${route}"/></svg>
       </span>
-      <svg class="postcard-route" viewBox="0 0 40 40" aria-hidden="true"><path d="${route}"/></svg>
-      <span class="postcard-km"><strong>${km(r.stats.distance)}</strong> km</span>
-      <span class="muted small postcard-facts">${r.name ? `<span class="postcard-name">${esc(r.name)}</span>` : ''}${facts}</span>
+      <span class="postcard-envelope">
+        ${text}
+      </span>
     </button>`;
 }

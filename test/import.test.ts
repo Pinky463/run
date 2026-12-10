@@ -82,7 +82,9 @@ describe('Runs page', () => {
     // a postcard: date as postmark, km, pace and time; one block in the distance chart
     expect(html).toContain('<span class="postmark">Fri 20 Nov</span>');
     expect(html).toContain('<strong>0.50</strong> km');
-    expect(html).toContain('5:00/km · 2:30');
+    // a named run (2026-12-10): the name is the title, km and pace under it
+    expect(html).toContain('<span class="postcard-name">Run &amp; coffee &lt;3</span>');
+    expect(html).toContain('<strong>0.50</strong> km · 5:00/km');
     expect(html.match(/class="stack-block"/g)).toHaveLength(1);
   });
 

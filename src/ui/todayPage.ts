@@ -53,8 +53,7 @@ function heroHtml(plan: PlannedRun | undefined, run: Run | undefined, drawings: 
     <section class="hero hero-ticket${party ? ' has-art' : ''}" style="${ticketColors(run.type)}">${party}
       <button class="hero-edit" data-action="open-run" data-id="${run.id}">
         <span class="hero-label">Done${isToday ? ' today' : ` · ${dayName}`}</span>
-        <span class="hero-km"><span class="hero-number">${formatPlanKm(run.stats.distance / 1000)}</span><span class="hero-unit">km<br><span class="hero-type">${run.type ? `${run.type} run` : 'run'}</span></span></span>
-        ${run.name ? `<span class="hero-name">${esc(run.name)}</span>` : ''}
+        ${heroAmount(formatPlanKm(run.stats.distance / 1000), 'km', run.type, run.name)}
       </button>
       <div class="hero-tear" aria-hidden="true"><span></span></div>
       ${done}
@@ -90,12 +89,23 @@ function heroHtml(plan: PlannedRun | undefined, run: Run | undefined, drawings: 
     <section class="hero hero-ticket${party ? ' has-art' : ''}" style="${ticketColors(plan.type)}">${party}
       <button class="hero-edit" data-action="edit-plan" data-id="${plan.id}">
         <span class="hero-label">${run ? 'Done' : 'Planned'}${isToday ? ' today' : ` · ${dayName}`}</span>
-        <span class="hero-km"><span class="hero-number">${amount.num}</span><span class="hero-unit">${amount.unit}<br><span class="hero-type">${plan.type ? `${plan.type} run` : 'run'}</span></span></span>
-        ${plan.name ? `<span class="hero-name">${esc(plan.name)}</span>` : ''}
+        ${heroAmount(amount.num, amount.unit, plan.type, plan.name)}
       </button>
       <div class="hero-tear" aria-hidden="true"><span></span></div>
       ${bottom}
     </section>`;
+}
+
+/**
+ * The big number on the ticket ("8 km / Easy run"). With a name, the name is the
+ * title and the amount moves under it in a smaller line ("8 km · Easy run").
+ */
+function heroAmount(num: string, unit: string, type: RunType | undefined, name: string | undefined): string {
+  const typeText = type ? `${type} run` : 'run';
+  if (name)
+    return `<span class="hero-name">${esc(name)}</span>
+        <span class="hero-km is-sub"><span class="hero-number">${num}</span><span class="hero-unit">${unit} <span class="hero-type">· ${typeText}</span></span></span>`;
+  return `<span class="hero-km"><span class="hero-number">${num}</span><span class="hero-unit">${unit}<br><span class="hero-type">${typeText}</span></span></span>`;
 }
 
 /** The big ticket's colours: the run type's colour, or a soft grey without a type. */

@@ -1258,11 +1258,6 @@ body.is-drag-active {
   height: 56px;
 }
 
-/* Postcards: a tiny flag where the route ends (may stick out above the drawing). */
-.postcard-route {
-  overflow: visible;
-}
-
 /* ---- "Run added!" sheet (after importing one run, with drawings on) ---- */
 
 .sheet-backdrop {
@@ -1607,11 +1602,33 @@ body.is-drag-active {
 }
 
 /* Today's big card: the plan's name under the km */
+/* A named run: the name is the title (big), the amount sits under it, smaller
+   but still clear (2026-12-10: "the name should be more prominent than the km"). */
 .hero-name {
   display: block;
-  margin-top: 6px;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.hero-km.is-sub {
+  align-items: baseline;
+  gap: 6px;
+  margin-top: -6px;
+}
+
+.hero-km.is-sub .hero-number {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.hero-km.is-sub .hero-unit {
   font-size: 15px;
-  font-weight: 700;
+}
+
+.hero-km.is-sub .hero-type {
+  font-size: 15px;
 }
 
 /* Text only for screen readers */
@@ -1937,68 +1954,104 @@ body.is-drag-active {
   font-weight: 800;
 }
 
-/* ---- finished runs as postcards ---- */
+/* ---- finished runs: half a ticket in an envelope (2026-12-10) ----
+   The ticket half is in the run colour (--c, text --on) with a torn top edge:
+   small round bites along the edge and a soft half-notch in each top corner,
+   cut out with a CSS mask. The white envelope in front has a V-shaped top edge
+   (clip-path). Shadows sit on wrappers, because a mask/clip would cut them off. */
 .postcards {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px 10px;
 }
 
 .postcard {
   width: 100%;
   height: 100%;
   border: none;
+  padding: 0;
+  background: none;
+  color: var(--text);
   text-align: left;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 10px 12px 12px;
-  border-radius: 14px;
-  background: var(--card);
-  color: var(--text);
+  /* one outline + soft shadow around the whole envelope-with-ticket shape */
+  filter: drop-shadow(0 0 0.5px rgba(0, 0, 0, 0.22)) drop-shadow(0 2px 5px rgba(0, 0, 0, 0.05));
 }
 
-.postcard-top {
+.postcard-ticket {
+  --bite: 3px; /* the little bites of the torn edge */
+  --notch: 5px; /* the half notches in the top corners (kept small: not too dramatic) */
+  margin: 0 8px;
+  padding: 13px 10px 30px;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  gap: 6px;
+  background: var(--c);
+  color: var(--on);
+  -webkit-mask:
+    radial-gradient(circle var(--notch) at 0 0, #0000 98%, #000) ,
+    radial-gradient(circle var(--notch) at 100% 0, #0000 98%, #000),
+    radial-gradient(circle var(--bite) at 50% 0, #0000 97%, #000) top / 9px 100% repeat-x;
+  -webkit-mask-composite: source-in;
+  mask:
+    radial-gradient(circle var(--notch) at 0 0, #0000 98%, #000),
+    radial-gradient(circle var(--notch) at 100% 0, #0000 98%, #000),
+    radial-gradient(circle var(--bite) at 50% 0, #0000 97%, #000) top / 9px 100% repeat-x;
+  mask-composite: intersect;
 }
 
-/* the date as a quiet postmark */
+/* the date, quiet, on the ticket */
 .postmark {
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--muted);
-  padding-top: 3px;
-}
-
-/* a little stamp in the type colour: a plain rounded shape */
-.stamp {
-  width: 18px;
-  height: 22px;
-  flex: none;
-  border-radius: 5px;
-  background: var(--c);
+  padding-top: 2px;
+  opacity: 0.85;
 }
 
 .postcard-route {
-  width: 72px;
-  height: 72px;
-  align-self: center;
-  margin: 2px 0;
+  width: 40px;
+  height: 40px;
+  flex: none;
 }
 
 .postcard-route path {
   fill: none;
-  stroke: var(--ink);
-  stroke-width: 2;
+  stroke: var(--on);
+  stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* the white envelope in front; a thin shade along its V edge separates it from the ticket */
+.postcard-envelope {
+  position: relative;
+  margin-top: -30px;
+  flex: 1;
+  padding: 24px 12px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  background: var(--card);
+  border-radius: 0 0 14px 14px;
+  clip-path: polygon(0 0, 50% 16px, 100% 0, 100% 100%, 0 100%);
+}
+
+.postcard-envelope::before {
+  /* the V edge drawn as a hairline */
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 16px;
+  background: linear-gradient(to top right, transparent calc(50% - 0.6px), rgba(0, 0, 0, 0.14) 50%, transparent calc(50% + 0.6px)) left / 50% 100% no-repeat,
+    linear-gradient(to top left, transparent calc(50% - 0.6px), rgba(0, 0, 0, 0.14) 50%, transparent calc(50% + 0.6px)) right / 50% 100% no-repeat;
 }
 
 .postcard-km {
@@ -2007,22 +2060,33 @@ body.is-drag-active {
 }
 
 .postcard-km strong {
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 800;
   color: var(--heading);
 }
 
-.postcard-facts {
-  display: flex;
-  flex-direction: column;
-}
-
+/* a named run: the name is the title */
 .postcard-name {
-  color: var(--text);
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--heading);
+  line-height: 1.25;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.postcard-facts {
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.postcard-facts strong {
+  font-weight: 700;
+  color: var(--text);
 }
 
 /* ---- Stats page: three pages side by side, swiped with scroll-snap ---- */

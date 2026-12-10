@@ -90,6 +90,21 @@ describe('postcards', () => {
   it('have no flag on the route any more', () => {
     expect(postcardHtml(run)).not.toContain('art-miniflag');
   });
+
+  it('are half a ticket in the run colour inside a white envelope (2026-12-10)', () => {
+    const html = postcardHtml({ ...run, type: 'Tempo', name: undefined });
+    expect(html).toContain('style="--c: var(--tempo); --on: #ffffff"');
+    expect(html.indexOf('postcard-ticket')).toBeLessThan(html.indexOf('postcard-envelope'));
+    expect(html).toMatch(/postcard-ticket">\s*<span class="postmark">/); // date + route on the ticket
+    expect(html).toMatch(/postcard-envelope">\s*<span class="postcard-km"><strong>/); // km on the envelope
+    expect(html).not.toContain('postcard-name');
+  });
+
+  it('use the name as the title when there is one', () => {
+    const html = postcardHtml({ ...run, name: 'Park loop' });
+    expect(html).toMatch(/postcard-envelope">\s*<span class="postcard-name">Park loop<\/span>/);
+    expect(html).not.toContain('postcard-km');
+  });
 });
 
 describe('Run added! sheet', () => {
@@ -260,7 +275,10 @@ describe('Plans by time, and with a name (2026-12-09)', () => {
   it('shows the time and the name on Today and "of 13 km + 45 min" under the week', () => {
     const html = todayPageHtml([], plans, view, friday, false, false, '2026-11-22');
     expect(html).toContain('<span class="hero-number">45</span><span class="hero-unit">min');
+    // the name is the title, the amount comes after it in a smaller line (2026-12-10)
     expect(html).toContain('<span class="hero-name">Park loop</span>');
+    expect(html.indexOf('hero-name')).toBeLessThan(html.indexOf('hero-number'));
+    expect(html).toContain('hero-km is-sub');
     expect(html).toContain('0.00 of 13 km + 45 min');
   });
 
