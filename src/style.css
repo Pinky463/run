@@ -723,11 +723,13 @@ button.link {
 /* Rest day: no card, a soft warm glow on the page behind the words (2026-12-10).
    It runs to the screen edges (negative side margins) so it has no visible edge. */
 .hero-rest {
-  margin: -6px -16px 0;
-  padding: 34px 26px 30px;
+  margin: -24px -16px -18px;
+  padding: 48px 26px 44px;
   border-radius: 0;
   overflow: visible;
-  background: radial-gradient(70% 62% at 32% 50%, #e4ddcf 0%, rgba(228, 221, 207, 0.7) 45%, rgba(250, 249, 246, 0) 100%);
+  /* "closest-side": the glow is fully faded out before it reaches the top and
+     bottom of its box, so there is no hard edge (2026-12-10). */
+  background: radial-gradient(ellipse closest-side at 42% 50%, #ebe6dc 0%, rgba(235, 230, 220, 0.55) 55%, rgba(250, 249, 246, 0) 100%);
   gap: 4px;
 }
 
@@ -754,6 +756,14 @@ button.link {
 
 .hero-rest .hero-label {
   color: var(--plum);
+}
+
+/* a short line on why resting matters */
+.rest-note {
+  margin: 0 0 6px;
+  max-width: 30ch;
+  color: var(--muted);
+  line-height: 1.4;
 }
 
 .hero-title {

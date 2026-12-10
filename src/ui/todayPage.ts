@@ -66,8 +66,9 @@ function heroHtml(plan: PlannedRun | undefined, run: Run | undefined, drawings: 
     // No plan and no run: a rest day.
     return `
       <section class="hero hero-rest">
-        <div class="hero-label">${isToday ? 'Today' : dayName}</div>
+        ${isToday ? '' : `<div class="hero-label">${dayName}</div>`}
         <div class="hero-title">Rest day</div>
+        <p class="rest-note">Rest is part of training: your body gets stronger while it recovers.</p>
         <div class="hero-actions">${day >= today ? `<button class="link" data-action="new-plan-on" data-date="${day}">Plan a run ›</button>` : ''}<button class="link" data-action="import">Import a run ›</button></div>
       </section>`;
   }

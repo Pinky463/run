@@ -310,6 +310,17 @@ describe('Twinkle colours on today\'s card (2026-12-09)', () => {
   });
 });
 
+describe('Rest day on Today (2026-12-10)', () => {
+  it('says "Rest day" once, with a line on why rest matters', () => {
+    const html = todayPageHtml([], [], view, noon(2026, 10, 20));
+    expect(html).toContain('<div class="hero-title">Rest day</div>');
+    expect(html).not.toContain('<div class="hero-label">Today</div>'); // the page title already says Today
+    expect(html).toContain('class="rest-note"');
+    const other = todayPageHtml([], [], view, noon(2026, 10, 20), false, false, '2026-11-24');
+    expect(other).toContain('<div class="hero-label">Tue 24 Nov</div>'); // another day keeps its date
+  });
+});
+
 describe('A run without a plan on Today (2026-12-09)', () => {
   it('looks like a finished plan: a ticket in the run colour with the km run', () => {
     const typed = { ...run, type: 'Tempo' as const };
