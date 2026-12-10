@@ -24,13 +24,15 @@ export function todayPageHtml(
   const today = dayKey(now);
   const day = picked ?? today;
   const dateText = new Date(now).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-  return `
+  // Wrapped in .today-page for more space between the parts (2026-12-10: "feels a bit chaotic").
+  return `<div class="today-page">
     <header class="page-head"><div><div class="muted small strong">${dateText}</div><h1>Today</h1></div><button class="icon-btn gear-btn" data-action="open-settings" aria-label="Settings">${icons.gear}</button></header>
     ${heroHtml(planForDay(plans, day), runsOnDay(runs, day)[0], drawings, day, today)}
     ${calendarHtml({ id: 'today', look: 'detailed', view, runs, plans, now, picked: day })}
     <section class="coming-up">${comingUpHtml(runs, plans, now)}</section>
     ${runs.length ? recentHtml(runs.slice(0, 2)) : ''}
-    ${backupReminder ? `<button class="card reminder" data-action="open-settings"><span><strong>Time for a backup</strong><span class="muted small">Your runs only live in this browser.</span></span><span aria-hidden="true">›</span></button>` : ''}`;
+    ${backupReminder ? `<button class="card reminder" data-action="open-settings"><span><strong>Time for a backup</strong><span class="muted small">Your runs only live in this browser.</span></span><span aria-hidden="true">›</span></button>` : ''}
+    </div>`;
 }
 
 

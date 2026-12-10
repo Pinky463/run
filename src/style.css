@@ -1842,7 +1842,23 @@ body.is-drag-active {
 .coming-up {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+}
+
+/* Today: calmer, with clear space between the big card, the week, Coming up and
+   Recent runs (2026-12-10). It's fine if the lists need a scroll. */
+.today-page {
+  display: flex;
+  flex-direction: column;
+  gap: 34px;
+}
+
+.today-page > .page-head {
+  margin-bottom: -10px; /* the title stays a little closer to the big card */
+}
+
+.today-page .list-head strong {
+  font-size: 17px;
 }
 
 .coming-empty {
