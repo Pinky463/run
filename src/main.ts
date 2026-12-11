@@ -453,7 +453,7 @@ app.addEventListener('click', async (e) => {
       break;
     }
     case 'delete-plan':
-      if (state.planDraft?.id && confirm('Delete this planned run?')) {
+      if (state.planDraft?.id && confirm('Delete this planned activity?')) {
         await planStore.deletePlan(state.planDraft.id);
         await reload();
         closeOverlay();
@@ -636,8 +636,8 @@ backupInput.addEventListener('change', async () => {
     const add = newItems(backup, state.runs, state.plans);
     const zoneChange = backup.settings.privacyZone !== undefined && backup.settings.privacyZone !== state.zone;
     const question =
-      `This backup adds ${add.runs.length} run${add.runs.length === 1 ? '' : 's'} and ${add.plans.length} planned run${add.plans.length === 1 ? '' : 's'}.` +
-      ' Runs already in the app stay as they are.' +
+      `This backup adds ${add.runs.length} activit${add.runs.length === 1 ? 'y' : 'ies'} and ${add.plans.length} planned activit${add.plans.length === 1 ? 'y' : 'ies'}.` +
+      ' Activities already in the app stay as they are.' +
       (zoneChange ? ` The privacy zone becomes ${backup.settings.privacyZone} m.` : '') +
       ' Continue?';
     if (!confirm(question)) return;
@@ -647,7 +647,7 @@ backupInput.addEventListener('change', async () => {
       state.zone = backup.settings.privacyZone!;
       await settingsStore.set('privacyZone', state.zone);
     }
-    state.message = `<strong>Backup imported:</strong> ${add.runs.length} runs and ${add.plans.length} planned runs added.` +
+    state.message = `<strong>Backup imported:</strong> ${add.runs.length} activities and ${add.plans.length} planned activities added.` +
       (skipped ? ` ${skipped} broken item${skipped === 1 ? '' : 's'} skipped.` : '');
   } catch (err) {
     state.message = err instanceof BackupError ? esc(err.message) : `Could not read the backup: ${esc((err as Error).message)}`;

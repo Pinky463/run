@@ -31,7 +31,7 @@ export function todayPageHtml(
     ${calendarHtml({ id: 'today', look: 'detailed', view, runs, plans, now, picked: day })}
     <section class="coming-up">${comingUpHtml(runs, plans, now)}</section>
     ${runs.length ? recentHtml(runs.slice(0, 2)) : ''}
-    ${backupReminder ? `<button class="card reminder" data-action="open-settings"><span><strong>Time for a backup</strong><span class="muted small">Your runs only live in this browser.</span></span><span aria-hidden="true">›</span></button>` : ''}
+    ${backupReminder ? `<button class="card reminder" data-action="open-settings"><span><strong>Time for a backup</strong><span class="muted small">Your activities only live in this browser.</span></span><span aria-hidden="true">›</span></button>` : ''}
     </div>`;
 }
 
@@ -92,7 +92,7 @@ function heroHtml(plan: PlannedRun | undefined, run: Run | undefined, drawings: 
         ${isToday ? '' : `<div class="hero-label">${dayName}</div>`}
         <div class="hero-title">Rest day</div>
         <p class="rest-note">Nothing planned.</p>
-        <div class="hero-actions">${day >= today ? `<button class="link" data-action="new-plan-on" data-date="${day}">Plan a run ›</button>` : ''}<button class="link" data-action="import">Import a run ›</button><button class="link" data-action="log-swim" data-date="${day}">Log a swim ›</button></div>
+        <div class="hero-actions">${day >= today ? `<button class="link" data-action="new-plan-on" data-date="${day}">Plan an activity ›</button>` : ''}<button class="link" data-action="import">Import a run ›</button><button class="link" data-action="log-swim" data-date="${day}">Log a swim ›</button></div>
       </section>`;
   }
 
@@ -145,7 +145,7 @@ function recentHtml(recent: Run[]): string {
   const title = recent.some(isSwim) ? 'Recent' : 'Recent runs';
   return `
     <section class="coming-up">
-      <div class="row-between list-head"><strong>${title}</strong><button class="link small" data-tab="runs">All runs ›</button></div>
+      <div class="row-between list-head"><strong>${title}</strong><button class="link small" data-tab="runs">See all ›</button></div>
       <ul class="postcards">${recent.map((r) => `<li>${postcardHtml(r)}</li>`).join('')}</ul>
     </section>`;
 }

@@ -133,7 +133,7 @@ describe('backup reminder', () => {
     const html = settingsPageHtml({ zone: 300, runCount: 2, planCount: 1, lastBackup: Date.now() - 2 * day });
     expect(html).toContain('value="300"');
     expect(html).toContain('2 days ago');
-    expect(html).toContain('2 runs · 1 planned');
+    expect(html).toContain('2 activities · 1 planned');
   });
 });
 

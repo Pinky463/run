@@ -49,7 +49,7 @@ export function planPageHtml(
     // The plans as a trail map (see planTrail.ts).
     const ticket = (p: PlannedRun) => trailTicketHtml(p, today, isPlanDone(runs, p));
     return `
-    <header class="page-head"><h1>Plan</h1><button class="btn btn-primary btn-small" data-action="new-plan">+ Plan run</button></header>
+    <header class="page-head"><h1>Plan</h1><button class="btn btn-primary btn-small" data-action="new-plan">+ Plan</button></header>
     ${calendarHtml({ id: 'plan', look: 'detailed', view, runs, plans, now })}
     ${planTrailHtml(runs, upcoming, now, ticket)}`;
   }
@@ -63,9 +63,9 @@ export function planPageHtml(
     })
     .join('');
   return `
-    <header class="page-head"><h1>Plan</h1><button class="btn btn-primary btn-small" data-action="new-plan">+ Plan run</button></header>
+    <header class="page-head"><h1>Plan</h1><button class="btn btn-primary btn-small" data-action="new-plan">+ Plan</button></header>
     ${calendarHtml({ id: 'plan', look: 'detailed', view, runs, plans, now })}
-    ${upcoming.length ? weeks : `<p class="card empty muted">Nothing planned yet. Tap a day in the calendar or “+ Plan run” to add one.</p>`}`;
+    ${upcoming.length ? weeks : `<p class="card empty muted">Nothing planned yet. Tap a day in the calendar or “+ Plan” to add one.</p>`}`;
 }
 
 /**
@@ -84,7 +84,7 @@ export function comingUpHtml(runs: Run[], plans: PlannedRun[], now = Date.now())
   const total = formatPlanTotalWithSwims(km, minutes, soon.length - runPlans.length);
   const head = `<div class="row-between list-head"><strong>Coming up</strong><span class="muted small">${soon.length ? total : ''}</span></div>`;
   if (!soon.length) {
-    return `${head}<p class="muted small coming-empty">Nothing planned for the next 7 days. <button class="link" data-action="new-plan">Plan a run ›</button></p>`;
+    return `${head}<p class="muted small coming-empty">Nothing planned for the next 7 days. <button class="link" data-action="new-plan">Plan an activity ›</button></p>`;
   }
   const rows = soon.map((p) => planRowHtml(p, today, isPlanDone(runs, p))).join('');
   return `${head}<ul class="plan-list">${rows}</ul>`;
@@ -168,7 +168,7 @@ export function planFormHtml(draft: PlanDraft, error = '', now = Date.now(), pla
       const other = plans.find((p) => p.date === k && p.id !== draft.id && !p.skipped);
       const label = i === 0 ? 'Today' : d.toLocaleDateString('en-GB', { weekday: 'short' });
       return `<button type="button" class="day-chip${draft.date === k ? ' is-selected' : ''}" data-action="pick-date" data-date="${k}"
-          aria-pressed="${draft.date === k}" aria-label="${d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}${other ? ', already has a planned run' : ''}">
+          aria-pressed="${draft.date === k}" aria-label="${d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}${other ? ', already has a planned activity' : ''}">
         <span class="day-chip-dow">${label}</span><span class="day-chip-num">${d.getDate()}</span>
         <span class="day-chip-dot" style="background: ${other ? typeColor(other.type) : 'transparent'}"></span></button>`;
     })
@@ -204,7 +204,7 @@ export function planFormHtml(draft: PlanDraft, error = '', now = Date.now(), pla
 
   return `
     <button class="back" data-action="close-plan">${icons.left}Plan</button>
-    <h1>${draft.id ? 'Edit planned run' : 'Plan a run'}</h1>
+    <h1>${draft.id ? 'Edit planned activity' : 'Plan an activity'}</h1>
     <!-- The optional name: typed straight under the title, without a box (it belongs to the form below via form="plan-form"). -->
     <input class="name-field" id="plan-name" form="plan-form" type="text" name="name" value="${esc(draft.name)}" placeholder="Add a name" aria-label="Name (optional)" maxlength="60" autocomplete="off">
     <div id="plan-preview">${planPreviewHtml(draft, now)}</div>
@@ -234,6 +234,6 @@ export function planFormHtml(draft: PlanDraft, error = '', now = Date.now(), pla
       </div>
       ${error ? `<p class="form-error" role="alert">${esc(error)}</p>` : ''}
       <button class="btn btn-primary btn-save" type="submit">${draft.id ? 'Save changes' : 'Add to plan'}</button>
-      ${draft.id ? `<button class="btn btn-danger" type="button" data-action="delete-plan">Delete planned run</button>` : ''}
+      ${draft.id ? `<button class="btn btn-danger" type="button" data-action="delete-plan">Delete planned activity</button>` : ''}
     </form>`;
 }

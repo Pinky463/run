@@ -108,7 +108,7 @@ describe('Plan page', () => {
 
   it('form: keeps typed values, shows errors, offers delete only when editing', () => {
     const fresh = planFormHtml({ date: '2026-11-23', distance: '', by: 'km', minutes: '', name: '', type: '' }, 'Please enter a distance');
-    expect(fresh).toContain('Plan a run');
+    expect(fresh).toContain('Plan an activity');
     expect(fresh).toContain('role="alert"');
     expect(fresh).not.toContain('delete-plan');
     const editing = planFormHtml({ id: 'x', date: '2026-11-23', distance: '6.5', by: 'km', minutes: '', name: '', type: 'Long' });
@@ -208,7 +208,7 @@ describe('plan form', () => {
     const html = planFormHtml({ date: '2026-11-23', distance: '7.5', by: 'km', minutes: '', name: '', type: 'Easy' }, '', now, others);
     expect(html.match(/data-action="pick-date"/g)).toHaveLength(14);
     expect(html).toContain('class="day-chip is-selected" data-action="pick-date" data-date="2026-11-23"');
-    expect(html).toContain('already has a planned run');
+    expect(html).toContain('already has a planned activity');
     expect(html).toContain('data-km="21.1"');
     // km on the coloured stub, the date once in the white part, then a relative day
     expect(html).toContain('<span class="stub-km">7.5</span>');

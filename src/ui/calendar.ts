@@ -13,6 +13,9 @@ import { typeColor, typeOnColor } from './colors';
 import { icons } from './icons';
 import { weekBarHtml } from './planTrail';
 
+/** For screen readers: "run, 8.20 km" or "swim". */
+const doneLabel = (r: Run) => (isSwim(r) ? 'swim' : `run, ${km(r.stats.distance)} km`);
+
 export type CalendarId = 'runs' | 'today' | 'plan';
 
 export interface CalendarView {
@@ -123,7 +126,7 @@ export function calendarHtml({ id, look, view, runs, plans, now, picked }: Calen
 function activityCell(k: string, today: string, dim: boolean, dayRuns?: Run[]): string {
   const dimClass = dim ? ' is-dim' : '';
   if (dayRuns) {
-    const label = `${shortDate(dayRuns[0].startTime ?? dayRuns[0].importedAt)}: ${dayRuns.length} run${dayRuns.length > 1 ? 's' : ''}`;
+    const label = `${shortDate(dayRuns[0].startTime ?? dayRuns[0].importedAt)}: ${dayRuns.length} activit${dayRuns.length > 1 ? 'ies' : 'y'}`;
     return `<span class="cal-cell"><button class="cal-hit" data-action="open-run" data-id="${dayRuns[0].id}" aria-label="${label}"><span class="cal-dot is-run${dimClass}" style="--c: ${typeColor(dayRuns[0].type)}"></span></button></span>`;
   }
   return `<span class="cal-cell"><span class="cal-dot${k === today ? ' is-today' : ''}${dimClass}"></span></span>`;
@@ -136,14 +139,14 @@ function detailedCell(d: Date, k: string, today: string, dim: boolean, dayRuns?:
   let inner: string;
   if (dayRuns) {
     const r = dayRuns[0];
-    inner = `<button data-date="${k}" class="${classes} is-run" style="--c: ${typeColor(r.type)}; --on: ${typeOnColor(r.type)}" data-action="open-run" data-id="${r.id}" aria-label="${shortDate(d.getTime())}: run, ${km(r.stats.distance)} km">${n}</button>`;
+    inner = `<button data-date="${k}" class="${classes} is-run" style="--c: ${typeColor(r.type)}; --on: ${typeOnColor(r.type)}" data-action="open-run" data-id="${r.id}" aria-label="${shortDate(d.getTime())}: ${doneLabel(r)}">${n}</button>`;
   } else if (plan) {
     const missed = k < today ? ' is-missed' : '';
     // Plans can also be dragged to another day (see calendarDrag.ts).
     inner = `<button data-date="${k}" class="${classes} is-plan${missed}" style="--c: ${typeColor(plan.type)}" data-action="edit-plan" data-id="${plan.id}" data-drag-plan="${plan.id}" aria-label="${shortDate(d.getTime())}: planned ${planAmountText(plan)} ${plan.type ?? ''}">${n}</button>`;
   } else if (k >= today) {
     // An empty day from today on: tap to plan a run on that date.
-    inner = `<button data-date="${k}" class="${classes} is-free" data-action="new-plan-on" aria-label="${shortDate(d.getTime())}: plan a run">${n}</button>`;
+    inner = `<button data-date="${k}" class="${classes} is-free" data-action="new-plan-on" aria-label="${shortDate(d.getTime())}: plan an activity">${n}</button>`;
   } else {
     inner = `<span data-date="${k}" class="${classes}">${n}</span>`;
   }
@@ -162,7 +165,7 @@ function pickCell(d: Date, k: string, today: string, picked: string, dim: boolea
   if (dayRuns) {
     classes.push('is-run');
     style = ` style="--c: ${typeColor(dayRuns[0].type)}; --on: ${typeOnColor(dayRuns[0].type)}"`;
-    label += `: run, ${km(dayRuns[0].stats.distance)} km`;
+    label += `: ${doneLabel(dayRuns[0])}`;
   } else if (plan) {
     classes.push('is-plan');
     if (k < today) classes.push('is-missed');

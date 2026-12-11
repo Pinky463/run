@@ -51,7 +51,7 @@ export function settingsPageHtml(info: SettingsInfo, now = Date.now()): string {
 
     <section class="card form">
       <label class="toggle-row"><span><strong>Plan as a trail</strong>
-        <span class="muted small">Shows your planned runs along a winding path, with a lane per week. Turn off for a plain list.</span></span>
+        <span class="muted small">Shows your planned activities along a winding path, with a lane per week. Turn off for a plain list.</span></span>
         <input type="checkbox" id="plan-trail" class="switch"${info.planTrail ?? true ? ' checked' : ''}>
       </label>
     </section>
@@ -65,7 +65,7 @@ export function settingsPageHtml(info: SettingsInfo, now = Date.now()): string {
 
     <section class="card form">
       <strong>Backup</strong>
-      <p class="muted small">Your runs only live in this browser. Save a backup file now and then (for example in iCloud Drive) so you don’t lose them.</p>
+      <p class="muted small">Your activities only live in this browser. Save a backup file now and then (for example in iCloud Drive) so you don’t lose them.</p>
       <p class="small">${backupText}</p>
       <button class="btn btn-primary" data-action="export-backup">Export backup</button>
       <button class="btn btn-ghost" data-action="import-backup">Import backup</button>
@@ -73,7 +73,7 @@ export function settingsPageHtml(info: SettingsInfo, now = Date.now()): string {
 
     <section class="card form">
       <strong>Storage</strong>
-      <p class="small">${info.runCount} run${info.runCount === 1 ? '' : 's'} · ${info.planCount} planned${info.usage !== undefined ? ` · ${(info.usage / 1e6).toFixed(1)} MB used` : ''}</p>
+      <p class="small">${info.runCount} activit${info.runCount === 1 ? 'y' : 'ies'} · ${info.planCount} planned${info.usage !== undefined ? ` · ${(info.usage / 1e6).toFixed(1)} MB used` : ''}</p>
       <p class="muted small">${persisted}</p>
     </section>
 

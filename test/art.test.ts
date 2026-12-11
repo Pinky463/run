@@ -286,7 +286,7 @@ describe('Plans by time, and with a name (2026-12-09)', () => {
     const byKm = planFormHtml({ date: '2026-11-22', distance: '8', by: 'km', minutes: '', name: '', type: '' });
     expect(byKm).toContain('name="distance"');
     expect(byKm).toContain('data-action="plan-by" data-by="time"');
-    expect(byKm).toMatch(/<h1>Plan a run<\/h1>\s*<!--[^>]*-->\s*<input class="name-field" id="plan-name" form="plan-form"/); // name right under the title
+    expect(byKm).toMatch(/<h1>Plan an activity<\/h1>\s*<!--[^>]*-->\s*<input class="name-field" id="plan-name" form="plan-form"/); // name right under the title
     const byTime = planFormHtml(draftFor(timed));
     expect(byTime).toContain('name="minutes"');
     expect(byTime).not.toContain('name="distance"');
