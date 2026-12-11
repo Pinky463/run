@@ -129,3 +129,19 @@ describe('swims next to runs', () => {
     expect(planFormHtml(emptyDraft('2026-11-20'))).toContain('value="Swim"');
   });
 });
+
+describe('swims in the week bar under Today’s calendar (2026-12-11)', () => {
+  const monday = new Date(2026, 10, 16);
+  it('counts a swim by time with the 30 min ≈ 4 km guess, an hour when only metres are known', async () => {
+    const { weekPieces } = await import('../src/ui/planTrail');
+    const pieces = weekPieces([swim], [swimPlan('2026-11-18', { minutes: 45 }), swimPlan('2026-11-19', { minutes: undefined, distance: 1.5 })], monday, true);
+    expect(pieces.map((p) => p.km)).toEqual([8, 6, 8]); // logged 60 min, planned 45 min, planned 1.5 km = 1 h
+    expect(pieces[0].done).toBe(true);
+    expect(weekPieces([swim], [], monday)).toEqual([]); // the trail lanes still leave swims out
+  });
+  it('does not mark a planned swim done because of a run that day', async () => {
+    const { weekPieces } = await import('../src/ui/planTrail');
+    const pieces = weekPieces([run], [swimPlan('2026-11-20')], monday, true);
+    expect(pieces.filter((p) => !p.done)).toHaveLength(1);
+  });
+});

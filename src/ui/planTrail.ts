@@ -11,7 +11,7 @@
 import type { Run } from '../model/run';
 import type { PlannedRun } from '../model/plan';
 import { dayKey, startOfWeek } from '../analysis/weeks';
-import { onlyRuns, plansByWeek, runsOnDay } from '../analysis/plans';
+import { isPlanDone, onlyRuns, plansByWeek } from '../analysis/plans';
 import { isSwim } from '../model/run';
 import { runDate } from '../storage/db';
 import { formatPlanTotal, weekLabel } from './format';
@@ -48,18 +48,23 @@ function smoothPath(pts: [number, number][]): string {
 
 /**
  * The pieces of one week's lane: the week's runs (solid, in date order), then plans without a run yet (soft).
- * Swims are left out: the lane is about running km.
+ * Swims are left out of the trail lanes; the week bar on Today shows them (`withSwims`, 2026-12-11).
  */
-export function weekPieces(allRuns: Run[], allPlans: PlannedRun[], monday: Date): { km: number; color: string; done: boolean; type?: string }[] {
-  const runs = onlyRuns(allRuns);
-  const weekPlans = allPlans.filter((p) => !isSwim(p));
+export function weekPieces(
+  allRuns: Run[],
+  allPlans: PlannedRun[],
+  monday: Date,
+  withSwims = false,
+): { km: number; color: string; done: boolean; type?: string }[] {
+  const runs = withSwims ? allRuns : onlyRuns(allRuns);
+  const weekPlans = withSwims ? allPlans : allPlans.filter((p) => !isSwim(p));
   const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
   const weekRuns = runs
     .filter((r) => { const d = dayKey(runDate(r)); return d >= dayKey(monday.getTime()) && d <= dayKey(sunday.getTime()); })
     .sort((a, b) => runDate(a) - runDate(b));
-  const toDo = weekPlans.filter((p) => !p.skipped && runsOnDay(runs, p.date).length === 0);
+  const toDo = weekPlans.filter((p) => !p.skipped && !isPlanDone(runs, p));
   return [
-    ...weekRuns.map((r) => ({ km: r.stats.distance / 1000, color: typeColor(r.type), done: true, type: r.type })),
+    ...weekRuns.map((r) => ({ km: doneKm(r), color: typeColor(r.type), done: true, type: r.type })),
     ...toDo.map((p) => ({ km: barKm(p), color: typeColor(p.type), done: false, type: p.type })),
   ];
 }
@@ -67,14 +72,25 @@ export function weekPieces(allRuns: Run[], allPlans: PlannedRun[], monday: Date)
 /**
  * How long a plan's piece of the bar is. A plan by time has no km, so for the drawing only we
  * guess: 30 minutes ≈ 4 km. (The numbers on the page never use this guess.)
+ * A swim always counts by time; one planned by distance counts as an hour (user's choice, 2026-12-11).
  */
 function barKm(p: PlannedRun): number {
-  return p.minutes ? (p.minutes / 30) * 4 : p.distance;
+  if (p.minutes) return minutesToKm(p.minutes);
+  return isSwim(p) ? minutesToKm(60) : p.distance;
 }
 
-/** Just the bar (no runner): used under the week calendar on Today. Empty when the week has nothing. */
+/** A done run's piece: its km; a logged swim's piece: its time with the same guess (an hour if only metres were logged). */
+function doneKm(r: Run): number {
+  if (!isSwim(r)) return r.stats.distance / 1000;
+  return minutesToKm(r.stats.duration ? r.stats.duration / 60 : 60);
+}
+
+/** The drawing-only guess: 30 minutes ≈ 4 km. */
+const minutesToKm = (minutes: number) => (minutes / 30) * 4;
+
+/** Just the bar (no runner): used under the week calendar on Today, swims included. Empty when the week has nothing. */
 export function weekBarHtml(runs: Run[], weekPlans: PlannedRun[], monday: Date): string {
-  const pieces = weekPieces(runs, weekPlans, monday);
+  const pieces = weekPieces(runs, weekPlans, monday, true);
   if (!pieces.length) return '';
   const bits = pieces
     .map((p) => `<span class="trail-piece${p.done ? '' : ' is-planned'}" style="flex: ${p.km}; background: ${p.color}"></span>`)
