@@ -158,9 +158,10 @@ describe('swims in the charts (2026-12-11)', () => {
   });
   it('counts swims in this year’s chart and in the 18 weeks', async () => {
     const { statsSlidesHtml } = await import('../src/ui/statsPage');
-    const [year, weeks] = statsSlidesHtml([swim, noDistance, run], now, 'distance');
-    expect(year).toContain('stack-more'); // the swim without metres: a dot on its month
-    expect(year).toContain('var(--swim)');
+    const [year, weeks] = statsSlidesHtml([swim, noDistance, run], now);
+    expect(year).toContain('1 run · 2 swims');
+    expect(year).toContain('stack-more'); // the swim without metres: a dot after the distance bar
+    expect(year).toContain('Swim</span>'); // in the colour key
     expect(weeks).toContain('<strong class="slide-total">1</strong> active day'); // swim and run on the same day
   });
   it('calls the tab "Done"', () => {

@@ -25,7 +25,7 @@ export function runsPageHtml(runs: Run[], now = Date.now(), metric: ChartMetric 
   }
   return `
     <header class="page-head"><h1>Done</h1><span class="head-buttons">${swimButton()}${importButton()}</span></header>
-    ${pagerHtml(slide === 0 ? weekChartHtml(runs, now, metric) : statsSlidesHtml(runs, now, metric)[slide - 1] ?? '', slide)}
+    ${pagerHtml(slide === 0 ? weekChartHtml(runs, now, metric) : statsSlidesHtml(runs, now)[slide - 1] ?? '', slide)}
     ${listHtml(runs)}`;
 }
 
