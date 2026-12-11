@@ -13,7 +13,6 @@ import { movePlan, planForDay, runDay } from './analysis/plans';
 import { enablePlanDrag, lastDragEnd } from './ui/calendarDrag';
 import { shownMonday, type CalendarId, type CalendarView } from './ui/calendar';
 import { runsPageHtml, type ChartMetric } from './ui/runsPage';
-import { statsPageHtml } from './ui/statsPage';
 import { defaultInterval, intervalResultHtml, runPageHtml, type DetailTab } from './ui/runPage';
 import { needsBackupReminder, settingsPageHtml, type SettingsInfo } from './ui/settingsPage';
 import { attachInterval } from './ui/intervalControl';
@@ -52,8 +51,7 @@ const state = {
   detailTab: 'splits' as DetailTab, // tab shown on run detail
   interval: undefined as { from: number; to: number } | undefined, // selection on the Interval tab
   settingsOpen: false,
-  statsOpen: false,
-  statsSlide: 0,
+  statsSlide: 0, // Done page: which slide of the chart/stats area is shown (0 = weekly chart)
   chartMetric: 'distance' as ChartMetric, // Runs page chart: km or time per week
   storage: {} as Pick<SettingsInfo, 'persisted' | 'usage'>,
   lastBackup: undefined as number | undefined,
@@ -120,28 +118,33 @@ function render() {
   } else if (state.settingsOpen) {
     content = settingsPageHtml({ zone: state.zone, showMap: state.showMap, drawings: state.drawings, planTrail: state.planTrail, runCount: state.runs.length, planCount: state.plans.length, lastBackup: state.lastBackup, ...state.storage }, now);
     activeTab = 'today';
-  } else if (state.statsOpen) {
-    content = statsPageHtml(state.runs, now, state.statsSlide); // swims count in "This year", not in the weeks/bests
-    activeTab = 'runs';
   } else if (state.planDraft) {
     content = planFormHtml(state.planDraft, state.planError, now, state.plans);
     activeTab = 'plan';
-  } else if (state.tab === 'runs') content = runsPageHtml(state.runs, now, state.chartMetric);
+  } else if (state.tab === 'runs') content = runsPageHtml(state.runs, now, state.chartMetric, state.statsSlide);
   else if (state.tab === 'plan') content = planPageHtml(state.runs, state.plans, state.calendars.plan, now, state.planTrail);
   else content = todayPageHtml(state.runs, state.plans, state.calendars.today, now, needsBackupReminder(state.runs.length, state.lastBackup, now), state.drawings, state.todayPick);
   const added = state.added ? state.runs.find((r) => r.id === state.added) : undefined;
   const sheet = added ? addedSheetHtml(added, planForDay(state.plans, runDay(added)), now) : '';
   page.innerHTML = banner + content + sheet;
 
-  // Stats: the pager scrolls sideways; keep the pills in step and remember the page.
+  // Done page: the chart/stats area scrolls sideways; keep the dots in step, remember the
+  // slide, and let the area's height follow the slide that's shown (smoothly, see CSS).
   const pager = page.querySelector<HTMLElement>('.stats-pager');
   if (pager) {
+    const slides = pager.querySelectorAll<HTMLElement>('.stats-slide');
+    const fitHeight = () => {
+      const h = slides[state.statsSlide]?.offsetHeight;
+      if (h) pager.style.height = `${h}px`;
+    };
     pager.scrollLeft = state.statsSlide * pager.clientWidth;
+    fitHeight();
     pager.addEventListener('scroll', () => {
       const i = Math.round(pager.scrollLeft / pager.clientWidth);
       if (i === state.statsSlide) return;
       state.statsSlide = i;
-      page.querySelectorAll<HTMLElement>('.stats-pill').forEach((b, j) => {
+      fitHeight();
+      page.querySelectorAll<HTMLElement>('.pager-dot').forEach((b, j) => {
         b.classList.toggle('is-active', j === i);
         b.setAttribute('aria-pressed', String(j === i));
       });
@@ -239,7 +242,6 @@ function clearOverlay() {
   state.detailTab = 'splits';
   state.interval = undefined;
   state.settingsOpen = false;
-  state.statsOpen = false;
   state.planDraft = undefined;
   state.planError = '';
   state.swimDraft = undefined;
@@ -247,12 +249,9 @@ function clearOverlay() {
 }
 
 window.addEventListener('popstate', () => {
-  // Back from a run opened on the Stats page returns to Stats.
-  const keepStats = state.statsOpen && history.state?.overlay;
   // Back from editing a swim returns to that swim (unless it was just deleted).
   const keepRun = state.swimDraft?.id && state.openRunId;
   clearOverlay();
-  if (keepStats) state.statsOpen = true;
   if (keepRun && state.runs.some((r) => r.id === keepRun)) state.openRunId = keepRun;
   render();
 });
@@ -384,18 +383,11 @@ app.addEventListener('click', async (e) => {
       openOverlay(() => (state.settingsOpen = true));
       break;
     case 'close-settings':
-    case 'close-stats':
       closeOverlay();
       break;
     case 'chart-metric':
       state.chartMetric = el.dataset.metric === 'time' ? 'time' : 'distance';
       render();
-      break;
-    case 'open-stats':
-      openOverlay(() => {
-        state.statsOpen = true;
-        state.statsSlide = 0;
-      });
       break;
     case 'stats-slide': {
       const pager = page.querySelector<HTMLElement>('.stats-pager');

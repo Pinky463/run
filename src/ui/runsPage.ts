@@ -7,13 +7,14 @@ import { runDate } from '../storage/db';
 import { startOfWeek } from '../analysis/weeks';
 import { duration, esc, hoursMinutes, km, monthTitle, pace, swimAmount, swimCount, swimFacts } from './format';
 import { routeThumb } from './routeThumb';
+import { statsSlidesHtml } from './statsPage';
 import { icons } from './icons';
 import { typeColor, typeOnColor } from './colors';
 
 /** What the weekly chart measures: kilometres or running time. */
 export type ChartMetric = 'distance' | 'time';
 
-export function runsPageHtml(runs: Run[], now = Date.now(), metric: ChartMetric = 'distance'): string {
+export function runsPageHtml(runs: Run[], now = Date.now(), metric: ChartMetric = 'distance', slide = 0): string {
   if (runs.length === 0) {
     return `
       <header class="page-head"><h1>Done</h1><span class="head-buttons">${swimButton()}${importButton()}</span></header>
@@ -23,13 +24,28 @@ export function runsPageHtml(runs: Run[], now = Date.now(), metric: ChartMetric 
       </section>`;
   }
   return `
-    <header class="page-head"><h1>Done</h1><span class="head-buttons"><button class="btn btn-light btn-small" data-action="open-stats">Stats</button>${swimButton()}${importButton()}</span></header>
-    ${weekChartHtml(runs, now, metric)}
+    <header class="page-head"><h1>Done</h1><span class="head-buttons">${swimButton()}${importButton()}</span></header>
+    ${pagerHtml([`<section class="stats-slide">${weekChartHtml(runs, now, metric)}</section>`, ...statsSlidesHtml(runs, now)], slide)}
     ${listHtml(runs)}`;
 }
 
 /** Log a swim by hand (swims have no file to import). */
 const swimButton = () => `<button class="btn btn-light btn-small" data-action="log-swim">+ Swim</button>`;
+
+/**
+ * The top of the Done page: the weekly chart, and the stats next to it (This year, Weeks, Bests).
+ * Swipe sideways (or tap a dot) to see them (2026-12-11, instead of a separate Stats page).
+ * The height follows the slide you're on (main.ts sets it), so the list below moves smoothly.
+ */
+const SLIDE_NAMES = ['Weekly chart', 'This year', 'Last 18 weeks', 'Personal bests'];
+function pagerHtml(slides: string[], slide: number): string {
+  const dots = slides
+    .map((_, i) => `<button class="pager-dot${i === slide ? ' is-active' : ''}" data-action="stats-slide" data-i="${i}" aria-label="${SLIDE_NAMES[i]}" aria-pressed="${i === slide}"></button>`)
+    .join('');
+  return `
+    <div class="stats-pager done-pager">${slides.join('')}</div>
+    <div class="pager-dots">${dots}</div>`;
+}
 
 const importButton = () =>
   `<button class="btn btn-primary btn-small" data-action="import">${icons.import}Import</button>`;

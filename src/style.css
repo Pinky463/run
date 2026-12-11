@@ -2131,30 +2131,7 @@ body.is-drag-active {
   color: var(--text);
 }
 
-/* ---- Stats page: three pages side by side, swiped with scroll-snap ---- */
-.stats-pills {
-  display: flex;
-  gap: 6px;
-  margin: 4px 0 6px;
-}
-
-.stats-pill {
-  height: 30px;
-  padding: 0 12px;
-  border: none;
-  border-radius: 17px;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.stats-pill.is-active {
-  background: var(--heading);
-  color: #ffffff;
-}
-
+/* ---- Stats: slides side by side, swiped with scroll-snap (on the Done page since 2026-12-11) ---- */
 .stats-pager {
   display: flex;
   overflow-x: auto;
@@ -2498,4 +2475,53 @@ body.is-drag-active {
 
 .total-bar-row .total-bar {
   flex: 1;
+}
+
+/* ---- Done page: weekly chart + stats in one swipeable area (2026-12-11) ----
+   Uses the stats pager above; the slides keep their own height (the pager's height
+   is set to the shown slide by main.ts, with a short transition) and dots sit under it. */
+.done-pager {
+  align-items: flex-start;
+  transition: height 0.25s ease;
+}
+
+.done-pager .stats-slide {
+  padding: 0 20px 4px;
+}
+
+.done-pager .stats-slide .week-chart {
+  padding: 0;
+}
+
+.pager-dots {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  margin-top: 2px;
+}
+
+.pager-dot {
+  width: 22px; /* a bigger tap area around the small dot */
+  height: 22px;
+  border: none;
+  background: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pager-dot::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #d6d1ca;
+  transition: background 0.2s, width 0.2s;
+}
+
+.pager-dot.is-active::before {
+  width: 16px;
+  border-radius: 4px;
+  background: var(--heading);
 }

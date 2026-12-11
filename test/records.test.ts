@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Run, TrackPoint } from '../src/model/run';
 import { bestEffort, daySquares, personalBests, yearTotals } from '../src/analysis/records';
 import { buildProfile } from '../src/analysis/profile';
-import { statsPageHtml } from '../src/ui/statsPage';
+import { statsSlidesHtml } from '../src/ui/statsPage';
 
 // A straight line north, one point every 10 s; stretches of [speed m/s, number of points].
 const M_PER_DEG = 111195; // metres per degree of latitude (haversine, Earth radius 6371 km)
@@ -76,8 +76,8 @@ describe('yearTotals and daySquares', () => {
     expect(weeks[1][4].future).toBe(true);
   });
 
-  it('renders the Stats page', () => {
-    const html = statsPageHtml(runs, new Date(2026, 11, 3, 20).getTime());
+  it('renders the stats slides', () => {
+    const html = statsSlidesHtml(runs, new Date(2026, 11, 3, 20).getTime()).join('');
     expect(html).toContain('15.00<span class="total-unit"> km</span>');
     expect(html).toContain('1 h 30 min');
     expect(html).toContain('15 km');

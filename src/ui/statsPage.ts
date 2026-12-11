@@ -1,56 +1,44 @@
-// The Stats page (opened from Runs): totals this year, the last 18 weeks as
-// squares, and personal bests.
+// Stats, shown by swiping the weekly chart on the Done page sideways: totals this year,
+// the last 18 weeks as squares, and personal bests.
 
 import type { Run } from '../model/run';
 import { daySquares, personalBests, yearTotals, type DaySquare, type TypeKey } from '../analysis/records';
 import { PLAN_TYPES, typeColor } from './colors';
 import { onlyRuns } from '../analysis/plans';
 import { duration, km, swimCount } from './format';
-import { icons } from './icons';
 
 const TYPE_KEYS: TypeKey[] = [...PLAN_TYPES, 'none']; // run types, Swim, no type
 const keyColor = (k: TypeKey) => typeColor(k === 'none' ? undefined : k);
 
-export const STATS_SLIDES = ['This year', 'Weeks', 'Bests'];
-
 /**
- * Three pages side by side that you swipe (or tap the pills) through:
- * this year's totals (runs and swims, since 2026-12-11), the last 18 weeks, personal bests (runs only).
+ * The stats as three slides for the swipeable area at the top of the Done page (2026-12-11;
+ * before, they were a page of their own behind a "Stats" button): this year's totals
+ * (runs and swims), the last 18 weeks, and personal bests (runs only).
  */
-export function statsPageHtml(all: Run[], now = Date.now(), slide = 0): string {
+export function statsSlidesHtml(all: Run[], now = Date.now()): string[] {
   const year = new Date(now).getFullYear();
   const totals = yearTotals(all, year);
   const runs = onlyRuns(all);
   const weeks = daySquares(runs, now, 18);
   const runDays = weeks.flat().filter((d) => d.run !== undefined).length;
-  const pills = STATS_SLIDES.map(
-    (name, i) => `<button class="stats-pill${i === slide ? ' is-active' : ''}" data-action="stats-slide" data-i="${i}" aria-pressed="${i === slide}">${name}</button>`,
-  ).join('');
-  return `
-    <button class="back" data-action="close-stats">${icons.left}Back</button>
-    <h1>Stats</h1>
-    <nav class="stats-pills" aria-label="Stats pages">${pills}</nav>
-
-    <div class="stats-pager" data-slide="${slide}">
-      <section class="stats-slide" aria-label="This year">
+  return [
+    `<section class="stats-slide" aria-label="This year">
         <p class="stats-kicker">${year} · ${totals.count} run${totals.count === 1 ? '' : 's'}${totals.swims ? ` · ${swimCount(totals.swims)}` : ''}</p>
         ${totalHtml('Distance', km(totals.distance), 'km', totals.distance, (k) => totals.byType[k]?.distance ?? 0, totals.unknownDistance)}
         ${totalHtml('Time', hoursText(totals.seconds), '', totals.seconds, (k) => totals.byType[k]?.seconds ?? 0, totals.unknownTime)}
         ${legendHtml(TYPE_KEYS.filter((k) => totals.byType[k]))}
-      </section>
-
-      <section class="stats-slide" aria-label="Last 18 weeks">
+      </section>`,
+    `<section class="stats-slide" aria-label="Last 18 weeks">
         <p class="stats-kicker">Last 18 weeks · ${runDays} run day${runDays === 1 ? '' : 's'}</p>
         ${squaresHtml(weeks)}
         <p class="muted small stats-note">A square per day, Monday at the top. Tap a coloured day to open that run.</p>
-      </section>
-
-      <section class="stats-slide" aria-label="Personal bests">
+      </section>`,
+    `<section class="stats-slide" aria-label="Personal bests">
         <p class="stats-kicker">Personal bests</p>
         ${bestsHtml(runs)}
         <p class="muted small stats-note">The fastest stretch of each distance inside any run, measured by GPS.</p>
-      </section>
-    </div>`;
+      </section>`,
+  ];
 }
 
 /** "58 h 12 min" */
