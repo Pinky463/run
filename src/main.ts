@@ -9,7 +9,7 @@ import { trimEnds, visibleSlice } from './analysis/privacy';
 import { buildProfile } from './analysis/profile';
 import { backupFileName, BackupError, makeBackup, newItems, parseBackup } from './import/backup';
 import { dayKey, startOfWeek } from './analysis/weeks';
-import { movePlan, onlyRuns, planForDay, runDay } from './analysis/plans';
+import { movePlan, planForDay, runDay } from './analysis/plans';
 import { enablePlanDrag, lastDragEnd } from './ui/calendarDrag';
 import { shownMonday, type CalendarId, type CalendarView } from './ui/calendar';
 import { runsPageHtml, type ChartMetric } from './ui/runsPage';
@@ -72,7 +72,7 @@ const app = document.querySelector<HTMLElement>('#app')!;
 app.innerHTML = `
   <main id="page"></main>
   <nav class="tabbar" aria-label="Main">
-    <button data-tab="runs">${icons.runs}<span>Runs</span></button>
+    <button data-tab="runs">${icons.runs}<span>Done</span></button>
     <button data-tab="today">${icons.today}<span>Today</span></button>
     <button data-tab="plan">${icons.plan}<span>Plan</span></button>
   </nav>
@@ -121,7 +121,7 @@ function render() {
     content = settingsPageHtml({ zone: state.zone, showMap: state.showMap, drawings: state.drawings, planTrail: state.planTrail, runCount: state.runs.length, planCount: state.plans.length, lastBackup: state.lastBackup, ...state.storage }, now);
     activeTab = 'today';
   } else if (state.statsOpen) {
-    content = statsPageHtml(onlyRuns(state.runs), now, state.statsSlide); // swims don't count in running stats
+    content = statsPageHtml(state.runs, now, state.statsSlide); // swims count in "This year", not in the weeks/bests
     activeTab = 'runs';
   } else if (state.planDraft) {
     content = planFormHtml(state.planDraft, state.planError, now, state.plans);

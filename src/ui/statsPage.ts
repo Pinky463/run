@@ -3,22 +3,24 @@
 
 import type { Run } from '../model/run';
 import { daySquares, personalBests, yearTotals, type DaySquare, type TypeKey } from '../analysis/records';
-import { RUN_TYPES, typeColor } from './colors';
-import { duration, km } from './format';
+import { PLAN_TYPES, typeColor } from './colors';
+import { onlyRuns } from '../analysis/plans';
+import { duration, km, swimCount } from './format';
 import { icons } from './icons';
 
-const TYPE_KEYS: TypeKey[] = [...RUN_TYPES, 'none'];
+const TYPE_KEYS: TypeKey[] = [...PLAN_TYPES, 'none']; // run types, Swim, no type
 const keyColor = (k: TypeKey) => typeColor(k === 'none' ? undefined : k);
 
 export const STATS_SLIDES = ['This year', 'Weeks', 'Bests'];
 
 /**
  * Three pages side by side that you swipe (or tap the pills) through:
- * this year's totals, the last 18 weeks, personal bests.
+ * this year's totals (runs and swims, since 2026-12-11), the last 18 weeks, personal bests (runs only).
  */
-export function statsPageHtml(runs: Run[], now = Date.now(), slide = 0): string {
+export function statsPageHtml(all: Run[], now = Date.now(), slide = 0): string {
   const year = new Date(now).getFullYear();
-  const totals = yearTotals(runs, year);
+  const totals = yearTotals(all, year);
+  const runs = onlyRuns(all);
   const weeks = daySquares(runs, now, 18);
   const runDays = weeks.flat().filter((d) => d.run !== undefined).length;
   const pills = STATS_SLIDES.map(
@@ -31,9 +33,9 @@ export function statsPageHtml(runs: Run[], now = Date.now(), slide = 0): string 
 
     <div class="stats-pager" data-slide="${slide}">
       <section class="stats-slide" aria-label="This year">
-        <p class="stats-kicker">${year} · ${totals.count} run${totals.count === 1 ? '' : 's'}</p>
-        ${totalHtml('Distance', km(totals.distance), 'km', totals.distance, (k) => totals.byType[k]?.distance ?? 0)}
-        ${totalHtml('Time', hoursText(totals.seconds), '', totals.seconds, (k) => totals.byType[k]?.seconds ?? 0)}
+        <p class="stats-kicker">${year} · ${totals.count} run${totals.count === 1 ? '' : 's'}${totals.swims ? ` · ${swimCount(totals.swims)}` : ''}</p>
+        ${totalHtml('Distance', km(totals.distance), 'km', totals.distance, (k) => totals.byType[k]?.distance ?? 0, totals.unknownDistance)}
+        ${totalHtml('Time', hoursText(totals.seconds), '', totals.seconds, (k) => totals.byType[k]?.seconds ?? 0, totals.unknownTime)}
         ${legendHtml(TYPE_KEYS.filter((k) => totals.byType[k]))}
       </section>
 
@@ -58,8 +60,11 @@ function hoursText(seconds: number): string {
   return h ? `${h} h ${m} min` : `${m} min`;
 }
 
-/** A big number with a bar under it, split by run type. */
-function totalHtml(label: string, value: string, unit: string, total: number, part: (k: TypeKey) => number): string {
+/**
+ * A big number with a bar under it, split by type. `unknown`: a swim without this number was
+ * logged, so a small aqua dot after the bar says "a bit more, amount unknown".
+ */
+function totalHtml(label: string, value: string, unit: string, total: number, part: (k: TypeKey) => number, unknown = false): string {
   const segments = total > 0
     ? TYPE_KEYS.map((k) => ({ k, v: part(k) })).filter((x) => x.v > 0)
         .map((x) => `<span style="flex: ${x.v}; background: ${keyColor(x.k)}"></span>`).join('')
@@ -68,7 +73,7 @@ function totalHtml(label: string, value: string, unit: string, total: number, pa
     <div class="total">
       <span class="total-label">${label}</span>
       <span class="total-number">${value}${unit ? `<span class="total-unit"> ${unit}</span>` : ''}</span>
-      <span class="total-bar">${segments}</span>
+      <span class="total-bar-row"><span class="total-bar">${segments}</span>${unknown ? `<span class="more-dot" title="Plus a swim without a ${label === 'Time' ? 'time' : 'distance'}"></span>` : ''}</span>
     </div>`;
 }
 

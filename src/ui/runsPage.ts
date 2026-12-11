@@ -16,15 +16,15 @@ export type ChartMetric = 'distance' | 'time';
 export function runsPageHtml(runs: Run[], now = Date.now(), metric: ChartMetric = 'distance'): string {
   if (runs.length === 0) {
     return `
-      <header class="page-head"><h1>Runs</h1><span class="head-buttons">${swimButton()}${importButton()}</span></header>
+      <header class="page-head"><h1>Done</h1><span class="head-buttons">${swimButton()}${importButton()}</span></header>
       <section class="card empty">
         <p><strong>No runs yet.</strong></p>
         <p class="muted">Export a run as a GPX or FIT file (for example with WorkoutGPX, or from Runna or Garmin), save it to Files, then import it here. You can pick many files at once.</p>
       </section>`;
   }
   return `
-    <header class="page-head"><h1>Runs</h1><span class="head-buttons"><button class="btn btn-light btn-small" data-action="open-stats">Stats</button>${swimButton()}${importButton()}</span></header>
-    ${weekChartHtml(onlyRuns(runs), now, metric)}
+    <header class="page-head"><h1>Done</h1><span class="head-buttons"><button class="btn btn-light btn-small" data-action="open-stats">Stats</button>${swimButton()}${importButton()}</span></header>
+    ${weekChartHtml(runs, now, metric)}
     ${listHtml(runs)}`;
 }
 
@@ -35,9 +35,12 @@ const importButton = () =>
   `<button class="btn btn-primary btn-small" data-action="import">${icons.import}Import</button>`;
 
 /**
- * Distance (or running time) per week for the last 8 weeks. Each run is its
+ * Distance (or time) per week for the last 8 weeks. Each run or swim is its
  * own block in its type colour, stacked; the week's total on top. The two
  * words in the header switch between distance and time.
+ * Swims are in since 2026-12-11: a swim logged without a distance (or without a time)
+ * can't be a block in that view, so its week gets a small aqua dot on top instead
+ * ("there was more, but we don't know how much").
  */
 function weekChartHtml(runs: Run[], now: number, metric: ChartMetric): string {
   const COUNT = 8;
@@ -47,14 +50,14 @@ function weekChartHtml(runs: Run[], now: number, metric: ChartMetric): string {
   const thisMonday = startOfWeek(now);
   const weeks = Array.from({ length: COUNT }, (_, i) => {
     const start = new Date(thisMonday.getFullYear(), thisMonday.getMonth(), thisMonday.getDate() - 7 * (COUNT - 1 - i));
-    return { start, runs: [] as Run[], total: 0 };
+    return { start, runs: [] as Run[], total: 0, unknown: false };
   });
   for (const r of runs) {
     const week = weeks.find((w) => w.start.getTime() === startOfWeek(runDate(r)).getTime());
     if (week && amount(r) > 0) {
       week.runs.push(r);
       week.total += amount(r);
-    }
+    } else if (week && isSwim(r)) week.unknown = true;
   }
   // The scale never goes below 20 km or 2 hours, so a quiet week looks quiet.
   const max = Math.max(metric === 'time' ? 2 : 20, ...weeks.map((w) => w.total));
@@ -70,7 +73,7 @@ function weekChartHtml(runs: Run[], now: number, metric: ChartMetric): string {
         .join('');
       return `
         <div class="stack-col${i === COUNT - 1 ? ' is-current' : ''}">
-          <span class="bar-value">${totalText(w.total)}</span>${blocks}
+          <span class="bar-value">${totalText(w.total)}</span>${w.unknown ? `<span class="stack-more" title="A swim without a ${metric === 'time' ? 'time' : 'distance'}"></span>` : ''}${blocks}
           <span class="bar-label">${label}</span>
         </div>`;
     })

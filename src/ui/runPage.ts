@@ -38,7 +38,7 @@ export function runPageHtml(run: Run, opt: RunPageOptions): string {
     : '';
 
   return `
-    <button class="back" data-action="back">${icons.left}Runs</button>
+    <button class="back" data-action="back">${icons.left}Done</button>
     <header class="run-head">
       <div><h1>${title}</h1><div class="muted">${dateText}${timeText}</div></div>
       ${chip}

@@ -11,7 +11,7 @@
 import type { Run } from '../model/run';
 import type { PlannedRun } from '../model/plan';
 import { dayKey, startOfWeek } from '../analysis/weeks';
-import { isPlanDone, onlyRuns, plansByWeek } from '../analysis/plans';
+import { isPlanDone, plansByWeek } from '../analysis/plans';
 import { isSwim } from '../model/run';
 import { runDate } from '../storage/db';
 import { formatPlanTotal, weekLabel } from './format';
@@ -47,17 +47,10 @@ function smoothPath(pts: [number, number][]): string {
 }
 
 /**
- * The pieces of one week's lane: the week's runs (solid, in date order), then plans without a run yet (soft).
- * Swims are left out of the trail lanes; the week bar on Today shows them (`withSwims`, 2026-12-11).
+ * The pieces of one week's lane (trail) or week bar (Today): the week's runs and swims (solid,
+ * in date order), then plans not done yet (soft). Swims are in since 2026-12-11, sized by time.
  */
-export function weekPieces(
-  allRuns: Run[],
-  allPlans: PlannedRun[],
-  monday: Date,
-  withSwims = false,
-): { km: number; color: string; done: boolean; type?: string }[] {
-  const runs = withSwims ? allRuns : onlyRuns(allRuns);
-  const weekPlans = withSwims ? allPlans : allPlans.filter((p) => !isSwim(p));
+export function weekPieces(runs: Run[], weekPlans: PlannedRun[], monday: Date): { km: number; color: string; done: boolean; type?: string }[] {
   const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
   const weekRuns = runs
     .filter((r) => { const d = dayKey(runDate(r)); return d >= dayKey(monday.getTime()) && d <= dayKey(sunday.getTime()); })
@@ -90,7 +83,7 @@ const minutesToKm = (minutes: number) => (minutes / 30) * 4;
 
 /** Just the bar (no runner): used under the week calendar on Today, swims included. Empty when the week has nothing. */
 export function weekBarHtml(runs: Run[], weekPlans: PlannedRun[], monday: Date): string {
-  const pieces = weekPieces(runs, weekPlans, monday, true);
+  const pieces = weekPieces(runs, weekPlans, monday);
   if (!pieces.length) return '';
   const bits = pieces
     .map((p) => `<span class="trail-piece${p.done ? '' : ' is-planned'}" style="flex: ${p.km}; background: ${p.color}"></span>`)

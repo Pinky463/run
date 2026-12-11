@@ -2475,3 +2475,27 @@ body.is-drag-active {
   background: var(--card);
   resize: vertical;
 }
+
+/* A swim logged without a distance (or time): a small aqua dot = "a bit more, amount unknown" (2026-12-11). */
+.stack-more,
+.more-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--swim);
+}
+
+.stack-more {
+  align-self: center;
+}
+
+.total-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.total-bar-row .total-bar {
+  flex: 1;
+}

@@ -1,6 +1,6 @@
 // Numbers for the Stats page: totals per year, a grid of days, personal bests.
 
-import type { Run, RunType } from '../model/run';
+import { isSwim, type Run, type RunType } from '../model/run';
 import { runDate } from '../storage/db';
 import { buildProfile, timeAt, type Profile } from './profile';
 import { dayKey, startOfWeek } from './weeks';
@@ -10,22 +10,32 @@ export type TypeKey = RunType | 'none';
 
 export interface YearTotals {
   year: number;
+  /** Number of runs. */
   count: number;
+  /** Number of swims (since 2026-12-11 swims count in the distance and time too). */
+  swims: number;
+  /** Swims logged without a distance / without a time: there was more than the totals show. */
+  unknownDistance: boolean;
+  unknownTime: boolean;
   /** Metres. */
   distance: number;
-  /** Running seconds (only runs with times count). */
+  /** Seconds (only runs and swims with times count). */
   seconds: number;
   byType: Partial<Record<TypeKey, { distance: number; seconds: number }>>;
 }
 
 export function yearTotals(runs: Run[], year: number): YearTotals {
-  const out: YearTotals = { year, count: 0, distance: 0, seconds: 0, byType: {} };
+  const out: YearTotals = { year, count: 0, swims: 0, unknownDistance: false, unknownTime: false, distance: 0, seconds: 0, byType: {} };
   for (const r of runs) {
     if (new Date(runDate(r)).getFullYear() !== year) continue;
     const key: TypeKey = r.type ?? 'none';
     const t = (out.byType[key] ??= { distance: 0, seconds: 0 });
     const sec = r.stats.duration ?? 0;
-    out.count++;
+    if (isSwim(r)) {
+      out.swims++;
+      if (!r.stats.distance) out.unknownDistance = true;
+      if (!r.stats.duration) out.unknownTime = true;
+    } else out.count++;
     out.distance += r.stats.distance;
     out.seconds += sec;
     t.distance += r.stats.distance;

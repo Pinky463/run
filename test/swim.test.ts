@@ -130,18 +130,41 @@ describe('swims next to runs', () => {
   });
 });
 
-describe('swims in the week bar under Today’s calendar (2026-12-11)', () => {
+describe('swims in the week bar under Today’s calendar and the trail lanes (2026-12-11)', () => {
   const monday = new Date(2026, 10, 16);
   it('counts a swim by time with the 30 min ≈ 4 km guess, an hour when only metres are known', async () => {
     const { weekPieces } = await import('../src/ui/planTrail');
-    const pieces = weekPieces([swim], [swimPlan('2026-11-18', { minutes: 45 }), swimPlan('2026-11-19', { minutes: undefined, distance: 1.5 })], monday, true);
+    const pieces = weekPieces([swim], [swimPlan('2026-11-18', { minutes: 45 }), swimPlan('2026-11-19', { minutes: undefined, distance: 1.5 })], monday);
     expect(pieces.map((p) => p.km)).toEqual([8, 6, 8]); // logged 60 min, planned 45 min, planned 1.5 km = 1 h
     expect(pieces[0].done).toBe(true);
-    expect(weekPieces([swim], [], monday)).toEqual([]); // the trail lanes still leave swims out
   });
   it('does not mark a planned swim done because of a run that day', async () => {
     const { weekPieces } = await import('../src/ui/planTrail');
-    const pieces = weekPieces([run], [swimPlan('2026-11-20')], monday, true);
+    const pieces = weekPieces([run], [swimPlan('2026-11-20')], monday);
     expect(pieces.filter((p) => !p.done)).toHaveLength(1);
+  });
+});
+
+describe('swims in the charts (2026-12-11)', () => {
+  const now = noon(2026, 10, 24);
+  const noDistance = { ...swim, id: 'swim-2', stats: { distance: 0, duration: 1800 } };
+  it('adds swims as blocks to the weekly chart, with a dot when the distance is unknown', () => {
+    const km = runsPageHtml([swim, noDistance], now);
+    expect(km.match(/class="stack-block"/g)).toHaveLength(1); // only the swim with metres
+    expect(km).toContain('stack-more');
+    const time = runsPageHtml([swim, noDistance], now, 'time');
+    expect(time.match(/class="stack-block"/g)).toHaveLength(2);
+    expect(time).not.toContain('stack-more');
+  });
+  it('counts swims in this year’s distance and time on Stats, not in the weeks', async () => {
+    const { statsPageHtml } = await import('../src/ui/statsPage');
+    const html = statsPageHtml([swim, noDistance, run], now);
+    expect(html).toContain('1 run · 2 swims');
+    expect(html).toContain('more-dot');
+    expect(html).toContain('Swim</span>'); // in the legend
+    expect(html).toContain('Last 18 weeks · 1 run day');
+  });
+  it('calls the tab "Done"', () => {
+    expect(runsPageHtml([run], now)).toContain('<h1>Done</h1>');
   });
 });
