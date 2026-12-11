@@ -17,10 +17,10 @@ import { runDate } from '../storage/db';
 import { formatPlanTotal, weekLabel } from './format';
 import { typeColor } from './colors';
 
-const DAY = 46; // px between two days
+const DAY = 60; // px between two days (was 46; more room so a busy week feels less crowded, 2026-12-11)
 const HEAD = 30; // week header
 const LANE = 28; // the lane (the bar plus a little room)
-const TICKET = 38; // height of a small ticket: fits inside its day (DAY), so the days stay evenly spaced
+const TICKET = 56; // height of a small ticket
 
 /** A small random-number maker that always gives the same numbers for the same seed (mulberry32). */
 function seeded(seedText: string): () => number {
@@ -132,8 +132,8 @@ export function planTrailHtml(runs: Run[], upcoming: PlannedRun[], now: number, 
     }
 
     // The days: in this week only today and later, other weeks all seven. Each day is DAY lower
-    // than the one before. A ticket is smaller than a day (2026-12-11: before, tickets were taller
-    // and pushed busy weeks apart), so plans on days in a row still fit, each in its own day.
+    // than the one before. A ticket (TICKET) fits inside a day, and tickets on days in a row go on
+    // opposite sides of the path (see below), so every day keeps the same spacing.
     const first = isThisWeek ? (new Date(now).getDay() + 6) % 7 : 0;
     const dayY: number[] = [];
     for (let i = first; i < 7; i++) {
