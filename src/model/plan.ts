@@ -15,14 +15,22 @@ export interface PlannedRun {
   type?: RunType;
   /** Set when you tap "Skip" for that day. */
   skipped?: boolean;
-  /** The workout itself (warm-up, intervals, tips), when imported from Zoned (2026-12-11). */
+  /** The workout itself (warm-up, intervals with times and zones), when imported from Zoned (2026-12-11). */
   workout?: PlanWorkout;
 }
 
-/** A workout's text, split into parts: "Warm-up", "Main set", "Cool-down", "Tips"… */
+/** One step of a workout, e.g. 30 seconds fast in zone 5. Repeats are written out one by one. */
+export interface WorkoutStep {
+  name: string;
+  seconds: number;
+  /** Heart-rate zone 1–5, if the workout gives one. */
+  zone?: number;
+  kind: 'warmup' | 'active' | 'rest' | 'cooldown';
+}
+
+/** A planned workout: its steps, and where to read more about it. */
 export interface PlanWorkout {
-  /** What the session is about (a few short paragraphs). */
-  about: string[];
-  /** Each part with its lines, e.g. { title: 'Main set', items: ['2x(12x 30s fast / 30s easy) (Z5)'] }. */
-  parts: { title: string; items: string[] }[];
+  steps: WorkoutStep[];
+  /** A page with the full explanation, e.g. https://zoned.run/workout/VMA-001 */
+  link?: string;
 }

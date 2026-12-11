@@ -44,7 +44,9 @@ export function parseFit(bytes: Uint8Array): ParsedTrack {
   if (withPosition.length === 0) {
     throw new Error(records.length
       ? 'This FIT file has no GPS points (a treadmill or indoor run?), so there is no route to show.'
-      : 'This FIT file has no recorded points.');
+      : messages.workoutStepMesgs?.length
+        ? 'This is a planned workout, not a recorded run. Import it on the Plan page.'
+        : 'This FIT file has no recorded points.');
   }
 
   // Pauses: the timer stops, later starts again. Points recorded while stopped are left out.

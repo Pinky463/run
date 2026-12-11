@@ -2527,21 +2527,77 @@ body.is-drag-active {
   background: var(--heading);
 }
 
-/* A workout imported from Zoned, at the top of the plan form (2026-12-11): plain text, no card. */
-.workout p {
+/* A workout imported from Zoned, at the top of the plan form (2026-12-11): steps with times and zones.
+   Repeats ("12×") have their steps indented next to a thin line. No card, like the rest of the form. */
+.wk-list,
+.wk-list ul {
+  list-style: none;
   margin: 0;
-  color: var(--muted);
-  font-size: 15px;
-  line-height: 1.4;
+  padding: 0;
 }
-.workout h3 {
-  margin: 8px 0 0;
+.wk-step {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 3px 0;
+  font-size: 15px;
+}
+.wk-time {
+  flex: none;
+  min-width: 52px;
+  font-weight: 600;
+  color: var(--heading);
+  font-variant-numeric: tabular-nums;
+}
+.wk-name {
+  flex: 1;
+  min-width: 0;
+}
+/* recovery between reps, warm-up and cool-down: quieter than the efforts */
+.wk-rest,
+.wk-warmup,
+.wk-cooldown {
+  color: var(--muted);
+}
+.wk-rest .wk-time {
+  font-weight: 400;
+  color: var(--muted);
+}
+.wk-between {
+  font-size: 13px;
+}
+.wk-zone {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: var(--tint);
+  color: var(--heading);
+}
+.wk-repeat {
+  display: flex;
+  gap: 8px;
+  margin: 4px 0;
+}
+.wk-count {
+  flex: none;
+  min-width: 30px;
+  padding-top: 3px;
+  font-weight: 700;
   font-size: 15px;
   color: var(--heading);
 }
-.workout ul {
-  margin: 0;
-  padding-left: 18px;
+.wk-repeat > ul {
+  flex: 1;
+  min-width: 0;
+  padding-left: 10px;
+  border-left: 2px solid var(--tint);
+}
+.wk-link {
+  margin-top: 4px;
   font-size: 15px;
-  line-height: 1.4;
+  font-weight: 600;
+  color: var(--plum);
+  text-decoration: none;
 }

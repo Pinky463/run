@@ -1,7 +1,8 @@
 // The Plan page (calendar + upcoming planned runs) and the form to add or edit one.
 
 import type { Run, RunType } from '../model/run';
-import type { PlannedRun, PlanWorkout } from '../model/plan';
+import type { PlannedRun, PlanWorkout, WorkoutStep } from '../model/plan';
+import { groupSteps, isRepeat, stepTime, workoutSeconds, type WorkoutItem } from '../analysis/workout';
 import { dayKey, startOfWeek } from '../analysis/weeks';
 import { isPlanDone, plansByWeek } from '../analysis/plans';
 import { isSwim } from '../model/run';
@@ -20,6 +21,7 @@ export interface PlanDraft {
   minutes: string; // as typed, e.g. "45" (when planned by time)
   name: string; // optional
   type: RunType | '';
+  workout?: PlanWorkout; // imported from Zoned, shown at the top of the form
 }
 
 /** An empty form (optionally on a day already chosen by tapping it). */
@@ -34,9 +36,10 @@ export const draftFor = (p: PlannedRun): PlanDraft => ({
   minutes: p.minutes ? String(p.minutes) : '',
   name: p.name ?? '',
   type: p.type ?? '',
+  workout: p.workout,
 });
 
-/** The Plan page title with its buttons: Import (a Zoned workout, see zonedSession.ts) and + Plan. */
+/** The Plan page title with its buttons: Import (a Zoned workout, see fitWorkout.ts) and + Plan. */
 const planHeadHtml = () =>
   `<header class="page-head"><h1>Plan</h1><span class="head-buttons">` +
   `<button class="btn btn-light btn-small" data-action="import-zoned" aria-label="Import a workout from Zoned">${icons.import}Import</button>` +
@@ -164,17 +167,36 @@ export function planPreviewHtml(draft: PlanDraft, now = Date.now()): string {
 const QUICK_KM = [5, 8, 10, 15, 21.1];
 const QUICK_MIN = [30, 45, 60, 90];
 
-/** The workout from Zoned (what it's about, warm-up, main set, cool-down, tips), read-only. */
-export function workoutHtml(w: PlanWorkout | undefined): string {
-  if (!w) return '';
-  const about = w.about.map((t) => `<p>${esc(t)}</p>`).join('');
-  const parts = w.parts
-    .map((p) => `<h3>${esc(p.title)}</h3><ul>${p.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>`)
+/** One workout step: time, name, zone ("15 min  Progressive jog  Z2"). */
+function stepHtml(s: WorkoutStep, extra = ''): string {
+  return `<li class="wk-step wk-${s.kind}"><span class="wk-time">${stepTime(s.seconds)}</span>` +
+    `<span class="wk-name">${esc(s.name)}${extra}</span>${s.zone ? `<span class="wk-zone">Z${s.zone}</span>` : ''}</li>`;
+}
+
+/** Steps and repeats; a repeat is "12×" with its steps indented and the recovery "between" under them. */
+function workoutItemsHtml(items: WorkoutItem[]): string {
+  return items
+    .map((it) => {
+      if (!isRepeat(it)) return stepHtml(it);
+      const between = it.between
+        .map((b) => (isRepeat(b) ? workoutItemsHtml([b]) : stepHtml(b, ' <span class="wk-between">between</span>')))
+        .join('');
+      return `<li class="wk-repeat"><span class="wk-count">${it.count}×</span><ul>${workoutItemsHtml(it.steps)}${between}</ul></li>`;
+    })
     .join('');
+}
+
+/** The workout from Zoned: its steps with times and zones, and a link to the full explanation. */
+export function workoutHtml(w: PlanWorkout | undefined): string {
+  if (!w?.steps?.length) return '';
+  const link = w.link
+    ? `<a class="wk-link" href="${esc(w.link)}" target="_blank" rel="noopener noreferrer">Read more on Zoned ›</a>`
+    : '';
   return `
       <div class="form-section workout">
-        <div class="form-row"><span class="form-label">Workout</span></div>
-        ${about}${parts}
+        <div class="form-row"><span class="form-label">Workout</span><span class="muted small">${stepTime(workoutSeconds(w.steps))}</span></div>
+        <ul class="wk-list">${workoutItemsHtml(groupSteps(w.steps))}</ul>
+        ${link}
       </div>`;
 }
 
@@ -230,7 +252,7 @@ export function planFormHtml(draft: PlanDraft, error = '', now = Date.now(), pla
     <div id="plan-preview">${planPreviewHtml(draft, now)}</div>
     <form class="plan-form" id="plan-form" data-form="plan" novalidate>
       <!-- A workout imported from Zoned comes first: reading it is why you open it. -->
-      ${workoutHtml(plans.find((p) => p.id === draft.id)?.workout)}
+      ${workoutHtml(draft.workout)}
       <!-- Order: type, distance, then when (the date is usually already picked by tapping a day). -->
       <div class="form-section">
         <div class="form-row">

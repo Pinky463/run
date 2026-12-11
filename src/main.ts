@@ -7,7 +7,7 @@ import { planStore, runStore, settingsStore } from './storage/db';
 import { importFiles, newId, type ImportSummary } from './import/importRuns';
 import { trimEnds, visibleSlice } from './analysis/privacy';
 import { buildProfile } from './analysis/profile';
-import { plansFromZoned, ZonedError } from './import/zonedSession';
+import { workoutSeconds, zonedCode } from './analysis/workout';
 import { backupFileName, BackupError, makeBackup, newItems, parseBackup } from './import/backup';
 import { dayKey, startOfWeek } from './analysis/weeks';
 import { movePlan, planForDay, runDay } from './analysis/plans';
@@ -502,7 +502,7 @@ app.addEventListener('submit', async (e) => {
       name: draft.name.trim() || undefined,
       type: draft.type || undefined,
       skipped: old?.skipped && old.date === draft.date,
-      workout: old?.workout, // the workout text from Zoned stays with the plan
+      workout: draft.workout, // the workout from Zoned stays with the plan
     });
     await reload();
     closeOverlay();
@@ -630,25 +630,32 @@ backupInput.addEventListener('change', async () => {
   await reload();
 });
 
-// Plan → Import: a workout exported from Zoned (zoned.run) as a calendar file. See zonedSession.ts.
-// One workout opens straight away, so you see its intervals and tips (and can change day, type or time).
+// Plan → Import: a workout exported from Zoned (zoned.run) with "Export → Garmin" (a .fit workout file).
+// It opens as a new plan, filled in (name, type, time, the steps), so you only pick the day and add it.
 zonedInput.addEventListener('change', async () => {
   const file = zonedInput.files?.[0];
   zonedInput.value = '';
   if (!file) return;
   try {
-    const added = plansFromZoned(await file.text(), newId);
-    for (const p of added) await planStore.putPlan(p);
-    const first = added[0];
-    const day = new Date(first.date + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-    state.message = added.length === 1
-      ? `<strong>Added${first.name ? ` “${esc(first.name)}”` : ''} to your plan</strong> on ${day}.`
-      : `<strong>Added ${added.length} sessions from Zoned to your plan.</strong>`;
-    await reload();
-    if (added.length === 1) openOverlay(() => (state.planDraft = draftFor(first)));
+    const info = zonedCode(file.name);
+    if (info.bike) throw new Error('This is a bike workout; only runs and swims can be planned here.');
+    const { readFitWorkout } = await import('./parsers/fitWorkout'); // loads the FIT decoder only when needed
+    const { name, steps } = readFitWorkout(new Uint8Array(await file.arrayBuffer()));
+    state.message = '';
+    openOverlay(() => {
+      state.planError = '';
+      state.planDraft = {
+        ...emptyDraft(),
+        by: 'time',
+        minutes: String(Math.round(workoutSeconds(steps) / 60)),
+        name: name ?? '',
+        type: info.type ?? '',
+        workout: { steps, link: info.link },
+      };
+    });
   } catch (err) {
-    state.message = err instanceof ZonedError ? esc(err.message) : `Could not read the file: ${esc((err as Error).message)}`;
-    await reload();
+    state.message = `Could not import the workout: ${esc((err as Error).message)}`;
+    render();
   }
 });
 
