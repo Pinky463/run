@@ -2877,3 +2877,30 @@ body.is-drag-active {
   background: currentColor;
   opacity: 0.4;
 }
+
+/* The Zoned code field in the workout section: "Zoned code  [VMA-001]" */
+.wk-code {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.wk-code input {
+  width: 150px;
+  font: inherit;
+  font-size: 16px; /* 16px: iPhone doesn't zoom in */
+  text-align: right;
+  border: none;
+  border-bottom: 1.5px solid var(--line);
+  background: none;
+  padding: 4px 0;
+  color: var(--heading);
+}
+
+.wk-code input:focus {
+  outline: none;
+  border-bottom-color: var(--heading);
+}

@@ -260,8 +260,12 @@ const TYPE_FOR_CODE: Record<string, RunType | undefined> = {
  * page on zoned.run, and whether it's a bike workout (CYC-…), which we don't plan.
  */
 export function zonedCode(fileName: string): { code?: string; type?: RunType; link?: string; bike: boolean } {
-  const m = /\b([A-Z]{2,3})-(\d{3})\b/.exec(fileName);
+  const m = /\b([A-Za-z]{2,3})-(\d{3})\b/.exec(fileName);
   if (!m) return { bike: false };
-  const code = `${m[1]}-${m[2]}`;
-  return { code, type: TYPE_FOR_CODE[m[1]], link: `https://zoned.run/workout/${code}`, bike: m[1] === 'CYC' };
+  const kind = m[1].toUpperCase();
+  const code = `${kind}-${m[2]}`;
+  return { code, type: TYPE_FOR_CODE[kind], link: `https://zoned.run/workout/${code}`, bike: kind === 'CYC' };
 }
+
+/** The code back from a Zoned link ("https://zoned.run/workout/VMA-001" → "VMA-001"), for the code field. */
+export const codeFromLink = (link: string | undefined) => (link ? zonedCode(link).code ?? '' : '');

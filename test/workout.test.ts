@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addStep, flatSteps, groupTop, moveAt, nextMetres, nextSeconds, removeAt, setCount, starterWorkout, ungroup, updateStep, workoutTotal,
+  addStep, codeFromLink, flatSteps, groupTop, zonedCode, moveAt, nextMetres, nextSeconds, removeAt, setCount, starterWorkout, ungroup, updateStep, workoutTotal,
 } from '../src/analysis/workout';
 import type { WorkoutItem, WorkoutStep } from '../src/model/plan';
 import { emptyDraft, planFormHtml, planPageHtml } from '../src/ui/planPage';
@@ -49,6 +49,21 @@ describe('workout builder edits', () => {
   it('steps − / + in sensible amounts', () => {
     expect([nextSeconds(60, 1), nextSeconds(120, -1), nextSeconds(120, 1), nextSeconds(1200, -1), nextSeconds(1200, 1), nextSeconds(15, -1)]).toEqual([75, 105, 180, 1140, 1500, 15]);
     expect([nextMetres(400, 1), nextMetres(1000, -1), nextMetres(1000, 1), nextMetres(100, -1)]).toEqual([500, 900, 1250, 100]);
+  });
+});
+
+describe('Zoned code typed by hand', () => {
+  it('turns a code or a pasted link into the Zoned page, any capitals', () => {
+    expect(zonedCode('vma-001').link).toBe('https://zoned.run/workout/VMA-001');
+    expect(zonedCode('https://zoned.run/workout/TMP-004').code).toBe('TMP-004');
+    expect(codeFromLink('https://zoned.run/workout/LR-002')).toBe('LR-002');
+    expect(zonedCode('hello').link).toBeUndefined();
+  });
+
+  it('shows the code field with the code of the link', () => {
+    const html = planFormHtml({ ...emptyDraft(), workout: { items: starterWorkout(), link: 'https://zoned.run/workout/VMA-001' } }, '', 0, []);
+    expect(html).toContain('data-wk-code type="text" value="VMA-001"');
+    expect(html).toContain('Read more on Zoned ›');
   });
 });
 

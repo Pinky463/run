@@ -545,7 +545,7 @@ app.addEventListener('click', async (e) => {
 // Enter in a workout block's name field: just close the keyboard (don't save the whole plan).
 app.addEventListener('keydown', (e) => {
   const input = e.target as HTMLElement;
-  if (e.key === 'Enter' && input.dataset?.wkName !== undefined) {
+  if (e.key === 'Enter' && (input.dataset?.wkName !== undefined || input.dataset?.wkCode !== undefined)) {
     e.preventDefault();
     input.blur();
   }
@@ -626,6 +626,20 @@ app.addEventListener('input', (e) => {
     state.planDraft.workout = { ...state.planDraft.workout, items: updateStep(state.planDraft.workout.items, state.planDraft.wk.sel, { name: input.value }) };
     return;
   }
+  // The Zoned code field (e.g. VMA-001, or a pasted zoned.run link): updates the "Read more on Zoned"
+  // link right away, without redrawing the form (a redraw could swallow a tap on "Add to plan").
+  // If the plan has no type yet, the code picks it (VMA → Intervals…).
+  if (input.dataset.wkCode !== undefined && state.planDraft?.workout) {
+    const info = zonedCode(input.value);
+    state.planDraft.workout = { ...state.planDraft.workout, link: info.link };
+    page.querySelector('.wk-link')?.remove();
+    if (info.link) input.closest('.wk-code')!.insertAdjacentHTML('afterend', `<a class="wk-link" href="${info.link}" target="_blank" rel="noopener noreferrer">Read more on Zoned ›</a>`);
+    const form = input.form;
+    const typeRadio = form?.querySelector<HTMLInputElement>(`input[name="type"][value="${info.type}"]`);
+    if (form && info.type && !new FormData(form).get('type') && typeRadio) typeRadio.checked = true;
+    if (form) updatePlanForm(form);
+    return;
+  }
   const planForm = input.form?.dataset.form === 'plan' ? input.form : null; // (the name field is outside the <form>, linked to it)
   if (planForm) updatePlanForm(planForm);
 });
@@ -686,6 +700,7 @@ function updatePlanForm(form: HTMLFormElement) {
 }
 app.addEventListener('change', async (e) => {
   const input = e.target as HTMLInputElement;
+
   // Plan form: picking Swim on a form without an amount yet switches to 60 minutes (swims are planned by time).
   if (input.name === 'type' && input.value === 'Swim' && input.form?.dataset.form === 'plan' && state.planDraft) {
     const draft = readPlanForm(input.form);

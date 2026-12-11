@@ -2,7 +2,7 @@
 
 import type { Run, RunType } from '../model/run';
 import type { PlannedRun, PlanWorkout, WorkoutStep } from '../model/plan';
-import { isRepeat, KIND_LABEL, drawSeconds, stepAmount, stepName, workoutItems, workoutTotal, type WorkoutItem } from '../analysis/workout';
+import { codeFromLink, isRepeat, KIND_LABEL, drawSeconds, stepAmount, stepName, workoutItems, workoutTotal, type WorkoutItem } from '../analysis/workout';
 import { workoutBarsHtml } from './workoutBars';
 import { dayKey, startOfWeek } from '../analysis/weeks';
 import { isPlanDone, plansByWeek } from '../analysis/plans';
@@ -277,11 +277,16 @@ export function workoutHtml(w: PlanWorkout | undefined, ui: WorkoutUi = {}, type
         </div>`
     : `<button type="button" class="link wk-add" data-action="wk-add" data-path="">+ Add block</button>`;
   const link = w.link ? `<a class="wk-link" href="${esc(w.link)}" target="_blank" rel="noopener noreferrer">Read more on Zoned ›</a>` : '';
+  // The Zoned code (e.g. VMA-001, or a pasted zoned.run link): gives the "Read more" link.
+  const code = ui.select
+    ? ''
+    : `<label class="wk-code"><span>Zoned code</span><input data-wk-code type="text" value="${esc(codeFromLink(w.link))}" placeholder="e.g. VMA-001" maxlength="200" autocomplete="off" autocapitalize="characters" enterkeyhint="done"></label>`;
   return `
       <div class="form-section workout" style="--bar: ${type ? typeColor(type) : 'var(--heading)'}">
         <div class="form-row"><span class="form-label">Workout</span><span class="muted small">${workoutTotal(items)} · <button type="button" class="link" data-action="wk-select">${ui.select ? 'Cancel' : 'Select'}</button></span></div>
         <div class="wk-lane">${itemsHtml(items, '', ui)}</div>
         ${bottom}
+        ${code}
         ${link}
         ${ui.select ? '' : '<button type="button" class="link muted wk-remove" data-action="wk-clear">Remove workout</button>'}
       </div>`;
