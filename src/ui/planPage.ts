@@ -1,7 +1,7 @@
 // The Plan page (calendar + upcoming planned runs) and the form to add or edit one.
 
 import type { Run, RunType } from '../model/run';
-import type { PlannedRun } from '../model/plan';
+import type { PlannedRun, PlanWorkout } from '../model/plan';
 import { dayKey, startOfWeek } from '../analysis/weeks';
 import { isPlanDone, plansByWeek } from '../analysis/plans';
 import { isSwim } from '../model/run';
@@ -36,10 +36,10 @@ export const draftFor = (p: PlannedRun): PlanDraft => ({
   type: p.type ?? '',
 });
 
-/** The Plan page title with its buttons: Import (a Zoned plan, see zonedPlan.ts) and + Plan. */
+/** The Plan page title with its buttons: Import (a Zoned workout, see zonedSession.ts) and + Plan. */
 const planHeadHtml = () =>
   `<header class="page-head"><h1>Plan</h1><span class="head-buttons">` +
-  `<button class="btn btn-light btn-small" data-action="import-zoned" aria-label="Import a plan from Zoned">${icons.import}Import</button>` +
+  `<button class="btn btn-light btn-small" data-action="import-zoned" aria-label="Import a workout from Zoned">${icons.import}Import</button>` +
   `<button class="btn btn-primary btn-small" data-action="new-plan">+ Plan</button></span></header>`;
 
 export function planPageHtml(
@@ -164,6 +164,20 @@ export function planPreviewHtml(draft: PlanDraft, now = Date.now()): string {
 const QUICK_KM = [5, 8, 10, 15, 21.1];
 const QUICK_MIN = [30, 45, 60, 90];
 
+/** The workout from Zoned (what it's about, warm-up, main set, cool-down, tips), read-only. */
+export function workoutHtml(w: PlanWorkout | undefined): string {
+  if (!w) return '';
+  const about = w.about.map((t) => `<p>${esc(t)}</p>`).join('');
+  const parts = w.parts
+    .map((p) => `<h3>${esc(p.title)}</h3><ul>${p.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>`)
+    .join('');
+  return `
+      <div class="form-section workout">
+        <div class="form-row"><span class="form-label">Workout</span></div>
+        ${about}${parts}
+      </div>`;
+}
+
 export function planFormHtml(draft: PlanDraft, error = '', now = Date.now(), plans: PlannedRun[] = []): string {
   // The next 14 days to tap; days with another plan get a dot in its colour.
   const today = new Date(now);
@@ -215,6 +229,8 @@ export function planFormHtml(draft: PlanDraft, error = '', now = Date.now(), pla
     <input class="name-field" id="plan-name" form="plan-form" type="text" name="name" value="${esc(draft.name)}" placeholder="Add a name" aria-label="Name (optional)" maxlength="60" autocomplete="off">
     <div id="plan-preview">${planPreviewHtml(draft, now)}</div>
     <form class="plan-form" id="plan-form" data-form="plan" novalidate>
+      <!-- A workout imported from Zoned comes first: reading it is why you open it. -->
+      ${workoutHtml(plans.find((p) => p.id === draft.id)?.workout)}
       <!-- Order: type, distance, then when (the date is usually already picked by tapping a day). -->
       <div class="form-section">
         <div class="form-row">

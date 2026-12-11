@@ -7,7 +7,7 @@ import { planStore, runStore, settingsStore } from './storage/db';
 import { importFiles, newId, type ImportSummary } from './import/importRuns';
 import { trimEnds, visibleSlice } from './analysis/privacy';
 import { buildProfile } from './analysis/profile';
-import { plansFromZoned, ZonedError } from './import/zonedPlan';
+import { plansFromZoned, ZonedError } from './import/zonedSession';
 import { backupFileName, BackupError, makeBackup, newItems, parseBackup } from './import/backup';
 import { dayKey, startOfWeek } from './analysis/weeks';
 import { movePlan, planForDay, runDay } from './analysis/plans';
@@ -502,6 +502,7 @@ app.addEventListener('submit', async (e) => {
       name: draft.name.trim() || undefined,
       type: draft.type || undefined,
       skipped: old?.skipped && old.date === draft.date,
+      workout: old?.workout, // the workout text from Zoned stays with the plan
     });
     await reload();
     closeOverlay();
@@ -629,34 +630,26 @@ backupInput.addEventListener('change', async () => {
   await reload();
 });
 
-// Plan → Import: a training plan exported from Zoned (zoned.run) as JSON. See zonedPlan.ts.
+// Plan → Import: a workout exported from Zoned (zoned.run) as a calendar file. See zonedSession.ts.
+// One workout opens straight away, so you see its intervals and tips (and can change day, type or time).
 zonedInput.addEventListener('change', async () => {
   const file = zonedInput.files?.[0];
   zonedInput.value = '';
   if (!file) return;
   try {
-    const z = plansFromZoned(await file.text(), state.plans, Date.now(), newId);
-    const left = [
-      z.taken && `${z.taken} on days that already have a plan`,
-      z.past && `${z.past} in the past`,
-      z.other && `${z.other} that aren’t a run or swim`,
-    ].filter(Boolean);
-    const leftOut = left.length ? ` Left out: ${left.join(', ')}.` : '';
-    if (!z.plans.length) {
-      state.message = `<strong>Nothing to add from this Zoned plan.</strong>${leftOut}`;
-    } else {
-      const n = z.plans.length;
-      const from = new Date(z.plans[0].date + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-      const to = new Date(z.plans[n - 1].date + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-      const question = `Add ${n} planned activit${n === 1 ? 'y' : 'ies'}${z.name ? ` from “${z.name}”` : ''} (${from} – ${to})?${leftOut}`;
-      if (!confirm(question)) return;
-      for (const p of z.plans) await planStore.putPlan(p);
-      state.message = `<strong>Added ${n} planned activit${n === 1 ? 'y' : 'ies'} from Zoned.</strong>${leftOut}`;
-    }
+    const added = plansFromZoned(await file.text(), newId);
+    for (const p of added) await planStore.putPlan(p);
+    const first = added[0];
+    const day = new Date(first.date + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+    state.message = added.length === 1
+      ? `<strong>Added${first.name ? ` “${esc(first.name)}”` : ''} to your plan</strong> on ${day}.`
+      : `<strong>Added ${added.length} sessions from Zoned to your plan.</strong>`;
+    await reload();
+    if (added.length === 1) openOverlay(() => (state.planDraft = draftFor(first)));
   } catch (err) {
-    state.message = err instanceof ZonedError ? esc(err.message) : `Could not read the plan: ${esc((err as Error).message)}`;
+    state.message = err instanceof ZonedError ? esc(err.message) : `Could not read the file: ${esc((err as Error).message)}`;
+    await reload();
   }
-  await reload();
 });
 
 fileInput.addEventListener('change', async () => {
