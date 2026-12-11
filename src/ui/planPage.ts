@@ -36,6 +36,12 @@ export const draftFor = (p: PlannedRun): PlanDraft => ({
   type: p.type ?? '',
 });
 
+/** The Plan page title with its buttons: Import (a Zoned plan, see zonedPlan.ts) and + Plan. */
+const planHeadHtml = () =>
+  `<header class="page-head"><h1>Plan</h1><span class="head-buttons">` +
+  `<button class="btn btn-light btn-small" data-action="import-zoned" aria-label="Import a plan from Zoned">${icons.import}Import</button>` +
+  `<button class="btn btn-primary btn-small" data-action="new-plan">+ Plan</button></span></header>`;
+
 export function planPageHtml(
   runs: Run[],
   plans: PlannedRun[],
@@ -49,7 +55,7 @@ export function planPageHtml(
     // The plans as a trail map (see planTrail.ts).
     const ticket = (p: PlannedRun) => trailTicketHtml(p, today, isPlanDone(runs, p));
     return `
-    <header class="page-head"><h1>Plan</h1><button class="btn btn-primary btn-small" data-action="new-plan">+ Plan</button></header>
+    ${planHeadHtml()}
     ${calendarHtml({ id: 'plan', look: 'detailed', view, runs, plans, now })}
     ${planTrailHtml(runs, upcoming, now, ticket)}`;
   }
@@ -63,7 +69,7 @@ export function planPageHtml(
     })
     .join('');
   return `
-    <header class="page-head"><h1>Plan</h1><button class="btn btn-primary btn-small" data-action="new-plan">+ Plan</button></header>
+    ${planHeadHtml()}
     ${calendarHtml({ id: 'plan', look: 'detailed', view, runs, plans, now })}
     ${upcoming.length ? weeks : `<p class="card empty muted">Nothing planned yet. Tap a day in the calendar or “+ Plan” to add one.</p>`}`;
 }

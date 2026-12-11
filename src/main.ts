@@ -7,6 +7,7 @@ import { planStore, runStore, settingsStore } from './storage/db';
 import { importFiles, newId, type ImportSummary } from './import/importRuns';
 import { trimEnds, visibleSlice } from './analysis/privacy';
 import { buildProfile } from './analysis/profile';
+import { plansFromZoned, ZonedError } from './import/zonedPlan';
 import { backupFileName, BackupError, makeBackup, newItems, parseBackup } from './import/backup';
 import { dayKey, startOfWeek } from './analysis/weeks';
 import { movePlan, planForDay, runDay } from './analysis/plans';
@@ -75,12 +76,14 @@ app.innerHTML = `
     <button data-tab="plan">${icons.plan}<span>Plan</span></button>
   </nav>
   <input id="file-input" type="file" multiple hidden>
-  <input id="backup-input" type="file" hidden>`;
+  <input id="backup-input" type="file" hidden>
+  <input id="zoned-input" type="file" hidden>`;
 // Note: no `accept=".gpx"` on purpose: iPhone's file picker sometimes greys out .gpx files when it's set.
 
 const page = app.querySelector<HTMLElement>('#page')!;
 const fileInput = app.querySelector<HTMLInputElement>('#file-input')!;
 const backupInput = app.querySelector<HTMLInputElement>('#backup-input')!;
+const zonedInput = app.querySelector<HTMLInputElement>('#zoned-input')!; // a plan exported from Zoned
 let routeMap: RouteMap | undefined;
 let replay: Replay | undefined;
 
@@ -254,6 +257,9 @@ app.addEventListener('click', async (e) => {
   switch (el.dataset.action) {
     case 'import':
       fileInput.click();
+      break;
+    case 'import-zoned':
+      zonedInput.click();
       break;
     case 'dismiss':
       state.message = '';
@@ -620,6 +626,36 @@ backupInput.addEventListener('change', async () => {
     state.message = err instanceof BackupError ? esc(err.message) : `Could not read the backup: ${esc((err as Error).message)}`;
   }
   await refreshStorageInfo();
+  await reload();
+});
+
+// Plan → Import: a training plan exported from Zoned (zoned.run) as JSON. See zonedPlan.ts.
+zonedInput.addEventListener('change', async () => {
+  const file = zonedInput.files?.[0];
+  zonedInput.value = '';
+  if (!file) return;
+  try {
+    const z = plansFromZoned(await file.text(), state.plans, Date.now(), newId);
+    const left = [
+      z.taken && `${z.taken} on days that already have a plan`,
+      z.past && `${z.past} in the past`,
+      z.other && `${z.other} that aren’t a run or swim`,
+    ].filter(Boolean);
+    const leftOut = left.length ? ` Left out: ${left.join(', ')}.` : '';
+    if (!z.plans.length) {
+      state.message = `<strong>Nothing to add from this Zoned plan.</strong>${leftOut}`;
+    } else {
+      const n = z.plans.length;
+      const from = new Date(z.plans[0].date + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+      const to = new Date(z.plans[n - 1].date + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+      const question = `Add ${n} planned activit${n === 1 ? 'y' : 'ies'}${z.name ? ` from “${z.name}”` : ''} (${from} – ${to})?${leftOut}`;
+      if (!confirm(question)) return;
+      for (const p of z.plans) await planStore.putPlan(p);
+      state.message = `<strong>Added ${n} planned activit${n === 1 ? 'y' : 'ies'} from Zoned.</strong>${leftOut}`;
+    }
+  } catch (err) {
+    state.message = err instanceof ZonedError ? esc(err.message) : `Could not read the plan: ${esc((err as Error).message)}`;
+  }
   await reload();
 });
 
