@@ -52,19 +52,22 @@ describe('Zoned workout (Garmin .fit) import', () => {
     expect([stepTime(30), stepTime(900), stepTime(90)]).toEqual(['30 s', '15 min', '1:30']);
   });
 
-  it('shows the steps and the link at the top of the plan form, and keeps them in an edited plan', () => {
+  it('shows the workout as an editable lane at the top of the plan form, with the link', () => {
     const steps = readFitWorkout(classic3030()).steps;
-    const draft = { ...emptyDraft(), by: 'time' as const, minutes: '56', name: 'Classic 30/30', type: 'Intervals' as const, workout: { steps, link: 'https://zoned.run/workout/VMA-001' } };
+    const workout = { items: groupSteps(steps), link: 'https://zoned.run/workout/VMA-001' };
+    const draft = { ...emptyDraft(), by: 'time' as const, minutes: '56', name: 'Classic 30/30', type: 'Intervals' as const, workout };
     const html = planFormHtml(draft, '', new Date(2026, 11, 11).getTime(), []);
-    expect(html).toContain('<span class="wk-count">12×</span>');
-    expect(html).toContain('<span class="wk-count">2×</span>');
-    expect(html).toContain('<span class="wk-time">30 s</span><span class="wk-name">30s VO2max</span><span class="wk-zone">Z5</span>');
+    expect(html).toContain('<b>12×</b>');
+    expect(html).toContain('<b>2×</b>');
+    expect(html).toContain('<b>30 s</b> 30s VO2max');
     expect(html).toContain('href="https://zoned.run/workout/VMA-001" target="_blank" rel="noopener noreferrer">Read more on Zoned ›</a>');
     expect(html.indexOf('class="form-section workout"')).toBeLessThan(html.indexOf('plan-type-label'));
-    // a saved plan opened again keeps its workout
-    const plan = { id: 'p', date: '2026-12-14', distance: 0, minutes: 56, workout: draft.workout };
-    expect(draftFor(plan).workout).toBe(draft.workout);
-    expect(planFormHtml(emptyDraft(), '', 0, [])).not.toContain('form-section workout');
     expect(planPageHtml([], [], { year: 2026, month: 11, open: true }, 0)).toContain('data-action="import-zoned"');
+  });
+
+  it('opens plans imported before the builder (flat steps) as grouped blocks', () => {
+    const steps = readFitWorkout(classic3030()).steps;
+    const old = { id: 'p', date: '2026-12-14', distance: 0, minutes: 56, workout: { steps, link: 'x' } as any };
+    expect(draftFor(old).workout).toEqual({ items: groupSteps(steps), link: 'x' });
   });
 });

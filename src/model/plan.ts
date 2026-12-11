@@ -19,18 +19,34 @@ export interface PlannedRun {
   workout?: PlanWorkout;
 }
 
-/** One step of a workout, e.g. 30 seconds fast in zone 5. Repeats are written out one by one. */
+/** One block of a workout, e.g. 3 minutes hard in zone 4, or 400 m hard. */
 export interface WorkoutStep {
+  /** Optional name ("Hill", "Strides"); without one the kind is shown ("Hard"). */
   name: string;
+  /** How long, in seconds (0 when the block is a distance). */
   seconds: number;
-  /** Heart-rate zone 1–5, if the workout gives one. */
+  /** A distance instead, in metres (since 2026-12-11, for blocks you make yourself). */
+  metres?: number;
+  /** Heart-rate zone 1–5, if wanted. */
   zone?: number;
   kind: 'warmup' | 'active' | 'rest' | 'cooldown';
 }
 
-/** A planned workout: its steps, and where to read more about it. */
+/** Blocks done `count` times; `between` goes between the repeats, not after the last (Zoned writes those). */
+export interface WorkoutRepeat {
+  count: number;
+  steps: WorkoutItem[];
+  between: WorkoutItem[];
+}
+
+/** A block, or a repeat box (which can hold blocks and other repeat boxes). */
+export type WorkoutItem = WorkoutStep | WorkoutRepeat;
+
+/** A planned workout: its blocks and repeats, and where to read more about it. */
 export interface PlanWorkout {
-  steps: WorkoutStep[];
+  items: WorkoutItem[];
   /** A page with the full explanation, e.g. https://zoned.run/workout/VMA-001 */
   link?: string;
+  /** Old shape (Zoned imports of 11 Dec 2026, before the builder): every step written out. Read by `workoutItems`. */
+  steps?: WorkoutStep[];
 }

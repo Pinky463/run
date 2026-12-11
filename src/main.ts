@@ -7,7 +7,11 @@ import { planStore, runStore, settingsStore } from './storage/db';
 import { importFiles, newId, type ImportSummary } from './import/importRuns';
 import { trimEnds, visibleSlice } from './analysis/privacy';
 import { buildProfile } from './analysis/profile';
-import { workoutSeconds, zonedCode } from './analysis/workout';
+import {
+  addStep, flatSteps, groupSteps, groupTop, itemAt, moveAt, nextMetres, nextSeconds, removeAt, setCount, starterWorkout,
+  ungroup, updateStep, workoutMetres, workoutSeconds, zonedCode,
+} from './analysis/workout';
+import type { WorkoutItem, WorkoutStep } from './model/plan';
 import { backupFileName, BackupError, makeBackup, newItems, parseBackup } from './import/backup';
 import { dayKey, startOfWeek } from './analysis/weeks';
 import { movePlan, planForDay, runDay } from './analysis/plans';
@@ -418,6 +422,100 @@ app.addEventListener('click', async (e) => {
       updatePlanForm(form);
       break;
     }
+    // ---- the workout builder in the plan form (see workoutHtml in planPage.ts) ----
+    case 'wk-start':
+      editWorkout((d) => {
+        d.workout = { items: starterWorkout() };
+        d.wk = {};
+      });
+      break;
+    case 'wk-clear':
+      if (confirm('Remove this workout from the plan?')) editWorkout((d) => {
+        d.workout = undefined;
+        d.wk = {};
+      });
+      break;
+    case 'wk-pick': // tap a block: open (or close) its editor
+      editWorkout((d) => {
+        d.wk = { sel: d.wk?.sel === el.dataset.path ? undefined : el.dataset.path };
+      });
+      break;
+    case 'wk-done':
+      editWorkout((d) => {
+        d.wk = {};
+      });
+      break;
+    case 'wk-kind':
+      editSelected(() => ({ kind: el.dataset.kind as WorkoutStep['kind'] }));
+      break;
+    case 'wk-zone':
+      editSelected(() => ({ zone: Number(el.dataset.zone) || undefined }));
+      break;
+    case 'wk-unit': // Time | Distance for this block
+      editSelected((s) => (el.dataset.unit === 'dist' ? { metres: s.metres || 400 } : { metres: undefined, seconds: s.seconds || 180 }));
+      break;
+    case 'wk-amount': {
+      const dir = el.dataset.step === '1' ? 1 : -1;
+      editSelected((s) => (s.metres ? { metres: nextMetres(s.metres, dir) } : { seconds: nextSeconds(s.seconds, dir) }));
+      break;
+    }
+    case 'wk-move':
+      editWorkout((d) => {
+        const moved = moveAt(d.workout!.items, d.wk!.sel!, el.dataset.step === '1' ? 1 : -1);
+        d.workout = { ...d.workout!, items: moved.items };
+        d.wk = { sel: moved.path };
+      });
+      break;
+    case 'wk-delete':
+      editWorkout((d) => {
+        d.workout = { ...d.workout!, items: removeAt(d.workout!.items, d.wk!.sel!) };
+        d.wk = {};
+      });
+      break;
+    case 'wk-add': // + Add block (at the end, or at the end of a repeat box); its editor opens
+      editWorkout((d) => {
+        const added = addStep(d.workout!.items, el.dataset.path ?? '', { name: '', seconds: 300, kind: 'active' });
+        d.workout = { ...d.workout!, items: added.items };
+        d.wk = { sel: added.path };
+      });
+      break;
+    case 'wk-select': // Select mode on/off
+      editWorkout((d) => {
+        d.wk = d.wk?.select ? {} : { select: true, checked: [], count: d.wk?.count ?? 6 };
+      });
+      break;
+    case 'wk-check':
+      editWorkout((d) => {
+        const i = Number(el.dataset.i);
+        const checked = d.wk?.checked ?? [];
+        d.wk = { ...d.wk, checked: checked.includes(i) ? checked.filter((x) => x !== i) : [...checked, i] };
+      });
+      break;
+    case 'wk-rep-count':
+      editWorkout((d) => {
+        d.wk = { ...d.wk, count: Math.min(99, Math.max(2, (d.wk?.count ?? 6) + Number(el.dataset.step))) };
+      });
+      break;
+    case 'wk-group': // the ticked blocks (from the first to the last) become a repeat box
+      editWorkout((d) => {
+        d.workout = { ...d.workout!, items: groupTop(d.workout!.items, d.wk?.checked ?? [], d.wk?.count ?? 6) };
+        d.wk = {};
+      });
+      break;
+    case 'wk-count': {
+      const path = el.dataset.path!;
+      editWorkout((d) => {
+        const box = itemAt(d.workout!.items, path) as { count: number };
+        d.workout = { ...d.workout!, items: setCount(d.workout!.items, path, box.count + Number(el.dataset.step)) };
+      });
+      break;
+    }
+    case 'wk-ungroup':
+      editWorkout((d) => {
+        d.workout = { ...d.workout!, items: ungroup(d.workout!.items, el.dataset.path!) };
+        d.wk = {};
+      });
+      break;
     case 'plan-by': {
       // "Distance | Time": keep what was typed, then redraw the form with the other field.
       const form = page.querySelector<HTMLFormElement>('form[data-form="plan"]');
@@ -441,6 +539,15 @@ app.addEventListener('click', async (e) => {
       }
       break;
     }
+  }
+});
+
+// Enter in a workout block's name field: just close the keyboard (don't save the whole plan).
+app.addEventListener('keydown', (e) => {
+  const input = e.target as HTMLElement;
+  if (e.key === 'Enter' && input.dataset?.wkName !== undefined) {
+    e.preventDefault();
+    input.blur();
   }
 });
 
@@ -514,9 +621,44 @@ app.addEventListener('submit', async (e) => {
 app.addEventListener('input', (e) => {
   const input = e.target as HTMLInputElement;
   if (input.id === 'zone') page.querySelector('#zone-out')!.textContent = `${input.value} m`;
+  // A block's name in the workout builder: saved in the draft as you type (no redraw, so the keyboard stays).
+  if (input.dataset.wkName !== undefined && state.planDraft?.workout && state.planDraft.wk?.sel) {
+    state.planDraft.workout = { ...state.planDraft.workout, items: updateStep(state.planDraft.workout.items, state.planDraft.wk.sel, { name: input.value }) };
+    return;
+  }
   const planForm = input.form?.dataset.form === 'plan' ? input.form : null; // (the name field is outside the <form>, linked to it)
   if (planForm) updatePlanForm(planForm);
 });
+
+/**
+ * A change in the workout builder: keep what's typed in the form, change the draft, fit the plan's
+ * time or distance to the workout, and redraw.
+ */
+function editWorkout(change: (d: PlanDraft) => void) {
+  const form = page.querySelector<HTMLFormElement>('form[data-form="plan"]');
+  if (!form || !state.planDraft) return;
+  state.planDraft = readPlanForm(form);
+  change(state.planDraft);
+  fitAmountToWorkout(state.planDraft);
+  render();
+}
+
+/** Changes the block whose editor is open. */
+function editSelected(change: (s: WorkoutStep) => Partial<WorkoutStep>) {
+  editWorkout((d) => {
+    const path = d.wk?.sel;
+    const step = path && d.workout ? (itemAt(d.workout.items, path) as WorkoutStep | undefined) : undefined;
+    if (step) d.workout = { ...d.workout!, items: updateStep(d.workout!.items, path!, change(step)) };
+  });
+}
+
+/** The plan's time (or distance) follows the workout: all blocks timed → minutes; all distances → km; mixed → left alone. */
+function fitAmountToWorkout(d: PlanDraft) {
+  const steps = flatSteps(d.workout?.items ?? ([] as WorkoutItem[]));
+  if (!steps.length) return;
+  if (steps.every((s) => !s.metres)) Object.assign(d, { by: 'time', minutes: String(Math.round(workoutSeconds(steps) / 60)) });
+  else if (steps.every((s) => s.metres)) Object.assign(d, { by: 'km', distance: String(+(workoutMetres(steps) / 1000).toFixed(1)) });
+}
 
 /** What's filled in in the plan form right now (the field that isn't shown keeps its last value). */
 function readPlanForm(form: HTMLFormElement): PlanDraft {
@@ -650,7 +792,7 @@ zonedInput.addEventListener('change', async () => {
         minutes: String(Math.round(workoutSeconds(steps) / 60)),
         name: name ?? '',
         type: info.type ?? '',
-        workout: { steps, link: info.link },
+        workout: { items: groupSteps(steps), link: info.link }, // repeats grouped back into boxes
       };
     });
   } catch (err) {

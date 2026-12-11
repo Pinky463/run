@@ -1,5 +1,7 @@
 // The Today page: today's planned run (large), the calendar, the coming 7 days, and the last run.
 
+import { workoutBarsHtml } from './workoutBars';
+import { workoutItems } from '../analysis/workout';
 import { isSwim, type Run, type RunType } from '../model/run';
 import type { PlannedRun } from '../model/plan';
 import { dayKey } from '../analysis/weeks';
@@ -118,6 +120,7 @@ function heroHtml(plan: PlannedRun | undefined, run: Run | undefined, drawings: 
       <button class="hero-edit" data-action="edit-plan" data-id="${plan.id}">
         <span class="hero-label">${run ? 'Done' : 'Planned'}${isToday ? ' today' : ` · ${dayName}`}</span>
         ${heroAmount(amount.num, amount.unit, plan.type, plan.name)}
+        ${plan.workout ? workoutBarsHtml(workoutItems(plan.workout), 'currentColor') /* the workout's small bars */ : ''}
       </button>
       <div class="hero-tear" aria-hidden="true"><span></span></div>
       ${bottom}

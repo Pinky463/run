@@ -2,7 +2,8 @@
 
 import type { Run, RunType } from '../model/run';
 import type { PlannedRun, PlanWorkout, WorkoutStep } from '../model/plan';
-import { groupSteps, isRepeat, stepTime, workoutSeconds, type WorkoutItem } from '../analysis/workout';
+import { isRepeat, KIND_LABEL, drawSeconds, stepAmount, stepName, workoutItems, workoutTotal, type WorkoutItem } from '../analysis/workout';
+import { workoutBarsHtml } from './workoutBars';
 import { dayKey, startOfWeek } from '../analysis/weeks';
 import { isPlanDone, plansByWeek } from '../analysis/plans';
 import { isSwim } from '../model/run';
@@ -21,7 +22,16 @@ export interface PlanDraft {
   minutes: string; // as typed, e.g. "45" (when planned by time)
   name: string; // optional
   type: RunType | '';
-  workout?: PlanWorkout; // imported from Zoned, shown at the top of the form
+  workout?: PlanWorkout; // made in the builder or imported from Zoned, shown at the top of the form
+  wk?: WorkoutUi; // the builder's state on screen (not saved)
+}
+
+/** The workout builder's state on screen: the block being changed, or "Select" mode with the ticked blocks. */
+export interface WorkoutUi {
+  sel?: string; // path of the block being changed (see analysis/workout.ts)
+  select?: boolean; // "Select" mode: tick top-level blocks, then make them a repeat
+  checked?: number[];
+  count?: number; // "Repeat 6×" in Select mode
 }
 
 /** An empty form (optionally on a day already chosen by tapping it). */
@@ -36,7 +46,7 @@ export const draftFor = (p: PlannedRun): PlanDraft => ({
   minutes: p.minutes ? String(p.minutes) : '',
   name: p.name ?? '',
   type: p.type ?? '',
-  workout: p.workout,
+  workout: p.workout ? { items: workoutItems(p.workout), link: p.workout.link } : undefined, // (old imports are converted)
 });
 
 /** The Plan page title with its buttons: Import (a Zoned workout, see fitWorkout.ts) and + Plan. */
@@ -106,7 +116,7 @@ function planRowHtml(p: PlannedRun, today: string, done: boolean): string {
   else if (p.skipped) sub += ' · skipped';
   return `
     <li><button class="card plan-row plan-ticket${done || p.skipped ? ' is-past' : ''}" data-action="edit-plan" data-id="${p.id}"
-        style="${ticketVars(p.type)}">${ticketInner(planAmount(p), p.name ? esc(p.name) : dateText(p.date), sub, p.type)}</button></li>`;
+        style="${ticketVars(p.type)}">${ticketInner(planAmount(p), p.name ? esc(p.name) : dateText(p.date), sub, p.type, ticketBars(p.workout, p.type))}</button></li>`;
 }
 
 /** A small ticket for the trail map: the type moves into the second line ("In 2 days · Tempo"). */
@@ -145,11 +155,11 @@ const ticketVars = ticketStyle;
  * tear line with a notch at the top and bottom, then the date, a short
  * "Today / In 5 days" line, and the type.
  */
-function ticketInner(amount: { num: string; unit: string }, title: string, sub: string, type?: RunType): string {
+function ticketInner(amount: { num: string; unit: string }, title: string, sub: string, type?: RunType, bars = ''): string {
   return `
       <span class="ticket-stub"><span class="stub-km">${amount.num}</span><span class="stub-unit">${amount.unit}</span></span>
       <span class="ticket-tear" aria-hidden="true"></span>
-      <span class="run-text"><span class="ticket-date">${title}</span><span class="muted small">${sub}</span></span>
+      <span class="run-text"><span class="ticket-date">${title}</span><span class="muted small">${sub}</span>${bars}</span>
       ${type ? `<span class="ticket-type">${type}</span>` : ''}`;
 }
 
@@ -161,44 +171,128 @@ export function planPreviewHtml(draft: PlanDraft, now = Date.now()): string {
   const name = draft.name.trim();
   const title = name ? esc(name) : valid ? dateText(draft.date) : 'Pick a day';
   const sub = valid ? (name ? shortDay(draft.date) : relativeDay(draft.date, dayKey(now))) : '';
-  return `<div class="card plan-ticket ticket-preview" style="${ticketVars(draft.type || undefined)}">${ticketInner(amount, title, sub, draft.type || undefined)}</div>`;
+  const type = draft.type || undefined;
+  return `<div class="card plan-ticket ticket-preview" style="${ticketVars(type)}">${ticketInner(amount, title, sub, type, ticketBars(draft.workout, type))}</div>`;
 }
 
 const QUICK_KM = [5, 8, 10, 15, 21.1];
 const QUICK_MIN = [30, 45, 60, 90];
 
-/** One workout step: time, name, zone ("15 min  Progressive jog  Z2"). */
-function stepHtml(s: WorkoutStep, extra = ''): string {
-  return `<li class="wk-step wk-${s.kind}"><span class="wk-time">${stepTime(s.seconds)}</span>` +
-    `<span class="wk-name">${esc(s.name)}${extra}</span>${s.zone ? `<span class="wk-zone">Z${s.zone}</span>` : ''}</li>`;
+/** The workout's small bars on a white ticket: hard blocks in the type colour (near-black without a type). */
+const ticketBars = (w: PlanWorkout | undefined, type?: RunType) => (w ? workoutBarsHtml(workoutItems(w), type ? typeColor(type) : 'var(--heading)') : '');
+
+// ---- The workout builder (canvas rows "Interval workouts" C + "how to add repeats" 3, 2026-12-11) ----
+// A lane of blocks from top to bottom: height = time, width = zone. Tap a block to change it.
+// "Select" → tick blocks → "Repeat 6×" → Done puts them in a repeat box (+/− for the count).
+
+/** Block width per zone, in % of the lane (no zone = 60%). */
+const ZONE_W = [60, 42, 54, 68, 84, 100];
+
+/** One block in the lane: its bar, "3 min Hard", the zone; in Select mode a tick box (top level only). */
+function blockHtml(s: WorkoutStep, path: string, ui: WorkoutUi, top?: number, between = false): string {
+  const h = Math.min(90, Math.round(26 + (drawSeconds(s) / 60) * 2.2));
+  const checkable = ui.select && top !== undefined;
+  const checked = checkable && ui.checked?.includes(top!);
+  const selected = !ui.select && ui.sel === path;
+  const action = checkable ? `data-action="wk-check" data-i="${top}"` : ui.select ? 'disabled' : `data-action="wk-pick" data-path="${path}"`;
+  return `
+        <button type="button" class="wk-row${selected ? ' is-selected' : ''}" ${action}>
+          <span class="wk-bar-col"><span class="wk-bar k-${s.kind}" style="width: ${ZONE_W[s.zone ?? 0]}%; height: ${h}px"></span></span>
+          <span class="wk-label k-${s.kind}"><b>${stepAmount(s)}</b> ${esc(stepName(s))}${between ? ' <span class="wk-between">between</span>' : ''}</span>
+          ${s.zone ? `<span class="wk-zone">Z${s.zone}</span>` : ''}
+          ${checkable ? `<span class="wk-check${checked ? ' is-on' : ''}" aria-hidden="true">${checked ? '✓' : ''}</span>` : ''}
+        </button>${selected ? editorHtml(s) : ''}`;
 }
 
-/** Steps and repeats; a repeat is "12×" with its steps indented and the recovery "between" under them. */
-function workoutItemsHtml(items: WorkoutItem[]): string {
+/** A list of blocks and repeat boxes. `box` = the path of the box they're in ('' = top level). */
+function itemsHtml(items: WorkoutItem[], box: string, ui: WorkoutUi, part: 's' | 'b' = 's'): string {
   return items
-    .map((it) => {
-      if (!isRepeat(it)) return stepHtml(it);
-      const between = it.between
-        .map((b) => (isRepeat(b) ? workoutItemsHtml([b]) : stepHtml(b, ' <span class="wk-between">between</span>')))
-        .join('');
-      return `<li class="wk-repeat"><span class="wk-count">${it.count}×</span><ul>${workoutItemsHtml(it.steps)}${between}</ul></li>`;
+    .map((it, i) => {
+      const path = box ? `${box}.${part}${i}` : String(i);
+      const top = box ? undefined : i;
+      if (!isRepeat(it)) return blockHtml(it, path, ui, top, part === 'b');
+      const checked = ui.select && top !== undefined && ui.checked?.includes(top);
+      const links = ui.select
+        ? ''
+        : `<div class="wk-rep-links"><button type="button" class="link" data-action="wk-add" data-path="${path}">+ Add to repeat</button>` +
+          `<button type="button" class="link muted" data-action="wk-ungroup" data-path="${path}">Ungroup</button></div>`;
+      return `
+        <div class="wk-rep">
+          <div class="wk-rep-count">
+            <button type="button" class="step-btn small" data-action="wk-count" data-path="${path}" data-step="1" aria-label="One more repeat">+</button>
+            <b>${it.count}×</b>
+            <button type="button" class="step-btn small" data-action="wk-count" data-path="${path}" data-step="-1" aria-label="One repeat less">−</button>
+          </div>
+          <div class="wk-rep-box">${itemsHtml(it.steps, path, ui)}${itemsHtml(it.between, path, ui, 'b')}${links}</div>
+          ${top !== undefined && ui.select ? `<button type="button" class="wk-check${checked ? ' is-on' : ''}" data-action="wk-check" data-i="${top}" aria-label="Select this repeat">${checked ? '✓' : ''}</button>` : ''}
+        </div>`;
     })
     .join('');
 }
 
-/** The workout from Zoned: its steps with times and zones, and a link to the full explanation. */
-export function workoutHtml(w: PlanWorkout | undefined): string {
-  if (!w?.steps?.length) return '';
-  const link = w.link
-    ? `<a class="wk-link" href="${esc(w.link)}" target="_blank" rel="noopener noreferrer">Read more on Zoned ›</a>`
-    : '';
+/** Changing one block: kind, time or distance, zone, name; move, delete, done. */
+function editorHtml(s: WorkoutStep): string {
+  const kinds = (Object.keys(KIND_LABEL) as WorkoutStep['kind'][])
+    .map((k) => `<button type="button" class="wk-chip${s.kind === k ? ' is-on' : ''}" data-action="wk-kind" data-kind="${k}">${KIND_LABEL[k]}</button>`)
+    .join('');
+  const unit = (u: 'time' | 'dist', text: string) =>
+    `<button type="button" class="metric-switch${(u === 'dist') === !!s.metres ? ' is-active' : ''}" data-action="wk-unit" data-unit="${u}">${text}</button>`;
+  const zones = [0, 1, 2, 3, 4, 5]
+    .map((z) => `<button type="button" class="wk-zone-pick${(s.zone ?? 0) === z ? ' is-on' : ''}" data-action="wk-zone" data-zone="${z}" aria-label="${z ? `Zone ${z}` : 'No zone'}">${z || '–'}</button>`)
+    .join('');
   return `
-      <div class="form-section workout">
-        <div class="form-row"><span class="form-label">Workout</span><span class="muted small">${stepTime(workoutSeconds(w.steps))}</span></div>
-        <ul class="wk-list">${workoutItemsHtml(groupSteps(w.steps))}</ul>
+        <div class="wk-editor">
+          <div class="wk-chips">${kinds}</div>
+          <div class="form-row">
+            <span class="form-label plan-by">${unit('time', 'Time')}${unit('dist', 'Distance')}</span>
+            <div class="km-stepper">
+              <button type="button" class="step-btn" data-action="wk-amount" data-step="-1" aria-label="Less">−</button>
+              <span class="wk-amount">${stepAmount(s)}</span>
+              <button type="button" class="step-btn" data-action="wk-amount" data-step="1" aria-label="More">+</button>
+            </div>
+          </div>
+          <div class="form-row"><span class="form-label">Zone</span><span class="wk-zones">${zones}</span></div>
+          <input class="wk-name" data-wk-name type="text" value="${esc(s.name)}" placeholder="Name (optional), e.g. Hill" maxlength="40" autocomplete="off" enterkeyhint="done">
+          <div class="wk-editor-actions">
+            <button type="button" class="link" data-action="wk-move" data-step="-1">↑ Up</button>
+            <button type="button" class="link" data-action="wk-move" data-step="1">↓ Down</button>
+            <button type="button" class="link muted" data-action="wk-delete">Delete</button>
+            <button type="button" class="link wk-done" data-action="wk-done">Done</button>
+          </div>
+        </div>`;
+}
+
+/** The Workout section: the lane, + Add block, Select mode, the Zoned link. Without a workout: "+ Add". */
+export function workoutHtml(w: PlanWorkout | undefined, ui: WorkoutUi = {}, type?: RunType): string {
+  if (!w) return '';
+  const items = workoutItems(w);
+  const n = ui.checked?.length ?? 0;
+  const bottom = ui.select
+    ? `<div class="wk-select-bar">
+          <span>${n ? `${n} selected` : 'Tick what to repeat'}</span>
+          <span class="wk-select-count">
+            <button type="button" data-action="wk-rep-count" data-step="-1" aria-label="One repeat less">−</button><b>${ui.count ?? 6}×</b><button type="button" data-action="wk-rep-count" data-step="1" aria-label="One repeat more">+</button>
+          </span>
+          <button type="button" class="wk-group" data-action="wk-group"${n ? '' : ' disabled'}>Repeat</button>
+        </div>`
+    : `<button type="button" class="link wk-add" data-action="wk-add" data-path="">+ Add block</button>`;
+  const link = w.link ? `<a class="wk-link" href="${esc(w.link)}" target="_blank" rel="noopener noreferrer">Read more on Zoned ›</a>` : '';
+  return `
+      <div class="form-section workout" style="--bar: ${type ? typeColor(type) : 'var(--heading)'}">
+        <div class="form-row"><span class="form-label">Workout</span><span class="muted small">${workoutTotal(items)} · <button type="button" class="link" data-action="wk-select">${ui.select ? 'Cancel' : 'Select'}</button></span></div>
+        <div class="wk-lane">${itemsHtml(items, '', ui)}</div>
+        ${bottom}
         ${link}
+        ${ui.select ? '' : '<button type="button" class="link muted wk-remove" data-action="wk-clear">Remove workout</button>'}
       </div>`;
 }
+
+/** Without a workout: a small row at the end of the form to start one. */
+const addWorkoutHtml = () => `
+      <div class="form-section">
+        <div class="form-row"><span class="form-label">Workout</span><button type="button" class="link" data-action="wk-start">+ Add</button></div>
+        <p class="muted small wk-hint">Warm-up, intervals, cool-down… with times or distances.</p>
+      </div>`;
 
 export function planFormHtml(draft: PlanDraft, error = '', now = Date.now(), plans: PlannedRun[] = []): string {
   // The next 14 days to tap; days with another plan get a dot in its colour.
@@ -252,7 +346,7 @@ export function planFormHtml(draft: PlanDraft, error = '', now = Date.now(), pla
     <div id="plan-preview">${planPreviewHtml(draft, now)}</div>
     <form class="plan-form" id="plan-form" data-form="plan" novalidate>
       <!-- A workout imported from Zoned comes first: reading it is why you open it. -->
-      ${workoutHtml(draft.workout)}
+      ${workoutHtml(draft.workout, draft.wk, draft.type || undefined)}
       <!-- Order: type, distance, then when (the date is usually already picked by tapping a day). -->
       <div class="form-section">
         <div class="form-row">
@@ -276,6 +370,7 @@ export function planFormHtml(draft: PlanDraft, error = '', now = Date.now(), pla
         </div>
         <div class="day-chips">${dayChips}</div>
       </div>
+      ${draft.workout ? '' : addWorkoutHtml()}
       ${error ? `<p class="form-error" role="alert">${esc(error)}</p>` : ''}
       <button class="btn btn-primary btn-save" type="submit">${draft.id ? 'Save changes' : 'Add to plan'}</button>
       ${draft.id ? `<button class="btn btn-danger" type="button" data-action="delete-plan">Delete planned activity</button>` : ''}

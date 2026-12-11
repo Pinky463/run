@@ -2527,45 +2527,81 @@ body.is-drag-active {
   background: var(--heading);
 }
 
-/* A workout imported from Zoned, at the top of the plan form (2026-12-11): steps with times and zones.
-   Repeats ("12×") have their steps indented next to a thin line. No card, like the rest of the form. */
-.wk-list,
-.wk-list ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.wk-step {
+/* ---- The workout builder in the plan form (2026-12-11; canvas "Interval workouts" C + "repeats" 3) ----
+   A lane from top to bottom: each block is a bar (height = time, width = zone) with its text next to
+   it. Hard blocks in the run's colour (--bar), easy ones lighter, warm-up and cool-down grey. */
+.wk-lane {
   display: flex;
-  align-items: baseline;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wk-row {
+  display: flex;
+  align-items: center;
   gap: 10px;
-  padding: 3px 0;
-  font-size: 15px;
+  width: 100%;
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
 }
-.wk-time {
+
+.wk-row:disabled {
+  opacity: 1;
+}
+
+.wk-bar-col {
+  width: 96px;
   flex: none;
-  min-width: 52px;
-  font-weight: 600;
-  color: var(--heading);
-  font-variant-numeric: tabular-nums;
+  display: flex;
 }
-.wk-name {
+
+.wk-bar {
+  display: block;
+  border-radius: 7px;
+  background: var(--bar);
+}
+
+.wk-bar.k-rest {
+  opacity: 0.4;
+}
+
+.wk-bar.k-warmup,
+.wk-bar.k-cooldown {
+  background: var(--untyped);
+}
+
+/* the block being changed gets a dark ring */
+.wk-row.is-selected .wk-bar {
+  box-shadow: 0 0 0 2.5px var(--heading);
+}
+
+.wk-label {
   flex: 1;
   min-width: 0;
-}
-/* recovery between reps, warm-up and cool-down: quieter than the efforts */
-.wk-rest,
-.wk-warmup,
-.wk-cooldown {
+  font-size: 14px;
   color: var(--muted);
 }
-.wk-rest .wk-time {
-  font-weight: 400;
-  color: var(--muted);
+
+.wk-label b {
+  font-weight: 600;
 }
+
+.wk-label.k-active {
+  color: var(--heading);
+}
+
+.wk-label.k-active b {
+  font-weight: 700;
+}
+
 .wk-between {
-  font-size: 13px;
+  font-size: 12px;
 }
+
 .wk-zone {
   flex: none;
   font-size: 12px;
@@ -2575,29 +2611,269 @@ body.is-drag-active {
   background: var(--tint);
   color: var(--heading);
 }
-.wk-repeat {
+
+/* Select mode: a tick box after each top-level block or repeat box */
+.wk-check {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: none;
+  padding: 0;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  background: none;
+  color: #fff;
+  font-size: 14px;
   display: flex;
-  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+
+.wk-check.is-on {
+  background: var(--heading);
+  box-shadow: none;
+}
+
+.wk-rep .wk-check {
+  align-self: center;
+}
+
+/* A repeat box: the count with + and − on the left, a bracket along its blocks. */
+.wk-rep {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
   margin: 4px 0;
 }
-.wk-count {
+
+.wk-rep-count {
+  width: 36px;
   flex: none;
-  min-width: 30px;
-  padding-top: 3px;
-  font-weight: 700;
-  font-size: 15px;
-  color: var(--heading);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 17px;
 }
-.wk-repeat > ul {
+
+.step-btn.small {
+  width: 28px;
+  height: 28px;
+  font-size: 16px;
+}
+
+.wk-rep-box {
   flex: 1;
   min-width: 0;
-  padding-left: 10px;
-  border-left: 2px solid var(--tint);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 2.5px solid var(--plum);
+  border-right: none;
+  border-radius: 12px 0 0 12px;
+  padding: 6px 0 6px 8px;
 }
+
+.wk-rep-box .wk-bar-col {
+  width: 80px;
+}
+
+.wk-rep-links {
+  display: flex;
+  gap: 16px;
+  font-size: 13px;
+  padding-top: 2px;
+}
+
+/* The editor under a tapped block */
+.wk-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 4px 0 8px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+.wk-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wk-chip {
+  border: none;
+  border-radius: 99px;
+  padding: 7px 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--tint);
+  color: var(--heading);
+}
+
+.wk-chip.is-on {
+  background: var(--heading);
+  color: #fff;
+}
+
+.wk-amount {
+  min-width: 64px;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--heading);
+}
+
+.wk-zones {
+  display: flex;
+  gap: 4px;
+}
+
+.wk-zone-pick {
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 8px;
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--tint);
+  color: var(--muted);
+}
+
+.wk-zone-pick.is-on {
+  background: var(--heading);
+  color: #fff;
+}
+
+.wk-name {
+  font: inherit;
+  font-size: 16px; /* 16px: iPhone doesn't zoom in */
+  border: none;
+  border-bottom: 1.5px solid var(--line);
+  background: none;
+  padding: 6px 0;
+  color: var(--heading);
+}
+
+.wk-name:focus {
+  outline: none;
+  border-bottom-color: var(--heading);
+}
+
+.wk-editor-actions {
+  display: flex;
+  gap: 18px;
+  font-size: 15px;
+}
+
+.wk-editor-actions .wk-done {
+  margin-left: auto;
+  font-weight: 700;
+}
+
+.wk-add,
 .wk-link {
-  margin-top: 4px;
+  align-self: flex-start;
   font-size: 15px;
   font-weight: 600;
+}
+
+.wk-link {
   color: var(--plum);
   text-decoration: none;
+}
+
+.wk-remove {
+  align-self: flex-start;
+  font-size: 13px;
+}
+
+.wk-hint {
+  margin: -2px 0 0;
+}
+
+/* Select mode's bar: "2 selected  − 6× +  Repeat" */
+.wk-select-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px 10px 14px;
+  border-radius: 16px;
+  background: var(--heading);
+  color: #fff;
+  font-size: 14px;
+}
+
+.wk-select-bar > span:first-child {
+  flex: 1;
+}
+
+.wk-select-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 6px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.wk-select-count button,
+.wk-group {
+  border: none;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  padding: 2px 6px;
+}
+
+.wk-group {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.wk-group:disabled {
+  opacity: 0.4;
+}
+
+/* The small bars of a workout on a ticket (workoutBars.ts) */
+.wk-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  height: 16px;
+  margin-top: 6px;
+}
+
+.wk-bars span {
+  min-width: 1px;
+  border-radius: 2px 2px 1px 1px;
+  background: var(--bar);
+}
+
+.wk-bars .k-rest {
+  opacity: 0.35;
+}
+
+.wk-bars .k-warmup,
+.wk-bars .k-cooldown {
+  background: var(--untyped);
+}
+
+/* on Today's coloured card: everything in the card's text colour, warm-up/cool-down softer */
+.hero .wk-bars {
+  height: 20px;
+  margin-top: 10px;
+}
+
+.hero .wk-bars .k-warmup,
+.hero .wk-bars .k-cooldown {
+  background: currentColor;
+  opacity: 0.4;
 }
