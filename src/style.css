@@ -1499,40 +1499,58 @@ body.is-drag-active {
   width: 196px;
 }
 
-/* A smaller ticket than in the list; the type sits in the second line. */
+/* A smaller ticket than in the list; the type sits in the second line.
+   38 px tall (2026-12-11, was 56): it fits inside the 46 px of its day on the trail, so a busy
+   week doesn't get crowded or stretched. */
 .trail-plan {
   width: 100%;
-  min-height: 56px;
+  height: 38px;
   border: none;
+  border-radius: 11px;
   text-align: left;
 }
 
 .trail-plan .ticket-stub {
-  width: 50px;
-  padding: 8px 0;
+  width: 44px;
+  padding: 0;
+  line-height: 1;
 }
 
 .trail-plan .stub-km {
-  font-size: 18px;
+  font-size: 16px;
+}
+
+.trail-plan .stub-unit {
+  font-size: 10px;
 }
 
 .trail-plan .ticket-tear {
-  margin: 7px 0;
+  margin: 5px 0;
 }
 
 .trail-plan .run-text {
-  padding: 8px 0 8px 10px;
+  min-width: 0;
+  padding: 0 8px 0 9px;
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  justify-content: center;
+  gap: 0;
+  line-height: 1.2;
+}
+
+.trail-plan .ticket-date,
+.trail-plan .run-text .small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .trail-plan .ticket-date {
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .trail-plan .run-text .small {
-  font-size: 12px;
+  font-size: 11px;
 }
 
 .ticket-type-inline {

@@ -20,7 +20,7 @@ import { typeColor } from './colors';
 const DAY = 46; // px between two days
 const HEAD = 30; // week header
 const LANE = 28; // the lane (the bar plus a little room)
-const TICKET = 56; // height of a small ticket
+const TICKET = 38; // height of a small ticket: fits inside its day (DAY), so the days stay evenly spaced
 
 /** A small random-number maker that always gives the same numbers for the same seed (mulberry32). */
 function seeded(seedText: string): () => number {
@@ -132,13 +132,12 @@ export function planTrailHtml(runs: Run[], upcoming: PlannedRun[], now: number, 
     }
 
     // The days: in this week only today and later, other weeks all seven. Each day is DAY lower
-    // than the one before, but a day with a plan right after another plan's day gets a bit more
-    // room, so the two tickets don't overlap.
+    // than the one before. A ticket is smaller than a day (2026-12-11: before, tickets were taller
+    // and pushed busy weeks apart), so plans on days in a row still fit, each in its own day.
     const first = isThisWeek ? (new Date(now).getDay() + 6) % 7 : 0;
-    const planned = new Set(w.plans.map((p) => (new Date(p.date + 'T12:00').getDay() + 6) % 7));
     const dayY: number[] = [];
     for (let i = first; i < 7; i++) {
-      dayY[i] = i === first ? y + 30 : dayY[i - 1] + (planned.has(i) && planned.has(i - 1) ? TICKET + 10 : DAY);
+      dayY[i] = i === first ? y + 30 : dayY[i - 1] + DAY;
       // The whole width of the day is a button: tap = plan a run that day; also a drop area
       // when dragging a ticket (data-date, see calendarDrag.ts). The letter sits on the left.
       const date = dayKey(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i).getTime());
