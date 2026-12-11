@@ -1,5 +1,7 @@
 // Turning numbers and dates into text. Metric units throughout.
 
+import type { Run } from '../model/run';
+
 /** Makes text from a file safe to put into HTML (a run name could contain "<script>"). */
 export function esc(text: string): string {
   return text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -46,6 +48,35 @@ export const planAmountText = (p: { distance: number; minutes?: number }) => {
 export function formatPlanTotal(km: number, minutes: number): string {
   if (minutes && !km) return `${minutes} min`;
   return minutes ? `${formatPlanKm(km)} km + ${minutes} min` : `${formatPlanKm(km)} km`;
+}
+
+/** A planned total with swims counted apart: "13 km · 2 swims", "2 swims", "13 km + 45 min". */
+export function formatPlanTotalWithSwims(km: number, minutes: number, swims: number): string {
+  const run = km || minutes ? formatPlanTotal(km, minutes) : '';
+  return [run, swims ? swimCount(swims) : ''].filter(Boolean).join(' · ') || formatPlanTotal(0, 0);
+}
+
+/** "1 swim", "3 swims" */
+export const swimCount = (n: number) => `${n} swim${n === 1 ? '' : 's'}`;
+
+/**
+ * The main number of a logged swim, split like a ticket stub: "60" + "min",
+ * or "1500" + "m" when only the distance was logged.
+ */
+export function swimAmount(r: Run): { num: string; unit: string } {
+  if (r.stats.duration) return { num: String(Math.round(r.stats.duration / 60)), unit: 'min' };
+  return { num: String(Math.round(r.stats.distance)), unit: 'm' };
+}
+
+/** The rest of a swim's facts: "1500 m · 2:04/100 m" (only what was logged). */
+export function swimFacts(r: Run, withMinutes = false): string {
+  const { distance, duration: secs } = r.stats;
+  const parts = [
+    withMinutes && secs ? `${Math.round(secs / 60)} min` : '',
+    distance > 0 && (secs || withMinutes) ? `${Math.round(distance)} m` : '',
+    distance > 0 && secs ? `${pace((secs / distance) * 100)}/100 m` : '',
+  ];
+  return parts.filter(Boolean).join(' · ');
 }
 
 /** "Sat 5 Dec" */

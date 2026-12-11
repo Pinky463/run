@@ -15,6 +15,7 @@ const INK_HEX: Record<RunType | 'none', string> = {
   Tempo: '#4d0f49',
   Intervals: '#a8331f',
   Event: '#8a5600',
+  Swim: '#0e6f7c',
   none: '#6f6862',
 };
 export const typeInkHex = (t?: RunType) => INK_HEX[t ?? 'none'];
@@ -22,7 +23,11 @@ export const typeInkHex = (t?: RunType) => INK_HEX[t ?? 'none'];
 /** Text colour that reads well on top of the fill colour. */
 export const typeOnColor = (t?: RunType) => (t === 'Tempo' || t === 'Intervals' ? '#ffffff' : '#111111');
 
+/** The run types (for runs). */
 export const RUN_TYPES: RunType[] = ['Easy', 'Long', 'Tempo', 'Intervals', 'Event'];
+
+/** What you can plan: the run types plus a swim. */
+export const PLAN_TYPES: RunType[] = [...RUN_TYPES, 'Swim'];
 
 /** CSS variables for a ticket; without a type the stub stays white with dark text. */
 export const ticketStyle = (t?: RunType) =>
@@ -40,6 +45,7 @@ const TONES: Record<RunType, [string, string]> = {
   Tempo: ['#a46ca0', '#e7cfe5'],
   Intervals: ['#e08a78', '#f6d0c7'],
   Event: ['#b86f00', '#ffe3a3'],
+  Swim: ['#0e6f7c', '#cdeff4'],
 };
 const MIXED = ['#ffffff', 'var(--tempo)', 'var(--intervals)', 'var(--event)', 'var(--long)'];
 

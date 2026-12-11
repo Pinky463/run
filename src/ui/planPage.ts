@@ -3,10 +3,11 @@
 import type { Run, RunType } from '../model/run';
 import type { PlannedRun } from '../model/plan';
 import { dayKey, startOfWeek } from '../analysis/weeks';
-import { plansByWeek, runsOnDay } from '../analysis/plans';
+import { isPlanDone, plansByWeek } from '../analysis/plans';
+import { isSwim } from '../model/run';
 import { calendarHtml, type CalendarView } from './calendar';
-import { esc, formatPlanKm, formatPlanTotal, planAmount, weekLabel } from './format';
-import { RUN_TYPES, ticketStyle, typeColor } from './colors';
+import { esc, formatPlanKm, formatPlanTotalWithSwims, planAmount, weekLabel } from './format';
+import { PLAN_TYPES, ticketStyle, typeColor } from './colors';
 import { icons } from './icons';
 import { planTrailHtml } from './planTrail';
 
@@ -46,7 +47,7 @@ export function planPageHtml(
   const upcoming = plans.filter((p) => p.date >= today);
   if (trail && upcoming.length) {
     // The plans as a trail map (see planTrail.ts).
-    const ticket = (p: PlannedRun) => trailTicketHtml(p, today, runsOnDay(runs, p.date).length > 0);
+    const ticket = (p: PlannedRun) => trailTicketHtml(p, today, isPlanDone(runs, p));
     return `
     <header class="page-head"><h1>Plan</h1><button class="btn btn-primary btn-small" data-action="new-plan">+ Plan run</button></header>
     ${calendarHtml({ id: 'plan', look: 'detailed', view, runs, plans, now })}
@@ -55,9 +56,9 @@ export function planPageHtml(
   const thisMonday = startOfWeek(now).getTime();
   const weeks = plansByWeek(upcoming)
     .map((w) => {
-      const rows = w.plans.map((p) => planRowHtml(p, today, runsOnDay(runs, p.date).length > 0)).join('');
+      const rows = w.plans.map((p) => planRowHtml(p, today, isPlanDone(runs, p))).join('');
       return `
-        <div class="row-between list-head"><strong>${weekLabel(w.start, thisMonday)}</strong><span class="muted small">${formatPlanTotal(w.km, w.minutes)}</span></div>
+        <div class="row-between list-head"><strong>${weekLabel(w.start, thisMonday)}</strong><span class="muted small">${formatPlanTotalWithSwims(w.km, w.minutes, w.swims)}</span></div>
         <ul class="plan-list">${rows}</ul>`;
     })
     .join('');
@@ -76,13 +77,16 @@ export function comingUpHtml(runs: Run[], plans: PlannedRun[], now = Date.now())
   const d = new Date(now);
   const last = dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7));
   const soon = plans.filter((p) => p.date > today && p.date <= last && !p.skipped);
-  const km = soon.reduce((s, p) => s + p.distance, 0);
-  const minutes = soon.reduce((s, p) => s + (p.minutes ?? 0), 0);
-  const head = `<div class="row-between list-head"><strong>Coming up</strong><span class="muted small">${soon.length ? formatPlanTotal(km, minutes) : ''}</span></div>`;
+  // Running km/minutes, with planned swims counted apart ("14 km · 2 swims").
+  const runPlans = soon.filter((p) => !isSwim(p));
+  const km = runPlans.reduce((s, p) => s + p.distance, 0);
+  const minutes = runPlans.reduce((s, p) => s + (p.minutes ?? 0), 0);
+  const total = formatPlanTotalWithSwims(km, minutes, soon.length - runPlans.length);
+  const head = `<div class="row-between list-head"><strong>Coming up</strong><span class="muted small">${soon.length ? total : ''}</span></div>`;
   if (!soon.length) {
     return `${head}<p class="muted small coming-empty">Nothing planned for the next 7 days. <button class="link" data-action="new-plan">Plan a run ›</button></p>`;
   }
-  const rows = soon.map((p) => planRowHtml(p, today, runsOnDay(runs, p.date).length > 0)).join('');
+  const rows = soon.map((p) => planRowHtml(p, today, isPlanDone(runs, p))).join('');
   return `${head}<ul class="plan-list">${rows}</ul>`;
 }
 
@@ -187,7 +191,8 @@ export function planFormHtml(draft: PlanDraft, error = '', now = Date.now(), pla
             <button type="button" class="step-btn" data-action="km-step" data-step="0.5" aria-label="Half a kilometre more">+</button>`;
 
   // Type: small colour squares; the ring marks the chosen one, its name shows on the right.
-  const typeSquares = (['', ...RUN_TYPES] as (RunType | '')[])
+  // Swim (2026-12-11) is the last square; picking it on an empty form switches to 60 minutes.
+  const typeSquares = (['', ...PLAN_TYPES] as (RunType | '')[])
     .map((t) => `
         <label class="type-choice">
           <span class="type-square${t ? '' : ' is-none'}" style="${t ? `--c: ${typeColor(t)}` : ''}">

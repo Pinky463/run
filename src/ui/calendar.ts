@@ -6,8 +6,9 @@
 import type { Run } from '../model/run';
 import type { PlannedRun } from '../model/plan';
 import { dayKey, monthGrid, startOfWeek, weekDays } from '../analysis/weeks';
-import { runDay } from '../analysis/plans';
-import { formatPlanTotal, km, monthTitle, planAmountText, shortDate, weekLabel } from './format';
+import { onlyRuns, onlySwims, runDay } from '../analysis/plans';
+import { isSwim } from '../model/run';
+import { formatPlanTotal, km, monthTitle, planAmountText, shortDate, swimCount, weekLabel } from './format';
 import { typeColor, typeOnColor } from './colors';
 import { icons } from './icons';
 import { weekBarHtml } from './planTrail';
@@ -64,8 +65,12 @@ export function calendarHtml({ id, look, view, runs, plans, now, picked }: Calen
   // Folded: a line under the days with the km. A week still to come: the planned km. This week
   // or an earlier one: km run "of" the km planned (just the km run when nothing was planned).
   const shownWeek = new Set(days.map(dayKey));
-  const ranKm = runs.filter((r) => shownWeek.has(runDay(r))).reduce((s, r) => s + r.stats.distance, 0);
-  const weekPlans = plans.filter((p) => shownWeek.has(p.date) && !p.skipped);
+  // Swims never add to the km; they are counted apart ("1 of 3 swims").
+  const ranKm = onlyRuns(runs).filter((r) => shownWeek.has(runDay(r))).reduce((s, r) => s + r.stats.distance, 0);
+  const allWeekPlans = plans.filter((p) => shownWeek.has(p.date) && !p.skipped);
+  const weekPlans = allWeekPlans.filter((p) => !isSwim(p));
+  const swimsPlanned = allWeekPlans.length - weekPlans.length;
+  const swimsDone = onlySwims(runs).filter((r) => shownWeek.has(runDay(r))).length;
   const plannedKm = weekPlans.reduce((s, p) => s + p.distance, 0);
   const plannedMin = weekPlans.reduce((s, p) => s + (p.minutes ?? 0), 0);
   const plannedText = formatPlanTotal(plannedKm, plannedMin); // "13 km + 45 min"
@@ -77,6 +82,13 @@ export function calendarHtml({ id, look, view, runs, plans, now, picked }: Calen
         : plannedMin > 0
           ? `${km(ranKm)} km · ${plannedText} planned`
           : `${km(ranKm)} km`;
+  const future = (view.week ?? 0) > 0;
+  const swimText = future
+    ? swimsPlanned ? swimCount(swimsPlanned) : ''
+    : swimsPlanned ? `${swimsDone} of ${swimCount(swimsPlanned)}` : swimsDone ? swimCount(swimsDone) : '';
+  // A future week with only swims planned: just "2 swims planned".
+  const runText = future && !plannedKm && !plannedMin && swimsPlanned ? '' : weekKmText;
+  const weekText = [runText, swimText ? swimText + (runText || !future ? '' : ' planned') : ''].filter(Boolean).join(' · ');
   const current = new Date(now);
   const awayFromToday =
     (view.open ? view.year !== current.getFullYear() || view.month !== current.getMonth() : (view.week ?? 0) !== 0) ||
@@ -102,7 +114,7 @@ export function calendarHtml({ id, look, view, runs, plans, now, picked }: Calen
       <div class="cal-head">${head}${toggle}</div>
       <div class="cal-grid cal-dow" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
       <div class="cal-grid">${cells}</div>
-      ${view.open ? '' : `<div class="muted small cal-week-km">${weekKmText}</div>`}
+      ${view.open ? '' : `<div class="muted small cal-week-km">${weekText}</div>`}
       ${id === 'today' && !view.open ? weekBarHtml(runs, plans.filter((p) => shownWeek.has(p.date)), monday) : ''}
     </section>`;
 }

@@ -11,7 +11,8 @@
 import type { Run } from '../model/run';
 import type { PlannedRun } from '../model/plan';
 import { dayKey, startOfWeek } from '../analysis/weeks';
-import { plansByWeek, runsOnDay } from '../analysis/plans';
+import { onlyRuns, plansByWeek, runsOnDay } from '../analysis/plans';
+import { isSwim } from '../model/run';
 import { runDate } from '../storage/db';
 import { formatPlanTotal, weekLabel } from './format';
 import { typeColor } from './colors';
@@ -45,8 +46,13 @@ function smoothPath(pts: [number, number][]): string {
   return d;
 }
 
-/** The pieces of one week's lane: the week's runs (solid, in date order), then plans without a run yet (soft). */
-export function weekPieces(runs: Run[], weekPlans: PlannedRun[], monday: Date): { km: number; color: string; done: boolean; type?: string }[] {
+/**
+ * The pieces of one week's lane: the week's runs (solid, in date order), then plans without a run yet (soft).
+ * Swims are left out: the lane is about running km.
+ */
+export function weekPieces(allRuns: Run[], allPlans: PlannedRun[], monday: Date): { km: number; color: string; done: boolean; type?: string }[] {
+  const runs = onlyRuns(allRuns);
+  const weekPlans = allPlans.filter((p) => !isSwim(p));
   const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
   const weekRuns = runs
     .filter((r) => { const d = dayKey(runDate(r)); return d >= dayKey(monday.getTime()) && d <= dayKey(sunday.getTime()); })

@@ -58,6 +58,7 @@ export function findDuplicate(run: Run, existing: Run[]): Run | undefined {
   const close = (a: number, b: number, fraction: number) => Math.abs(a - b) <= Math.max(a, b) * fraction + 1;
   const first = (r: Run) => r.segments[0][0];
   return existing.find((other) => {
+    if (other.segments.length === 0) return false; // a swim logged by hand: never a duplicate of a file
     if (run.startTime !== undefined && other.startTime !== undefined) {
       return Math.abs(run.startTime - other.startTime) <= 60_000 && close(run.stats.distance, other.stats.distance, 0.05);
     }

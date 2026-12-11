@@ -1,7 +1,7 @@
 // The app shell: tab bar, page switching, importing, and click handling.
 
 import './style.css';
-import type { Run, RunType } from './model/run';
+import { isSwim, type Run, type RunType } from './model/run';
 import type { PlannedRun } from './model/plan';
 import { planStore, runStore, settingsStore } from './storage/db';
 import { importFiles, newId, type ImportSummary } from './import/importRuns';
@@ -9,7 +9,7 @@ import { trimEnds, visibleSlice } from './analysis/privacy';
 import { buildProfile } from './analysis/profile';
 import { backupFileName, BackupError, makeBackup, newItems, parseBackup } from './import/backup';
 import { dayKey, startOfWeek } from './analysis/weeks';
-import { movePlan, planForDay, runDay } from './analysis/plans';
+import { movePlan, onlyRuns, planForDay, runDay } from './analysis/plans';
 import { enablePlanDrag, lastDragEnd } from './ui/calendarDrag';
 import { shownMonday, type CalendarId, type CalendarView } from './ui/calendar';
 import { runsPageHtml, type ChartMetric } from './ui/runsPage';
@@ -18,6 +18,7 @@ import { defaultInterval, intervalResultHtml, runPageHtml, type DetailTab } from
 import { needsBackupReminder, settingsPageHtml, type SettingsInfo } from './ui/settingsPage';
 import { attachInterval } from './ui/intervalControl';
 import { todayPageHtml } from './ui/todayPage';
+import { newSwimDraft, swimDetailHtml, swimDraftFor, swimFormHtml, swimFromDraft, type SwimDraft } from './ui/swimPage';
 import { addedSheetHtml } from './ui/addedSheet';
 import { draftFor, emptyDraft, planFormHtml, planPageHtml, planPreviewHtml, type PlanDraft } from './ui/planPage';
 import { showRouteMap, type RouteMap } from './ui/runMap';
@@ -58,6 +59,8 @@ const state = {
   lastBackup: undefined as number | undefined,
   planDraft: undefined as PlanDraft | undefined, // the plan form, when open
   planError: '',
+  swimDraft: undefined as SwimDraft | undefined, // the form to log or edit a swim, when open
+  swimError: '',
   zone: 400, // privacy zone in metres (changeable in Settings, step 5)
   showMap: true, // false: no map images are downloaded; the route is drawn on its own
   drawings: false, // Settings → "New drawings (preview)": twinkles and the "Run added!" sheet
@@ -98,7 +101,13 @@ function render() {
   const now = Date.now();
   let content: string;
   let activeTab = state.tab;
-  if (run) {
+  if (state.swimDraft) {
+    content = swimFormHtml(state.swimDraft, state.swimError);
+    activeTab = run ? 'runs' : state.tab;
+  } else if (run && isSwim(run)) {
+    content = swimDetailHtml(run, planForDay(state.plans, runDay(run), true));
+    activeTab = 'runs';
+  } else if (run) {
     content = runPageHtml(run, {
       editing: state.editing,
       zone: state.zone,
@@ -112,7 +121,7 @@ function render() {
     content = settingsPageHtml({ zone: state.zone, showMap: state.showMap, drawings: state.drawings, planTrail: state.planTrail, runCount: state.runs.length, planCount: state.plans.length, lastBackup: state.lastBackup, ...state.storage }, now);
     activeTab = 'today';
   } else if (state.statsOpen) {
-    content = statsPageHtml(state.runs, now, state.statsSlide);
+    content = statsPageHtml(onlyRuns(state.runs), now, state.statsSlide); // swims don't count in running stats
     activeTab = 'runs';
   } else if (state.planDraft) {
     content = planFormHtml(state.planDraft, state.planError, now, state.plans);
@@ -233,13 +242,18 @@ function clearOverlay() {
   state.statsOpen = false;
   state.planDraft = undefined;
   state.planError = '';
+  state.swimDraft = undefined;
+  state.swimError = '';
 }
 
 window.addEventListener('popstate', () => {
   // Back from a run opened on the Stats page returns to Stats.
   const keepStats = state.statsOpen && history.state?.overlay;
+  // Back from editing a swim returns to that swim (unless it was just deleted).
+  const keepRun = state.swimDraft?.id && state.openRunId;
   clearOverlay();
   if (keepStats) state.statsOpen = true;
+  if (keepRun && state.runs.some((r) => r.id === keepRun)) state.openRunId = keepRun;
   render();
 });
 
@@ -326,11 +340,36 @@ app.addEventListener('click', async (e) => {
       break;
     case 'delete-run': {
       const run = openRun();
-      if (run && confirm('Delete this run? This cannot be undone.')) {
+      if (run && confirm(`Delete this ${isSwim(run) ? 'swim' : 'run'}? This cannot be undone.`)) {
         await runStore.deleteRun(run.id);
         await reload();
-        closeOverlay();
+        // From the swim form: go back past the form and the swim's own page.
+        if (state.swimDraft && history.state?.overlay) history.go(-2);
+        else closeOverlay();
       }
+      break;
+    }
+
+    // swims (logged by hand)
+    case 'log-swim': {
+      const date = el.dataset.date ?? dayKey(new Date());
+      openOverlay(() => (state.swimDraft = newSwimDraft(date, planForDay(state.plans, date, true))));
+      break;
+    }
+    case 'edit-swim': {
+      const run = openRun();
+      if (run) openOverlay(() => (state.swimDraft = swimDraftFor(run)));
+      break;
+    }
+    case 'close-swim':
+      closeOverlay();
+      break;
+    case 'swim-pick':
+    case 'swim-step': {
+      const field = page.querySelector<HTMLInputElement>('#swim-min');
+      if (!field) break;
+      if (el.dataset.action === 'swim-pick') field.value = el.dataset.min!;
+      else field.value = String(Math.max(5, (Number(field.value) || 0) + Number(el.dataset.step)));
       break;
     }
 
@@ -453,6 +492,21 @@ app.addEventListener('submit', async (e) => {
     await reload();
   }
 
+  // Saving a swim (new or edited).
+  if (form.dataset.form === 'swim' && state.swimDraft) {
+    const draft: SwimDraft = { ...state.swimDraft, date: text('date'), minutes: text('minutes'), metres: text('metres'), name: text('name'), note: text('note') };
+    const old = draft.id ? state.runs.find((r) => r.id === draft.id) : undefined;
+    const swim = swimFromDraft(draft, newId(), Date.now(), old);
+    state.swimDraft = draft;
+    if (typeof swim === 'string') {
+      state.swimError = swim;
+      return render();
+    }
+    await runStore.addRun(swim);
+    await reload();
+    closeOverlay();
+  }
+
   // Saving a planned run.
   if (form.dataset.form === 'plan' && state.planDraft) {
     const draft = readPlanForm(form);
@@ -516,6 +570,15 @@ function updatePlanForm(form: HTMLFormElement) {
 }
 app.addEventListener('change', async (e) => {
   const input = e.target as HTMLInputElement;
+  // Plan form: picking Swim on a form without an amount yet switches to 60 minutes (swims are planned by time).
+  if (input.name === 'type' && input.value === 'Swim' && input.form?.dataset.form === 'plan' && state.planDraft) {
+    const draft = readPlanForm(input.form);
+    if (!Number(draft.distance) && !Number(draft.minutes)) {
+      state.planDraft = { ...draft, by: 'time', minutes: '60' };
+      render();
+    }
+    return;
+  }
   if (input.id === 'zone') {
     state.zone = Number(input.value);
     await settingsStore.set('privacyZone', state.zone);

@@ -31,6 +31,9 @@
   --intervals-ink: var(--rust);
   --event: #ffb21e;
   --event-ink: #8a5600;
+  /* Swims (2026-12-11): canvas option "B · Aqua", a little more towards blue. */
+  --swim: #2fbccb;
+  --swim-ink: #0e6f7c;
   --untyped: #d3cec8; /* warm grey for runs without a type */
   --untyped-ink: #6f6862;
 
@@ -1788,7 +1791,7 @@ body.is-drag-active {
 /* type: six small colour squares with their names (real radio buttons, visually hidden) */
 .type-squares {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr)); /* 7 since swims (2026-12-11) */
   gap: 4px;
 }
 
@@ -1942,7 +1945,12 @@ body.is-drag-active {
 /* ---- Runs: distance per week, each run a stacked block ---- */
 .head-buttons {
   display: flex;
-  gap: 8px;
+  gap: 6px;
+}
+
+/* Three buttons next to the "Runs" title since "+ Swim" (2026-12-11): a little tighter so they fit. */
+.head-buttons .btn-small {
+  padding: 0 12px;
 }
 
 .btn-light {
@@ -2447,4 +2455,23 @@ body.is-drag-active {
 
 .metric-switch.is-active {
   color: var(--heading);
+}
+
+/* ---- logging a swim (2026-12-11): the plan form's layout, plus a note field ---- */
+.swim-metres input {
+  width: 80px; /* room for "1500" */
+}
+
+.swim-note {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  font: inherit;
+  font-size: 16px; /* 16px stops iPhone from zooming in on focus */
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: var(--card);
+  resize: vertical;
 }

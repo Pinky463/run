@@ -55,8 +55,15 @@ export interface ParsedTrack {
   laps?: Lap[];
 }
 
-/** The kinds of run a plan (and later a run) can have. */
-export type RunType = 'Easy' | 'Long' | 'Tempo' | 'Intervals' | 'Event';
+/**
+ * The kinds of run a plan (and later a run) can have. 'Swim' (2026-12-11) is not a run but a
+ * pool swim: it gets its own colour like the run types, but swims are logged by hand, have no
+ * route, and are never added to running km, the weekly chart or the bests (see `isSwim`).
+ */
+export type RunType = 'Easy' | 'Long' | 'Tempo' | 'Intervals' | 'Event' | 'Swim';
+
+/** True for a swim (a logged swim, or a planned one). */
+export const isSwim = (x: { type?: RunType }) => x.type === 'Swim';
 
 /** Numbers computed once at import, so lists don't have to recompute them. */
 export interface RunStats {
@@ -73,8 +80,8 @@ export interface RunStats {
 /** A run as it is stored in the app. */
 export interface Run {
   id: string;
-  /** Where it came from; all sources end up in this same shape. */
-  source: 'gpx' | 'fit';
+  /** Where it came from; all sources end up in this same shape. 'manual' = a swim logged by hand. */
+  source: 'gpx' | 'fit' | 'manual';
   fileName: string;
   /** When it was imported (ms since 1970). */
   importedAt: number;

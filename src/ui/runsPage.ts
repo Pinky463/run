@@ -1,10 +1,11 @@
 // The Runs page: distance per week (each run a block), then every run as a postcard.
 // Builds HTML text; clicks are handled in main.ts through `data-action` attributes.
 
-import type { Run } from '../model/run';
+import { isSwim, type Run } from '../model/run';
+import { onlyRuns } from '../analysis/plans';
 import { runDate } from '../storage/db';
 import { startOfWeek } from '../analysis/weeks';
-import { duration, esc, hoursMinutes, km, monthTitle, pace } from './format';
+import { duration, esc, hoursMinutes, km, monthTitle, pace, swimAmount, swimCount, swimFacts } from './format';
 import { routeThumb } from './routeThumb';
 import { icons } from './icons';
 import { typeColor, typeOnColor } from './colors';
@@ -15,17 +16,20 @@ export type ChartMetric = 'distance' | 'time';
 export function runsPageHtml(runs: Run[], now = Date.now(), metric: ChartMetric = 'distance'): string {
   if (runs.length === 0) {
     return `
-      <header class="page-head"><h1>Runs</h1>${importButton()}</header>
+      <header class="page-head"><h1>Runs</h1><span class="head-buttons">${swimButton()}${importButton()}</span></header>
       <section class="card empty">
         <p><strong>No runs yet.</strong></p>
         <p class="muted">Export a run as a GPX or FIT file (for example with WorkoutGPX, or from Runna or Garmin), save it to Files, then import it here. You can pick many files at once.</p>
       </section>`;
   }
   return `
-    <header class="page-head"><h1>Runs</h1><span class="head-buttons"><button class="btn btn-light btn-small" data-action="open-stats">Stats</button>${importButton()}</span></header>
-    ${weekChartHtml(runs, now, metric)}
+    <header class="page-head"><h1>Runs</h1><span class="head-buttons"><button class="btn btn-light btn-small" data-action="open-stats">Stats</button>${swimButton()}${importButton()}</span></header>
+    ${weekChartHtml(onlyRuns(runs), now, metric)}
     ${listHtml(runs)}`;
 }
+
+/** Log a swim by hand (swims have no file to import). */
+const swimButton = () => `<button class="btn btn-light btn-small" data-action="log-swim">+ Swim</button>`;
 
 const importButton = () =>
   `<button class="btn btn-primary btn-small" data-action="import">${icons.import}Import</button>`;
@@ -97,8 +101,12 @@ function listHtml(runs: Run[]): string {
 
 function groupHtml(inMonth: Run[]): string {
   const d = new Date(runDate(inMonth[0]));
-  const total = inMonth.reduce((s, r) => s + r.stats.distance, 0);
-  const summary = `${inMonth.length} run${inMonth.length > 1 ? 's' : ''} · ${km(total)} km`;
+  // Swims are counted apart and never add to the km: "4 runs · 32.70 km · 2 swims".
+  const runs = onlyRuns(inMonth);
+  const swims = inMonth.length - runs.length;
+  const total = runs.reduce((s, r) => s + r.stats.distance, 0);
+  const runText = runs.length ? `${runs.length} run${runs.length > 1 ? 's' : ''} · ${km(total)} km` : '';
+  const summary = [runText, swims ? swimCount(swims) : ''].filter(Boolean).join(' · ');
   return `
     <div class="row-between list-head"><strong>${monthTitle(d.getFullYear(), d.getMonth())}</strong><span class="muted small">${summary}</span></div>
     <ul class="postcards">${inMonth.map((r) => `<li>${postcardHtml(r)}</li>`).join('')}</ul>`;
@@ -112,12 +120,19 @@ function groupHtml(inMonth: Run[]): string {
  * (The function keeps its old name: it is used on Runs and on Today's "Recent runs".)
  */
 export function postcardHtml(r: Run): string {
-  const route = routeThumb(r.segments);
+  const route = routeThumb(r.segments); // empty for a swim: its ticket just shows the date (user's choice, 2026-12-11)
   const date = new Date(runDate(r)).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   const paceText = r.stats.pace !== undefined ? `${pace(r.stats.pace)}/km` : r.hasTime ? '' : 'route only';
   const facts = [paceText, r.stats.duration !== undefined ? duration(r.stats.duration) : ''].filter(Boolean).join(' · ');
   // With a name, the name is the title and the km sits quietly under it.
-  const text = r.name
+  const swimA = swimAmount(r);
+  const text = isSwim(r)
+    ? r.name
+      ? `<span class="postcard-name">${esc(r.name)}</span>
+        <span class="postcard-facts">${swimFacts(r, true)}</span>`
+      : `<span class="postcard-km"><strong>${swimA.num}</strong> ${swimA.unit}</span>
+        <span class="postcard-facts">${swimFacts(r)}</span>`
+    : r.name
     ? `<span class="postcard-name">${esc(r.name)}</span>
         <span class="postcard-facts"><strong>${km(r.stats.distance)}</strong> km${paceText ? ` · ${paceText}` : ''}</span>`
     : `<span class="postcard-km"><strong>${km(r.stats.distance)}</strong> km</span>
