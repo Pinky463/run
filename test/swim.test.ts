@@ -156,23 +156,22 @@ describe('swims in the charts (2026-12-11)', () => {
     expect(time.match(/class="stack-block"/g)).toHaveLength(2);
     expect(time).not.toContain('stack-more');
   });
-  it('counts swims in this year’s distance and time on Stats, not in the weeks', async () => {
+  it('counts swims in this year’s chart and in the 18 weeks', async () => {
     const { statsSlidesHtml } = await import('../src/ui/statsPage');
-    const html = statsSlidesHtml([swim, noDistance, run], now).join('');
-    expect(html).toContain('1 run · 2 swims');
-    expect(html).toContain('more-dot');
-    expect(html).toContain('Swim</span>'); // in the legend
-    expect(html).toContain('Last 18 weeks · 1 run day');
+    const [year, weeks] = statsSlidesHtml([swim, noDistance, run], now, 'distance');
+    expect(year).toContain('stack-more'); // the swim without metres: a dot on its month
+    expect(year).toContain('var(--swim)');
+    expect(weeks).toContain('<strong class="slide-total">1</strong> active day'); // swim and run on the same day
   });
   it('calls the tab "Done"', () => {
     expect(runsPageHtml([run], now)).toContain('<h1>Done</h1>');
   });
-  it('puts the stats next to the weekly chart: four slides with dots, no Stats button', () => {
+  it('puts the stats next to the weekly chart: four slides with dots, one shown, no Stats button', () => {
     const html = runsPageHtml([run, swim], now, 'distance', 2);
-    expect(html.match(/class="stats-slide"/g)).toHaveLength(4);
+    expect(html).toContain('data-pager aria-label="Last 18 weeks"'); // only the shown slide is on the page
     expect(html.match(/class="pager-dot[ "]/g)).toHaveLength(4);
     expect(html).toContain('pager-dot is-active" data-action="stats-slide" data-i="2"');
-    expect(html).toContain('Personal bests');
+    expect(runsPageHtml([run], now, 'distance', 3)).toContain('Personal bests');
     expect(html).not.toContain('open-stats');
   });
 });

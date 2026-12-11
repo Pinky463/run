@@ -7,7 +7,7 @@ import { runDate } from '../storage/db';
 import { startOfWeek } from '../analysis/weeks';
 import { duration, esc, hoursMinutes, km, monthTitle, pace, swimAmount, swimCount, swimFacts } from './format';
 import { routeThumb } from './routeThumb';
-import { statsSlidesHtml } from './statsPage';
+import { CHART_BAR_AREA, metricSwitches, statsSlidesHtml } from './statsPage';
 import { icons } from './icons';
 import { typeColor, typeOnColor } from './colors';
 
@@ -25,7 +25,7 @@ export function runsPageHtml(runs: Run[], now = Date.now(), metric: ChartMetric 
   }
   return `
     <header class="page-head"><h1>Done</h1><span class="head-buttons">${swimButton()}${importButton()}</span></header>
-    ${pagerHtml([`<section class="stats-slide">${weekChartHtml(runs, now, metric)}</section>`, ...statsSlidesHtml(runs, now)], slide)}
+    ${pagerHtml(slide === 0 ? weekChartHtml(runs, now, metric) : statsSlidesHtml(runs, now, metric)[slide - 1] ?? '', slide)}
     ${listHtml(runs)}`;
 }
 
@@ -33,17 +33,17 @@ export function runsPageHtml(runs: Run[], now = Date.now(), metric: ChartMetric 
 const swimButton = () => `<button class="btn btn-light btn-small" data-action="log-swim">+ Swim</button>`;
 
 /**
- * The top of the Done page: the weekly chart, and the stats next to it (This year, Weeks, Bests).
- * Swipe sideways (or tap a dot) to see them (2026-12-11, instead of a separate Stats page).
- * The height follows the slide you're on (main.ts sets it), so the list below moves smoothly.
+ * The top of the Done page: the weekly chart, and next to it the stats (This year, Weeks, Bests).
+ * Swipe sideways (or tap a dot) to switch, the same way as the calendar (main.ts): only the
+ * shown slide is on the page, and every slide has the same height, so nothing below moves.
  */
 const SLIDE_NAMES = ['Weekly chart', 'This year', 'Last 18 weeks', 'Personal bests'];
-function pagerHtml(slides: string[], slide: number): string {
-  const dots = slides
-    .map((_, i) => `<button class="pager-dot${i === slide ? ' is-active' : ''}" data-action="stats-slide" data-i="${i}" aria-label="${SLIDE_NAMES[i]}" aria-pressed="${i === slide}"></button>`)
+function pagerHtml(content: string, slide: number): string {
+  const dots = SLIDE_NAMES
+    .map((name, i) => `<button class="pager-dot${i === slide ? ' is-active' : ''}" data-action="stats-slide" data-i="${i}" aria-label="${name}" aria-pressed="${i === slide}"></button>`)
     .join('');
   return `
-    <div class="stats-pager done-pager">${slides.join('')}</div>
+    <section class="done-stats" data-pager aria-label="${SLIDE_NAMES[slide]}"><div class="done-slide">${content}</div></section>
     <div class="pager-dots">${dots}</div>`;
 }
 
@@ -60,7 +60,7 @@ const importButton = () =>
  */
 function weekChartHtml(runs: Run[], now: number, metric: ChartMetric): string {
   const COUNT = 8;
-  const BAR_AREA = 110; // px for the biggest week
+  const BAR_AREA = CHART_BAR_AREA; // px for the biggest week (the same in every chart)
   // How much one run counts: km, or hours of running time (0 if the run has no times).
   const amount = (r: Run) => (metric === 'time' ? (r.stats.duration ?? 0) / 3600 : r.stats.distance / 1000);
   const thisMonday = startOfWeek(now);
@@ -94,15 +94,11 @@ function weekChartHtml(runs: Run[], now: number, metric: ChartMetric): string {
         </div>`;
     })
     .join('');
-  const switchBtn = (m: ChartMetric, text: string) =>
-    `<button class="metric-switch${m === metric ? ' is-active' : ''}" data-action="chart-metric" data-metric="${m}" aria-pressed="${m === metric}">${text}</button>`;
   const note = metric === 'time' ? 'hours per week' : 'km per week';
   const aria = metric === 'time' ? 'Running time per week' : 'Kilometres per week';
   return `
-    <section class="week-chart">
-      <div class="row-between list-head"><span class="metric-switches">${switchBtn('distance', 'Distance')}${switchBtn('time', 'Time')}</span><span class="muted small">${note}</span></div>
-      <div class="stack-chart" role="img" aria-label="${aria} for the last 8 weeks, each run a block">${cols}</div>
-    </section>`;
+    <div class="row-between list-head">${metricSwitches(metric)}<span class="muted small">${note}</span></div>
+    <div class="stack-chart" role="img" aria-label="${aria} for the last 8 weeks, each run a block">${cols}</div>`;
 }
 
 /** All runs, newest first, grouped by month (not tied to the calendar). */

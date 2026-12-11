@@ -1938,10 +1938,6 @@ body.is-drag-active {
 }
 
 /* km per week: on the page, no card */
-.week-chart {
-  padding: 0 4px;
-}
-
 /* ---- Runs: distance per week, each run a stacked block ---- */
 .head-buttons {
   display: flex;
@@ -2131,182 +2127,6 @@ body.is-drag-active {
   color: var(--text);
 }
 
-/* ---- Stats: slides side by side, swiped with scroll-snap (on the Done page since 2026-12-11) ---- */
-.stats-pager {
-  display: flex;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-  margin: 0 -16px; /* edge to edge, so each page is one full screen width */
-  overscroll-behavior-x: contain;
-}
-
-.stats-pager::-webkit-scrollbar {
-  display: none;
-}
-
-.stats-slide {
-  flex: 0 0 100%;
-  scroll-snap-align: start;
-  box-sizing: border-box;
-  padding: 14px 20px 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-
-.stats-kicker {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.stats-note {
-  margin: 0;
-  line-height: 1.5;
-}
-
-.total-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.total {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.total-number {
-  font-size: 28px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  color: var(--heading);
-  line-height: 1.05;
-}
-
-.total-unit {
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0;
-  color: var(--text);
-}
-
-.total-bar {
-  display: flex;
-  gap: 2px;
-  height: 8px;
-  border-radius: 4px;
-  overflow: hidden;
-  background: #ebe7e3;
-}
-
-.type-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  padding: 0 4px;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.type-legend span {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.type-legend i {
-  width: 9px;
-  height: 9px;
-  border-radius: 3px;
-}
-
-.squares {
-  padding: 0;
-}
-
-.sq-months,
-.sq-grid {
-  display: grid;
-  grid-template-columns: repeat(18, minmax(0, 1fr));
-  gap: 4px;
-}
-
-.sq-months {
-  font-size: 11px;
-  color: var(--muted);
-  height: 16px;
-  white-space: nowrap;
-}
-
-.sq-col {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.sq {
-  display: block;
-  aspect-ratio: 1;
-  border: none;
-  padding: 0;
-  border-radius: 4px;
-  background: #ebe7e3;
-}
-
-.sq.is-run {
-  background: var(--c);
-}
-
-.sq.is-future {
-  background: none;
-}
-
-.sq.is-today {
-  box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--heading);
-}
-
-.bests {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.bests {
-  gap: 6px;
-}
-
-.best-row {
-  width: 100%;
-  border: none;
-  background: none;
-  color: var(--text);
-  text-align: left;
-  display: grid;
-  grid-template-columns: 64px 72px 1fr;
-  align-items: baseline;
-  gap: 8px;
-  padding: 10px 0;
-}
-
-.best-row.is-empty .best-time {
-  color: #cfc9c3;
-}
-
-.best-dist {
-  font-weight: 700;
-}
-
-.best-time {
-  font-size: 17px;
-  font-weight: 800;
-  color: var(--heading);
-}
-
 /* ---- laps (FIT): reps in the run's colour, the rest quiet ---- */
 .laps {
   display: flex;
@@ -2454,8 +2274,7 @@ body.is-drag-active {
 }
 
 /* A swim logged without a distance (or time): a small aqua dot = "a bit more, amount unknown" (2026-12-11). */
-.stack-more,
-.more-dot {
+.stack-more {
   flex: none;
   width: 7px;
   height: 7px;
@@ -2467,30 +2286,150 @@ body.is-drag-active {
   align-self: center;
 }
 
-.total-bar-row {
+/* ---- Done page: weekly chart + stats, one slide at a time (2026-12-11) ----
+   Swiped like the calendar (main.ts). Every slide has the same fixed height, so the
+   list below never moves; each slide is a header row + a chart in the weekly chart's style. */
+.done-stats {
+  height: 206px; /* header row + 128 px bars + values and labels */
+  padding: 0 4px;
+  overflow: hidden;
+}
+
+.done-slide {
+  height: 100%;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+}
+
+.done-stats .stack-chart {
+  flex: 1;
+  height: auto;
+}
+
+.done-stats.slide-next .done-slide {
+  animation: cal-from-right 0.22s ease-out;
+}
+
+.done-stats.slide-prev .done-slide {
+  animation: cal-from-left 0.22s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .done-stats.slide-next .done-slide,
+  .done-stats.slide-prev .done-slide {
+    animation: none;
+  }
+}
+
+/* a bold title on the left of a slide's header, like the active "Distance" word */
+.slide-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--heading);
+}
+
+.slide-total {
+  color: var(--heading);
+  font-weight: 800;
+}
+
+/* This year: 12 thinner month columns */
+.stack-chart.is-months {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 6px;
 }
 
-.total-bar-row .total-bar {
+.stack-col.is-future .bar-label {
+  opacity: 0.5;
+}
+
+/* Last 18 weeks: a square per day, 7 rows, month names underneath */
+.sq-chart {
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 8px;
 }
 
-/* ---- Done page: weekly chart + stats in one swipeable area (2026-12-11) ----
-   Uses the stats pager above; the slides keep their own height (the pager's height
-   is set to the shown slide by main.ts, with a short transition) and dots sit under it. */
-.done-pager {
-  align-items: flex-start;
-  transition: height 0.25s ease;
+.sq-grid,
+.sq-labels {
+  display: grid;
+  grid-template-columns: repeat(18, minmax(0, 1fr));
+  gap: 3px;
 }
 
-.done-pager .stats-slide {
-  padding: 0 20px 4px;
+.sq-labels .bar-label {
+  text-align: left;
+  overflow: visible;
 }
 
-.done-pager .stats-slide .week-chart {
+.sq-col {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sq {
+  display: block;
+  aspect-ratio: 1;
+  border: none;
   padding: 0;
+  border-radius: 4px;
+  background: #ebe7e3;
+}
+
+.sq.is-run {
+  background: var(--c);
+}
+
+.sq.is-future {
+  background: none;
+  box-shadow: inset 0 0 0 1px #ebe7e3;
+}
+
+.sq.is-today {
+  box-shadow: 0 0 0 1.5px var(--bg), 0 0 0 3px var(--heading);
+}
+
+/* Personal bests: one bar per distance, the time on top, distance + pace under it */
+.stack-chart.is-bests {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.best-col {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  align-items: center;
+}
+
+.best-col .stack-block {
+  width: 34px;
+}
+
+.best-col .bar-value {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.best-label {
+  height: auto;
+  line-height: 1.3;
+}
+
+.best-label strong {
+  color: var(--heading);
+}
+
+.best-empty {
+  height: 6px;
+  background: none;
+  box-shadow: inset 0 0 0 1.5px #d6d1ca;
 }
 
 .pager-dots {

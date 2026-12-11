@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Run, TrackPoint } from '../src/model/run';
-import { bestEffort, daySquares, personalBests, yearTotals } from '../src/analysis/records';
+import { bestEffort, daySquares, monthTotals, personalBests, yearTotals } from '../src/analysis/records';
 import { buildProfile } from '../src/analysis/profile';
 import { statsSlidesHtml } from '../src/ui/statsPage';
 
@@ -76,11 +76,21 @@ describe('yearTotals and daySquares', () => {
     expect(weeks[1][4].future).toBe(true);
   });
 
-  it('renders the stats slides', () => {
-    const html = statsSlidesHtml(runs, new Date(2026, 11, 3, 20).getTime()).join('');
-    expect(html).toContain('15.00<span class="total-unit"> km</span>');
-    expect(html).toContain('1 h 30 min');
-    expect(html).toContain('15 km');
-    expect(html).toContain('no run this long yet');
+  it('adds up each month of the year per type', () => {
+    const months = monthTotals(runs, 2026, 'distance');
+    expect(months[11]).toEqual({ byType: { Easy: 5, Long: 10 }, total: 15, unknown: false });
+    expect(months[0].total).toBe(0);
+    expect(monthTotals(runs, 2026, 'time')[11].total).toBe(1.5);
+  });
+
+  it('renders the stats slides as small charts', () => {
+    const now = new Date(2026, 11, 3, 20).getTime();
+    const [year, weeks, bests] = statsSlidesHtml(runs, now, 'distance');
+    expect(year).toContain('2026 · <strong class="slide-total">15 km</strong>');
+    expect(year.match(/class="stack-col/g)).toHaveLength(12); // a column per month
+    expect(statsSlidesHtml(runs, now, 'time')[0]).toContain('1:30 h');
+    expect(weeks).toContain('<strong class="slide-total">2</strong> active days');
+    expect(bests).toContain('400 m');
+    expect(bests).toContain('best-empty'); // runs without times: no bests yet
   });
 });

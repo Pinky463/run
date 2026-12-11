@@ -44,9 +44,34 @@ export function yearTotals(runs: Run[], year: number): YearTotals {
   return out;
 }
 
+/**
+ * Per month of `year` (12 entries, January first): how much was done per type, in km
+ * (`distance`) or hours (`time`), the total, and whether a swim without that number
+ * was logged that month (then there was "more, amount unknown").
+ */
+export function monthTotals(
+  runs: Run[],
+  year: number,
+  metric: 'distance' | 'time',
+): { byType: Partial<Record<TypeKey, number>>; total: number; unknown: boolean }[] {
+  const months = Array.from({ length: 12 }, () => ({ byType: {} as Partial<Record<TypeKey, number>>, total: 0, unknown: false }));
+  for (const r of runs) {
+    const d = new Date(runDate(r));
+    if (d.getFullYear() !== year) continue;
+    const m = months[d.getMonth()];
+    const amount = metric === 'time' ? (r.stats.duration ?? 0) / 3600 : r.stats.distance / 1000;
+    if (amount > 0) {
+      const key: TypeKey = r.type ?? 'none';
+      m.byType[key] = (m.byType[key] ?? 0) + amount;
+      m.total += amount;
+    } else if (isSwim(r)) m.unknown = true;
+  }
+  return months;
+}
+
 export interface DaySquare {
   date: string;
-  /** The day has a run: its type (first run of the day), or null for a run without a type. */
+  /** The day has a run (or swim): its type (first one of the day), or null for a run without a type. */
   run?: RunType | null;
   runId?: string;
   future: boolean;
@@ -96,6 +121,8 @@ export interface PersonalBest {
   seconds?: number;
   runId?: string;
   date?: number;
+  /** The type of the run the best came from (for its colour). */
+  type?: RunType;
 }
 
 const effortCache = new WeakMap<Run, (number | undefined)[]>();
@@ -112,7 +139,7 @@ export function personalBests(runs: Run[], distances = RECORD_DISTANCES): Person
       effortCache.set(r, efforts);
     }
     efforts.forEach((sec, i) => {
-      if (sec !== undefined && (out[i].seconds === undefined || sec < out[i].seconds!)) out[i] = { distance: distances[i], seconds: sec, runId: r.id, date: runDate(r) };
+      if (sec !== undefined && (out[i].seconds === undefined || sec < out[i].seconds!)) out[i] = { distance: distances[i], seconds: sec, runId: r.id, date: runDate(r), type: r.type };
     });
   }
   return out;

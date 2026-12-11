@@ -128,29 +128,6 @@ function render() {
   const sheet = added ? addedSheetHtml(added, planForDay(state.plans, runDay(added)), now) : '';
   page.innerHTML = banner + content + sheet;
 
-  // Done page: the chart/stats area scrolls sideways; keep the dots in step, remember the
-  // slide, and let the area's height follow the slide that's shown (smoothly, see CSS).
-  const pager = page.querySelector<HTMLElement>('.stats-pager');
-  if (pager) {
-    const slides = pager.querySelectorAll<HTMLElement>('.stats-slide');
-    const fitHeight = () => {
-      const h = slides[state.statsSlide]?.offsetHeight;
-      if (h) pager.style.height = `${h}px`;
-    };
-    pager.scrollLeft = state.statsSlide * pager.clientWidth;
-    fitHeight();
-    pager.addEventListener('scroll', () => {
-      const i = Math.round(pager.scrollLeft / pager.clientWidth);
-      if (i === state.statsSlide) return;
-      state.statsSlide = i;
-      fitHeight();
-      page.querySelectorAll<HTMLElement>('.pager-dot').forEach((b, j) => {
-        b.classList.toggle('is-active', j === i);
-        b.setAttribute('aria-pressed', String(j === i));
-      });
-    }, { passive: true });
-  }
-
   // The map can only be created once its element is on the page.
   const mapEl = page.querySelector<HTMLElement>('#run-map');
   if (run && mapEl) {
@@ -389,11 +366,9 @@ app.addEventListener('click', async (e) => {
       state.chartMetric = el.dataset.metric === 'time' ? 'time' : 'distance';
       render();
       break;
-    case 'stats-slide': {
-      const pager = page.querySelector<HTMLElement>('.stats-pager');
-      pager?.scrollTo({ left: Number(el.dataset.i) * pager.clientWidth, behavior: 'smooth' });
+    case 'stats-slide':
+      showSlide(Number(el.dataset.i));
       break;
-    }
     case 'export-backup':
       await exportBackup();
       break;
@@ -667,6 +642,16 @@ fileInput.addEventListener('change', async () => {
   await reload();
 });
 
+/** Done page: show chart/stats slide `i` (0–3), sliding in from the side it comes from. */
+const SLIDE_COUNT = 4;
+function showSlide(i: number) {
+  if (i < 0 || i >= SLIDE_COUNT || i === state.statsSlide) return;
+  const from = state.statsSlide;
+  state.statsSlide = i;
+  render();
+  page.querySelector('[data-pager]')?.classList.add(i > from ? 'slide-next' : 'slide-prev');
+}
+
 /** One month (or, when folded, one week) forward (+1) or back (-1), with a short slide. */
 function stepCalendar(id: CalendarId, step: 1 | -1) {
   const cal = state.calendars[id];
@@ -683,18 +668,24 @@ function stepCalendar(id: CalendarId, step: 1 | -1) {
 }
 
 // Swiping a calendar sideways: left = next month/week, right = previous.
+// The chart/stats area on the Done page works the same way (id 'pager': next/previous slide).
 // Only clearly sideways swipes count, so scrolling the page still works.
-let swipe: { id: CalendarId; x: number; y: number } | undefined;
+let swipe: { id: CalendarId | 'pager'; x: number; y: number } | undefined;
 page.addEventListener('touchstart', (e) => {
-  const cal = (e.target as HTMLElement).closest<HTMLElement>('[data-cal-id]');
-  swipe = cal && e.touches.length === 1 ? { id: cal.dataset.calId as CalendarId, x: e.touches[0].clientX, y: e.touches[0].clientY } : undefined;
+  const target = e.target as HTMLElement;
+  const cal = target.closest<HTMLElement>('[data-cal-id]');
+  const id = cal ? (cal.dataset.calId as CalendarId) : target.closest('[data-pager]') ? 'pager' : undefined;
+  swipe = id && e.touches.length === 1 ? { id, x: e.touches[0].clientX, y: e.touches[0].clientY } : undefined;
 }, { passive: true });
 page.addEventListener('touchend', (e) => {
   if (!swipe || document.body.classList.contains('is-drag-active') || Date.now() - lastDragEnd < 500) return (swipe = undefined);
   const t = e.changedTouches[0];
   const dx = t.clientX - swipe.x;
   const dy = t.clientY - swipe.y;
-  if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) stepCalendar(swipe.id, dx < 0 ? 1 : -1);
+  if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) {
+    if (swipe.id === 'pager') showSlide(state.statsSlide + (dx < 0 ? 1 : -1));
+    else stepCalendar(swipe.id, dx < 0 ? 1 : -1);
+  }
   swipe = undefined;
 });
 
