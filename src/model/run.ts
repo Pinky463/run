@@ -98,4 +98,16 @@ export interface Run {
   stats: RunStats;
   /** Laps from the file (FIT only), when there is more than one. */
   laps?: Lap[];
+  /**
+   * Numbers typed in by the user (2026-12-13) that win over the GPS: the full distance when
+   * the GPS missed part of the run, or an official race time. `stats` already uses them
+   * (see `applyOfficial`); the route, splits and graph still only know the GPS part.
+   */
+  official?: Official;
+}
+
+/** Official distance (metres) and/or time (seconds). */
+export interface Official {
+  distance?: number;
+  duration?: number;
 }

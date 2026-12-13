@@ -8,6 +8,7 @@ import { trimEnds } from '../analysis/privacy';
 import { kmSplits } from '../analysis/splits';
 import { buildProfile, intervalStats, type Profile } from '../analysis/profile';
 import { paceGraphSvg } from './paceGraph';
+import { gpsStats } from '../analysis/stats';
 import { duration, esc, km, pace, planAmountText } from './format';
 import { RUN_TYPES, typeColor, typeOnColor } from './colors';
 import { icons } from './icons';
@@ -125,7 +126,16 @@ function statsHtml(run: Run): string {
       ${tile(s.duration !== undefined ? duration(s.duration) : '–', 'time')}
       ${tile(s.pace !== undefined ? pace(s.pace) : '–', 'min/km')}
       ${tile(s.elevationGain !== undefined ? String(s.elevationGain) : '–', 'm up')}
-    </div>`;
+    </div>${officialNoteHtml(run)}`;
+}
+
+/** Under the stats when official numbers are set: what the GPS measured itself. */
+function officialNoteHtml(run: Run): string {
+  if (!run.official) return '';
+  const gps = gpsStats(run);
+  const what = [run.official.distance ? 'distance' : '', run.official.duration ? 'time' : ''].filter(Boolean).join(' and ');
+  const measured = [`${km(gps.distance)} km`, gps.duration !== undefined ? duration(gps.duration) : ''].filter(Boolean).join(' in ');
+  return `<p class="official-note muted small">Official ${what} · GPS measured ${measured}</p>`;
 }
 
 function noteHtml(run: Run): string {
@@ -143,12 +153,32 @@ function editHtml(run: Run): string {
       <label>Name<input name="name" value="${esc(run.name ?? '')}" placeholder="e.g. Morning run" maxlength="80"></label>
       <label>Type<select name="type">${options}</select></label>
       <label>Note<textarea name="note" rows="3" maxlength="1000">${esc(run.note ?? '')}</textarea></label>
+      ${officialFieldsHtml(run)}
       <div class="form-buttons">
         <button class="btn btn-primary" type="submit">Save</button>
         <button class="btn btn-ghost" type="button" data-action="cancel-edit">Cancel</button>
       </div>
       <button class="btn btn-danger" type="button" data-action="delete-run">Delete this run</button>
     </form>`;
+}
+
+/**
+ * Official distance and time: for when the GPS missed part of the run (the watch knows the
+ * full distance), or for an official race time. Empty = use the GPS. The placeholders show
+ * the GPS numbers.
+ */
+function officialFieldsHtml(run: Run): string {
+  const gps = gpsStats(run);
+  const o = run.official ?? {};
+  return `
+      <div class="official-fields">
+        <strong>Official numbers</strong>
+        <p class="muted small">Leave empty to use the GPS. Fill in when the GPS missed part of the run, or for an official race time.</p>
+        <div class="official-row">
+          <label>Distance (km)<input name="officialKm" inputmode="decimal" autocomplete="off" value="${o.distance ? km(o.distance) : ''}" placeholder="${km(gps.distance)}"></label>
+          <label>Time<input name="officialTime" inputmode="numeric" autocomplete="off" value="${o.duration ? duration(o.duration) : ''}" placeholder="${gps.duration !== undefined ? duration(gps.duration) : 'h:mm:ss'}"></label>
+        </div>
+      </div>`;
 }
 
 const LAP_KIND: Record<string, string> = {
@@ -215,7 +245,9 @@ function splitsHtml(run: Run): string {
   const splits = kmSplits(run.segments);
   if (splits.length === 0) return '';
   const fastest = Math.min(...splits.map((s) => s.pace));
-  const avg = run.stats.pace ?? fastest;
+  // The average of the splits themselves (the GPS part), not the official pace.
+  const avg = gpsStats(run).pace ?? fastest;
+  const partial = run.official?.distance ? `<p class="muted small">Splits cover the ${km(gpsStats(run).distance)} km the GPS recorded.</p>` : '';
   const rows = splits
     .map((s) => {
       // Bar length is proportional to speed (measured from zero), so small
@@ -234,6 +266,7 @@ function splitsHtml(run: Run): string {
   return `
     <section class="card">
       <div class="row-between"><strong>Splits</strong><span class="muted small">avg ${pace(avg)}/km</span></div>
+      ${partial}
       <div class="splits">${rows}</div>
     </section>`;
 }

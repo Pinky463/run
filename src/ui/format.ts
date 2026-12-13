@@ -19,6 +19,20 @@ export function duration(seconds: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
 }
 
+/**
+ * Reads a typed time: "49:12" (min:sec), "1:02:03" (h:min:sec) or "45" (minutes).
+ * Returns seconds, or undefined if it can't be read.
+ */
+export function parseDuration(text: string): number | undefined {
+  const parts = text.trim().replace(/[.,]/g, ':').split(':');
+  if (parts.some((p) => !/^\d+$/.test(p)) || parts.length > 3) return undefined;
+  const n = parts.map(Number);
+  if (n.length === 1) return n[0] > 0 ? n[0] * 60 : undefined;
+  if (n.slice(1).some((x) => x > 59)) return undefined;
+  const secs = n.length === 2 ? n[0] * 60 + n[1] : n[0] * 3600 + n[1] * 60 + n[2];
+  return secs > 0 ? secs : undefined;
+}
+
 /** Hours and minutes for longer totals: 6300 → "1:45", 2700 → "0:45" */
 export function hoursMinutes(seconds: number): string {
   const m = Math.round(seconds / 60);

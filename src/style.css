@@ -557,6 +557,32 @@ h1 {
   justify-content: center;
 }
 
+/* Official distance/time in the run edit form, and the note under the stats. */
+.official-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.official-fields p {
+  margin: 0 0 4px;
+}
+
+.official-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.official-row input {
+  min-width: 0;
+}
+
+.official-note {
+  margin: 6px 2px 0;
+}
+
 /* ---- splits ---- */
 
 .splits {

@@ -5,7 +5,7 @@ import type { PlannedRun } from '../model/plan';
 import { applyPlan } from '../analysis/plans';
 import { parseGpx } from '../parsers/gpx';
 import { looksLikeFit } from '../parsers/fitHeader';
-import { computeStats } from '../analysis/stats';
+import { computeStats, gpsStats } from '../analysis/stats';
 import { haversine } from '../analysis/distance';
 
 /** The part of the storage the importer needs (so it can be swapped or faked in tests). */
@@ -57,13 +57,15 @@ export function runFromTrack(track: ParsedTrack, source: Run['source'], fileName
 export function findDuplicate(run: Run, existing: Run[]): Run | undefined {
   const close = (a: number, b: number, fraction: number) => Math.abs(a - b) <= Math.max(a, b) * fraction + 1;
   const first = (r: Run) => r.segments[0][0];
+  // Compare what the GPS measured: a run with an official distance is still the same file.
+  const dist = (r: Run) => gpsStats(r).distance;
   return existing.find((other) => {
     if (other.segments.length === 0) return false; // a swim logged by hand: never a duplicate of a file
     if (run.startTime !== undefined && other.startTime !== undefined) {
-      return Math.abs(run.startTime - other.startTime) <= 60_000 && close(run.stats.distance, other.stats.distance, 0.05);
+      return Math.abs(run.startTime - other.startTime) <= 60_000 && close(dist(run), dist(other), 0.05);
     }
     if (run.startTime === undefined && other.startTime === undefined) {
-      return haversine(first(run), first(other)) <= 25 && close(run.stats.distance, other.stats.distance, 0.01);
+      return haversine(first(run), first(other)) <= 25 && close(dist(run), dist(other), 0.01);
     }
     return false;
   });

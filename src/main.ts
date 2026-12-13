@@ -29,7 +29,8 @@ import { showRouteMap, type RouteMap } from './ui/runMap';
 import { showRouteDrawing } from './ui/routeDrawing';
 import { attachReplay, type Replay } from './ui/routeReplay';
 import { typeInkHex } from './ui/colors';
-import { esc } from './ui/format';
+import { esc, parseDuration } from './ui/format';
+import { applyOfficial } from './analysis/stats';
 import { icons } from './ui/icons';
 
 type Tab = 'runs' | 'today' | 'plan';
@@ -561,12 +562,21 @@ app.addEventListener('submit', async (e) => {
   if (form.dataset.form === 'run-edit') {
     const run = openRun();
     if (!run) return;
-    const updated: Run = {
-      ...run,
-      name: text('name') || undefined,
-      note: text('note') || undefined,
-      type: (text('type') || undefined) as RunType | undefined,
-    };
+    // Official numbers: empty = use the GPS; anything typed must be readable.
+    const kmText = text('officialKm').replace(',', '.');
+    const officialKm = kmText ? Number(kmText) : undefined;
+    const officialTime = text('officialTime') ? parseDuration(text('officialTime')) : undefined;
+    if (kmText && !(officialKm! > 0 && officialKm! < 500)) return alert('Please enter the distance in km, for example 10 or 21.1.');
+    if (text('officialTime') && officialTime === undefined) return alert('Please enter the time like 49:12 or 1:45:30.');
+    const updated: Run = applyOfficial(
+      {
+        ...run,
+        name: text('name') || undefined,
+        note: text('note') || undefined,
+        type: (text('type') || undefined) as RunType | undefined,
+      },
+      { distance: officialKm ? Math.round(officialKm * 1000) : undefined, duration: officialTime },
+    );
     await runStore.addRun(updated);
     state.editing = false;
     await reload();
