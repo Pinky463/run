@@ -67,3 +67,22 @@ describe('run page with official numbers', () => {
     expect(html).not.toContain('official-note');
   });
 });
+
+describe('personal bests from official numbers', () => {
+  it('counts an official time for every record distance up to the official distance', async () => {
+    const { personalBests } = await import('../src/analysis/records');
+    // GPS covered ~2 km in 10 min; the user says it was 10 km in 50 min.
+    const run = applyOfficial(gpsRun(), { distance: 10000, duration: 3000 });
+    const bests = personalBests([run], [1000, 5000, 10000, 15000]);
+    expect(bests[0].seconds).toBeCloseTo(300, 0); // 1 km: the GPS stretch (5:00) is faster than 50 min
+    expect(bests[1].seconds).toBe(3000); // 5 km: ran within 50 min, nothing better known
+    expect(bests[2].seconds).toBe(3000); // 10 km: exactly the official run
+    expect(bests[3].seconds).toBeUndefined(); // 15 km: longer than the run, unknown
+  });
+
+  it('does not use an official distance without an official time (the GPS time may be short)', async () => {
+    const { personalBests } = await import('../src/analysis/records');
+    const run = applyOfficial(gpsRun(), { distance: 10000 });
+    expect(personalBests([run], [5000])[0].seconds).toBeUndefined();
+  });
+});

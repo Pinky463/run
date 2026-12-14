@@ -100,15 +100,34 @@ export interface PersonalBest {
 
 const effortCache = new WeakMap<Run, (number | undefined)[]>();
 
+/**
+ * What an official time proves about a record distance (2026-12-13). If you covered the whole
+ * run's distance in the official time, you also covered any shorter distance within that time.
+ * So for every record distance up to the run's distance, the official time is a known time
+ * (exact when the distances match, otherwise "at most"). Only used when the user typed an
+ * official time: a GPS time may miss the part where the GPS dropped out, and we never guess.
+ */
+export function officialEffort(run: Run, distance: number): number | undefined {
+  const time = run.official?.duration;
+  if (!time || isSwim(run)) return undefined;
+  return run.stats.distance >= distance ? time : undefined;
+}
+
 /** Best time over each record distance, across all runs with times. */
 export function personalBests(runs: Run[], distances = RECORD_DISTANCES): PersonalBest[] {
   const out: PersonalBest[] = distances.map((distance) => ({ distance }));
   for (const r of runs) {
-    if (!r.hasTime) continue;
+    if (isSwim(r)) continue;
     let efforts = effortCache.get(r);
     if (!efforts) {
-      const profile = buildProfile(r.segments);
-      efforts = distances.map((d) => (profile ? bestEffort(profile, d) : undefined));
+      // Fastest stretch the GPS measured (only with times)…
+      const profile = r.hasTime ? buildProfile(r.segments) : undefined;
+      const gps = distances.map((d) => (profile ? bestEffort(profile, d) : undefined));
+      // …or the official time, when that is faster.
+      efforts = distances.map((d, i) => {
+        const both = [gps[i], officialEffort(r, d)].filter((x): x is number => x !== undefined);
+        return both.length ? Math.min(...both) : undefined;
+      });
       effortCache.set(r, efforts);
     }
     efforts.forEach((sec, i) => {
