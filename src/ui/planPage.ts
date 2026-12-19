@@ -158,7 +158,7 @@ const ticketVars = ticketStyle;
  */
 function ticketInner(amount: { num: string; unit: string }, title: string, sub: string, type?: RunType, bars = ''): string {
   return `
-      <span class="ticket-stub"><span class="stub-km">${amount.num}</span><span class="stub-unit">${amount.unit}</span></span>
+      <span class="ticket-stub"><span class="stub-km${amount.num.length > 4 ? ' is-long' : ''}">${amount.num}</span>${amount.unit ? `<span class="stub-unit">${amount.unit}</span>` : ''}</span>
       <span class="ticket-tear" aria-hidden="true"></span>
       <span class="run-text"><span class="ticket-date">${title}</span><span class="muted small">${sub}</span>${bars}</span>
       ${type ? `<span class="ticket-type">${type}</span>` : ''}`;

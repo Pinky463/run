@@ -135,8 +135,8 @@ function heroAmount(num: string, unit: string, type: RunType | undefined, name: 
   const typeText = type === 'Swim' ? 'Swim' : type ? `${type} run` : 'run';
   if (name)
     return `<span class="hero-name">${esc(name)}</span>
-        <span class="hero-km is-sub"><span class="hero-number">${num}</span><span class="hero-unit">${unit} <span class="hero-type">· ${typeText}</span></span></span>`;
-  return `<span class="hero-km"><span class="hero-number">${num}</span><span class="hero-unit">${unit}<br><span class="hero-type">${typeText}</span></span></span>`;
+        <span class="hero-km is-sub"><span class="hero-number">${num}</span><span class="hero-unit">${unit ? `${unit} ` : ''}<span class="hero-type">· ${typeText}</span></span></span>`;
+  return `<span class="hero-km"><span class="hero-number">${num}</span><span class="hero-unit">${unit ? `${unit}<br>` : ''}<span class="hero-type">${typeText}</span></span></span>`;
 }
 
 /** The big ticket's colours: the run type's colour, or a soft grey without a type. */

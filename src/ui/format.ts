@@ -48,24 +48,24 @@ export function pace(secondsPerKm: number): string {
 /** Planned distance: 6 → "6", 6.5 → "6.5" */
 export const formatPlanKm = (n: number) => String(Math.round(n * 10) / 10);
 
-/** Planned minutes, split: 45 → "45" + "min"; whole hours read as hours (60 → "1" + "h", 120 → "2" + "h"). */
-export const planMinutes = (m: number) => (m >= 60 && m % 60 === 0 ? { num: String(m / 60), unit: 'h' } : { num: String(m), unit: 'min' });
+/** Minutes as the user likes to read them (2026-12-19): 45 → "45 min", 60 → "1h", 90 → "1h 30". */
+export const minutesText = (m: number) =>
+  m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}` : `${m / 60}h`;
 
-/** Planned minutes as one text: "45 min", "1 h". */
-export const planMinutesText = (m: number) => {
-  const a = planMinutes(m);
-  return `${a.num} ${a.unit}`;
-};
+/** Planned minutes, split for a ticket stub: "45" + "min", "1" + "h", or "1h 30" with no unit under it. */
+export const planMinutes = (m: number) =>
+  m < 60 ? { num: String(m), unit: 'min' } : m % 60 ? { num: minutesText(m), unit: '' } : { num: String(m / 60), unit: 'h' };
+
+/** Planned minutes as one text: "45 min", "1h", "1h 30". */
+export const planMinutesText = minutesText;
 
 /** What a plan asks for, split for a ticket stub: "8" + "km", or "45" + "min" / "1" + "h" when planned by time. */
 export const planAmount = (p: { distance: number; minutes?: number }) =>
   p.minutes ? planMinutes(p.minutes) : { num: formatPlanKm(p.distance), unit: 'km' };
 
 /** The same as one text: "8 km" or "45 min". */
-export const planAmountText = (p: { distance: number; minutes?: number }) => {
-  const a = planAmount(p);
-  return `${a.num} ${a.unit}`;
-};
+export const planAmountText = (p: { distance: number; minutes?: number }) =>
+  p.minutes ? minutesText(p.minutes) : `${formatPlanKm(p.distance)} km`;
 
 /** A planned total: "13 km", "45 min" or "13 km + 45 min" (plans by time can't be added to km). */
 export function formatPlanTotal(km: number, minutes: number): string {
