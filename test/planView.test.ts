@@ -35,19 +35,16 @@ describe('plan info page', () => {
 });
 
 describe('whole hours', () => {
-  it('shows times from an hour on in hours: 1h, 1h 30', () => {
+  it('shows 60 minutes as 1 h, other times in minutes', () => {
     expect(planAmount({ distance: 0, minutes: 60 })).toEqual({ num: '1', unit: 'h' });
     expect(planAmount({ distance: 0, minutes: 120 })).toEqual({ num: '2', unit: 'h' });
     expect(planAmount({ distance: 0, minutes: 45 })).toEqual({ num: '45', unit: 'min' });
-    expect(planAmount({ distance: 0, minutes: 90 })).toEqual({ num: '1h 30', unit: '' });
-    expect(planAmount({ distance: 0, minutes: 65 })).toEqual({ num: '1h 05', unit: '' });
-    expect(formatPlanTotal(13, 60)).toBe('13 km + 1h');
-    expect(formatPlanTotal(0, 90)).toBe('1h 30');
-    expect(workoutTotal([{ name: '', seconds: 3600, kind: 'active' }])).toBe('1h');
-    expect(workoutTotal([{ name: '', seconds: 5400, kind: 'active' }])).toBe('1h 30');
-    const preview = (m: string) => planPreviewHtml({ ...emptyDraft('2026-12-22'), by: 'time', minutes: m }, now);
-    expect(preview('60')).toContain('<span class="stub-km">1</span><span class="stub-unit">h</span>');
-    expect(preview('90')).toContain('<span class="stub-km is-long">1h 30</span></span>');
+    expect(planAmount({ distance: 0, minutes: 90 })).toEqual({ num: '90', unit: 'min' });
+    expect(formatPlanTotal(13, 60)).toBe('13 km + 1 h');
+    expect(formatPlanTotal(0, 60)).toBe('1 h');
+    expect(workoutTotal([{ name: '', seconds: 3600, kind: 'active' }])).toBe('1 h');
+    const preview = planPreviewHtml({ ...emptyDraft('2026-12-22'), by: 'time', minutes: '60' }, now);
+    expect(preview).toContain('<span class="stub-km">1</span><span class="stub-unit">h</span>');
   });
 });
 

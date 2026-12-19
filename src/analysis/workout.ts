@@ -101,9 +101,7 @@ export function workoutTotal(items: WorkoutItem[]): string {
   const sec = workoutSeconds(steps);
   const m = workoutMetres(steps);
   const min = Math.round(sec / 60);
-  // 45 → "45 min", 60 → "1h", 90 → "1h 30" (like minutesText in ui/format.ts)
-  const time = min < 60 ? `${min} min` : min % 60 ? `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, '0')}` : `${min / 60}h`;
-  const parts = [sec ? time : '', m ? stepDistance(m) : ''].filter(Boolean);
+  const parts = [sec ? (min >= 60 && min % 60 === 0 ? `${min / 60} h` : `${min} min`) : '', m ? stepDistance(m) : ''].filter(Boolean);
   return parts.join(' + ') || '0 min';
 }
 

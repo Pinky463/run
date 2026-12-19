@@ -2964,9 +2964,3 @@ body.is-drag-active {
 .plan-view .wk-row {
   cursor: default;
 }
-
-/* "1h 30" on a ticket stub: a little smaller so it fits the 68 px stub */
-.stub-km.is-long {
-  font-size: 17px;
-  white-space: nowrap;
-}
