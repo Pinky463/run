@@ -9,9 +9,10 @@ import { trimEnds, visibleSlice } from './analysis/privacy';
 import { buildProfile } from './analysis/profile';
 import {
   addStep, flatSteps, groupSteps, groupTop, itemAt, moveAt, nextMetres, nextSeconds, removeAt, setCount, starterWorkout,
-  ungroup, updateStep, workoutMetres, workoutSeconds, zonedCode,
+  codeFromLink, ungroup, updateStep, workoutMetres, workoutSeconds, zonedCode,
 } from './analysis/workout';
 import type { WorkoutItem, WorkoutStep } from './model/plan';
+import { findZonedWorkout, type ZonedWorkout } from './import/zonedCatalogue';
 import { backupFileName, BackupError, makeBackup, newItems, parseBackup } from './import/backup';
 import { dayKey, startOfWeek } from './analysis/weeks';
 import { movePlan, planForDay, runDay } from './analysis/plans';
@@ -636,11 +637,19 @@ app.addEventListener('input', (e) => {
     state.planDraft.workout = { ...state.planDraft.workout, items: updateStep(state.planDraft.workout.items, state.planDraft.wk.sel, { name: input.value }) };
     return;
   }
-  // The Zoned code field (e.g. VMA-001, or a pasted zoned.run link): updates the "Read more on Zoned"
-  // link right away, without redrawing the form (a redraw could swallow a tap on "Add to plan").
+  // The Zoned code field (e.g. VMA-001, or a pasted zoned.run link). A code from Zoned's library fills
+  // in that whole workout (in English). Otherwise it just updates the "Read more on Zoned" link,
+  // without redrawing the form (a redraw could swallow a tap on "Add to plan").
   // If the plan has no type yet, the code picks it (VMA → Intervals…).
-  if (input.dataset.wkCode !== undefined && state.planDraft?.workout) {
+  if (input.dataset.wkCode !== undefined && state.planDraft) {
     const info = zonedCode(input.value);
+    const typed = input.value;
+    void findZonedWorkout(info.code).then((found) => {
+      // Still the same text in the field, and not the workout that's already there?
+      if (!found || input.value !== typed || !state.planDraft || codeFromLink(state.planDraft.workout?.link) === found.id) return;
+      editWorkout((d) => fillFromZoned(d, found));
+    });
+    if (!state.planDraft.workout) return;
     state.planDraft.workout = { ...state.planDraft.workout, link: info.link };
     page.querySelector('.wk-link')?.remove();
     if (info.link) input.closest('.wk-code')!.insertAdjacentHTML('afterend', `<a class="wk-link" href="${info.link}" target="_blank" rel="noopener noreferrer">Read more on Zoned ›</a>`);
@@ -667,6 +676,20 @@ function editWorkout(change: (d: PlanDraft) => void) {
   render();
 }
 
+/**
+ * Puts a workout from Zoned's library into the plan draft: its blocks, link, description and tips;
+ * its name and type unless you already chose them; and Zoned's estimate of the time.
+ */
+function fillFromZoned(d: PlanDraft, w: ZonedWorkout) {
+  const info = zonedCode(w.id);
+  d.workout = { items: w.items, link: info.link, about: w.about || undefined, tips: w.tips.length ? w.tips : undefined };
+  d.wk = {};
+  if (!d.name.trim()) d.name = w.name;
+  if (!d.type && info.type) d.type = info.type;
+  // Zoned's own estimate of the whole session (blocks given as distances have no time of their own).
+  if (w.minutes) Object.assign(d, { by: 'time', minutes: String(w.minutes) });
+}
+
 /** Changes the block whose editor is open. */
 function editSelected(change: (s: WorkoutStep) => Partial<WorkoutStep>) {
   editWorkout((d) => {
@@ -681,7 +704,8 @@ function fitAmountToWorkout(d: PlanDraft) {
   const steps = flatSteps(d.workout?.items ?? ([] as WorkoutItem[]));
   if (!steps.length) return;
   if (steps.every((s) => !s.metres)) Object.assign(d, { by: 'time', minutes: String(Math.round(workoutSeconds(steps) / 60)) });
-  else if (steps.every((s) => s.metres)) Object.assign(d, { by: 'km', distance: String(+(workoutMetres(steps) / 1000).toFixed(1)) });
+  // (a swim stays planned by time: that's how swims are planned, see CLAUDE.md "Swimming")
+  else if (steps.every((s) => s.metres) && d.type !== 'Swim') Object.assign(d, { by: 'km', distance: String(+(workoutMetres(steps) / 1000).toFixed(1)) });
 }
 
 /** What's filled in in the plan form right now (the field that isn't shown keeps its last value). */
@@ -806,6 +830,17 @@ zonedInput.addEventListener('change', async () => {
   try {
     const info = zonedCode(file.name);
     if (info.bike) throw new Error('This is a bike workout; only runs and swims can be planned here.');
+    // A workout from Zoned's library: take it from there (English, repeats intact) instead of the file.
+    const found = await findZonedWorkout(info.code);
+    if (found) {
+      state.message = '';
+      openOverlay(() => {
+        state.planError = '';
+        state.planDraft = emptyDraft();
+        fillFromZoned(state.planDraft, found);
+      });
+      return;
+    }
     const { readFitWorkout } = await import('./parsers/fitWorkout'); // loads the FIT decoder only when needed
     const { name, steps } = readFitWorkout(new Uint8Array(await file.arrayBuffer()));
     state.message = '';

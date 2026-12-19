@@ -47,6 +47,9 @@ export interface PlanWorkout {
   items: WorkoutItem[];
   /** A page with the full explanation, e.g. https://zoned.run/workout/VMA-001 */
   link?: string;
+  /** From Zoned's library (2026-12-19): what the workout is for, and its coaching tips, in English. */
+  about?: string;
+  tips?: string[];
   /** Old shape (Zoned imports of 11 Dec 2026, before the builder): every step written out. Read by `workoutItems`. */
   steps?: WorkoutStep[];
 }

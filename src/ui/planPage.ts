@@ -277,26 +277,38 @@ export function workoutHtml(w: PlanWorkout | undefined, ui: WorkoutUi = {}, type
         </div>`
     : `<button type="button" class="link wk-add" data-action="wk-add" data-path="">+ Add block</button>`;
   const link = w.link ? `<a class="wk-link" href="${esc(w.link)}" target="_blank" rel="noopener noreferrer">Read more on Zoned ›</a>` : '';
-  // The Zoned code (e.g. VMA-001, or a pasted zoned.run link): gives the "Read more" link.
-  const code = ui.select
-    ? ''
-    : `<label class="wk-code"><span>Zoned code</span><input data-wk-code type="text" value="${esc(codeFromLink(w.link))}" placeholder="e.g. VMA-001" maxlength="200" autocomplete="off" autocapitalize="characters" enterkeyhint="done"></label>`;
+  // The Zoned code (e.g. VMA-001, or a pasted zoned.run link): fills in that workout from Zoned's library.
+  const code = ui.select ? '' : codeFieldHtml(codeFromLink(w.link));
+  // From Zoned's library: what it's for and its tips, in English, with the credit the licence asks for.
+  const about = w.about && !ui.select
+    ? `<div class="wk-about">
+          <p>${esc(w.about)}</p>
+          ${w.tips?.length ? `<ul>${w.tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+          <p class="muted small">Workout by Zoned (zoned.run), CC BY 4.0</p>
+        </div>`
+    : '';
   return `
       <div class="form-section workout" style="--bar: ${type ? typeColor(type) : 'var(--heading)'}">
         <div class="form-row"><span class="form-label">Workout</span><span class="muted small">${workoutTotal(items)} · <button type="button" class="link" data-action="wk-select">${ui.select ? 'Cancel' : 'Select'}</button></span></div>
         <div class="wk-lane">${itemsHtml(items, '', ui)}</div>
         ${bottom}
+        ${about}
         ${code}
         ${link}
         ${ui.select ? '' : '<button type="button" class="link muted wk-remove" data-action="wk-clear">Remove workout</button>'}
       </div>`;
 }
 
-/** Without a workout: a small row at the end of the form to start one. */
+/** The Zoned code field: type VMA-001 (or paste a zoned.run link) to get that workout from Zoned's library. */
+const codeFieldHtml = (value: string) =>
+  `<label class="wk-code"><span>Zoned code</span><input data-wk-code type="text" value="${esc(value)}" placeholder="e.g. VMA-001" maxlength="200" autocomplete="off" autocapitalize="characters" enterkeyhint="done"></label>`;
+
+/** Without a workout: a small row at the end of the form to start one, or to fill one in from a Zoned code. */
 const addWorkoutHtml = () => `
       <div class="form-section">
         <div class="form-row"><span class="form-label">Workout</span><button type="button" class="link" data-action="wk-start">+ Add</button></div>
-        <p class="muted small wk-hint">Warm-up, intervals, cool-down… with times or distances.</p>
+        <p class="muted small wk-hint">Warm-up, intervals, cool-down… with times or distances. Or type a Zoned code:</p>
+        ${codeFieldHtml('')}
       </div>`;
 
 export function planFormHtml(draft: PlanDraft, error = '', now = Date.now(), plans: PlannedRun[] = []): string {

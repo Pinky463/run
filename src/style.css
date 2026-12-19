@@ -2930,3 +2930,29 @@ body.is-drag-active {
   outline: none;
   border-bottom-color: var(--heading);
 }
+
+/* From Zoned's library: what the workout is for and its tips (2026-12-19) */
+.wk-about {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.wk-about p {
+  margin: 0 0 6px;
+}
+
+.wk-about ul {
+  margin: 0 0 6px;
+  padding-left: 18px;
+  color: var(--muted);
+}
+
+.wk-about li + li {
+  margin-top: 2px;
+}
+
+/* A block's name can be a whole Zoned instruction: let it wrap */
+.wk-label {
+  overflow-wrap: anywhere;
+}
