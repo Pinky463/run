@@ -60,7 +60,7 @@ const state = {
   interval: undefined as { from: number; to: number } | undefined, // selection on the Interval tab
   settingsOpen: false,
   statsSlide: 0, // Done page: which slide of the chart/stats area is shown (0 = weekly chart)
-  chartMetric: 'distance' as ChartMetric, // Runs page chart: km or time per week
+  chartMetric: 'time' as ChartMetric, // Done page chart: time (default since 2026-12-19) or km per week
   storage: {} as Pick<SettingsInfo, 'persisted' | 'usage'>,
   lastBackup: undefined as number | undefined,
   planDraft: undefined as PlanDraft | undefined, // the plan form, when open

@@ -2018,10 +2018,10 @@ body.is-drag-active {
 }
 
 /* ---- finished runs: half a ticket in an envelope (2026-12-10) ----
-   The ticket half is in the run colour (--c, text --on) with a torn top edge:
-   small round bites along the edge and a soft half-notch in each top corner,
-   cut out with a CSS mask. The white envelope in front has a V-shaped top edge
-   (clip-path). Shadows sit on wrappers, because a mask/clip would cut them off. */
+   The ticket half is in the run colour (--c, text --on) with smooth rounded top
+   corners (the torn edge was removed on 2026-12-19). The white envelope in front
+   has a V-shaped top edge (clip-path). The shadow sits on the wrapper, because a
+   clip would cut it off. */
 .postcards {
   list-style: none;
   margin: 0;
@@ -2046,9 +2046,8 @@ body.is-drag-active {
 }
 
 .postcard-ticket {
-  /* 2026-12-10: kept small, so the torn edge stays quiet (bigger felt "a tad dramatic") */
-  --bite: 1.8px; /* the little bites of the torn edge */
-  --notch: 3.5px; /* the half notches in the top corners */
+  /* 2026-12-19: no torn edge any more, just smooth rounded top corners like a ticket */
+  border-radius: 12px 12px 0 0;
   margin: 0 8px;
   padding: 13px 10px 30px;
   display: flex;
@@ -2057,16 +2056,6 @@ body.is-drag-active {
   gap: 6px;
   background: var(--c);
   color: var(--on);
-  -webkit-mask:
-    radial-gradient(circle var(--notch) at 0 0, #0000 98%, #000) ,
-    radial-gradient(circle var(--notch) at 100% 0, #0000 98%, #000),
-    radial-gradient(circle var(--bite) at 50% 0, #0000 97%, #000) top / 7px 100% repeat-x;
-  -webkit-mask-composite: source-in;
-  mask:
-    radial-gradient(circle var(--notch) at 0 0, #0000 98%, #000),
-    radial-gradient(circle var(--notch) at 100% 0, #0000 98%, #000),
-    radial-gradient(circle var(--bite) at 50% 0, #0000 97%, #000) top / 7px 100% repeat-x;
-  mask-composite: intersect;
 }
 
 /* the date, quiet, on the ticket */

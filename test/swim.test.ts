@@ -149,7 +149,7 @@ describe('swims in the charts (2026-12-11)', () => {
   const now = noon(2026, 10, 24);
   const noDistance = { ...swim, id: 'swim-2', stats: { distance: 0, duration: 1800 } };
   it('adds swims as blocks to the weekly chart, with a dot when the distance is unknown', () => {
-    const km = runsPageHtml([swim, noDistance], now);
+    const km = runsPageHtml([swim, noDistance], now, 'distance');
     expect(km.match(/class="stack-block"/g)).toHaveLength(1); // only the swim with metres
     expect(km).toContain('stack-more');
     const time = runsPageHtml([swim, noDistance], now, 'time');

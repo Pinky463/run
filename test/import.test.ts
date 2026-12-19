@@ -91,11 +91,13 @@ describe('Runs page', () => {
   it('switches the weekly chart between distance and time', async () => {
     const { runsPageHtml } = await import('../src/ui/runsPage');
     const run = buildRun(outrun2, 'a.gpx').run; // 0.50 km in 2:30
-    const km = runsPageHtml([run], Date.UTC(2026, 10, 24));
+    const km = runsPageHtml([run], Date.UTC(2026, 10, 24), 'distance');
     expect(km).toContain('km per week');
     expect(km).toMatch(/metric-switch is-active" data-action="chart-metric" data-metric="distance"/);
     const time = runsPageHtml([run], Date.UTC(2026, 10, 24), 'time');
     expect(time).toContain('hours per week');
+    // time is the default since 2026-12-19
+    expect(runsPageHtml([run], Date.UTC(2026, 10, 24))).toContain('hours per week');
     expect(time).not.toContain('avg'); // no weekly average (removed 2026-12-09)
     expect(time).toContain('<span class="bar-value">0:03</span>'); // 2:30 rounds to 3 minutes
     expect(time).toMatch(/metric-switch is-active" data-action="chart-metric" data-metric="time"/);

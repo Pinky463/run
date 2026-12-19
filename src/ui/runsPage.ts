@@ -14,7 +14,7 @@ import { typeColor, typeOnColor } from './colors';
 /** What the weekly chart measures: kilometres or running time. */
 export type ChartMetric = 'distance' | 'time';
 
-export function runsPageHtml(runs: Run[], now = Date.now(), metric: ChartMetric = 'distance', slide = 0): string {
+export function runsPageHtml(runs: Run[], now = Date.now(), metric: ChartMetric = 'time', slide = 0): string {
   if (runs.length === 0) {
     return `
       <header class="page-head"><h1>Done</h1><span class="head-buttons">${swimButton()}${importButton()}</span></header>
