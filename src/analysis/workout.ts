@@ -100,7 +100,8 @@ export function workoutTotal(items: WorkoutItem[]): string {
   const steps = flatSteps(items);
   const sec = workoutSeconds(steps);
   const m = workoutMetres(steps);
-  const parts = [sec ? `${Math.round(sec / 60)} min` : '', m ? stepDistance(m) : ''].filter(Boolean);
+  const min = Math.round(sec / 60);
+  const parts = [sec ? (min >= 60 && min % 60 === 0 ? `${min / 60} h` : `${min} min`) : '', m ? stepDistance(m) : ''].filter(Boolean);
   return parts.join(' + ') || '0 min';
 }
 

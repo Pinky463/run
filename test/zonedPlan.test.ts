@@ -30,9 +30,10 @@ describe('Zoned plan import', () => {
     const z = plansFromZoned(text, [], now, id, await zonedLibrary());
     expect(z.name).toBe('Base Building');
     expect(z.other).toBe(1); // strength left out
-    expect(z.plans.map((p) => [p.date, p.type, p.distance])).toEqual([
-      ['2026-12-21', 'Easy', 4],
-      ['2026-12-26', 'Long', 5.5],
+    // by time, like Zoned plans them (the km are only Zoned's guess)
+    expect(z.plans.map((p) => [p.date, p.type, p.distance, p.minutes])).toEqual([
+      ['2026-12-21', 'Easy', 0, 24],
+      ['2026-12-26', 'Long', 0, 48],
     ]);
     const long = z.plans[1];
     expect(long.name).toBe('Beginner Long Run');
@@ -45,7 +46,7 @@ describe('Zoned plan import', () => {
 
   it('still adds a session whose code is not in the library, without a workout', async () => {
     const z = plansFromZoned(plan([{ weekNumber: 1, sessions: [session(1, 'END-999', 'endurance')] }]), [], now, id, await zonedLibrary());
-    expect(z.plans[0]).toMatchObject({ type: 'Easy', distance: 4 });
+    expect(z.plans[0]).toMatchObject({ type: 'Easy', distance: 0, minutes: 30 });
     expect(z.plans[0].workout).toBeUndefined();
   });
 

@@ -2962,3 +2962,16 @@ body.is-drag-active {
   font-weight: 600;
   color: var(--heading);
 }
+
+/* A planned activity's info page (planViewHtml): the day under the title, the workout to read */
+.plan-view-when {
+  margin: -6px 0 14px;
+}
+
+.plan-view {
+  margin: 22px 0 18px;
+}
+
+.plan-view .wk-row {
+  cursor: default;
+}

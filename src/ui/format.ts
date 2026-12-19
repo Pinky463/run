@@ -48,9 +48,18 @@ export function pace(secondsPerKm: number): string {
 /** Planned distance: 6 → "6", 6.5 → "6.5" */
 export const formatPlanKm = (n: number) => String(Math.round(n * 10) / 10);
 
-/** What a plan asks for, split for a ticket stub: "8" + "km", or "45" + "min" when planned by time. */
+/** Planned minutes, split: 45 → "45" + "min"; whole hours read as hours (60 → "1" + "h", 120 → "2" + "h"). */
+export const planMinutes = (m: number) => (m >= 60 && m % 60 === 0 ? { num: String(m / 60), unit: 'h' } : { num: String(m), unit: 'min' });
+
+/** Planned minutes as one text: "45 min", "1 h". */
+export const planMinutesText = (m: number) => {
+  const a = planMinutes(m);
+  return `${a.num} ${a.unit}`;
+};
+
+/** What a plan asks for, split for a ticket stub: "8" + "km", or "45" + "min" / "1" + "h" when planned by time. */
 export const planAmount = (p: { distance: number; minutes?: number }) =>
-  p.minutes ? { num: String(p.minutes), unit: 'min' } : { num: formatPlanKm(p.distance), unit: 'km' };
+  p.minutes ? planMinutes(p.minutes) : { num: formatPlanKm(p.distance), unit: 'km' };
 
 /** The same as one text: "8 km" or "45 min". */
 export const planAmountText = (p: { distance: number; minutes?: number }) => {
@@ -60,8 +69,8 @@ export const planAmountText = (p: { distance: number; minutes?: number }) => {
 
 /** A planned total: "13 km", "45 min" or "13 km + 45 min" (plans by time can't be added to km). */
 export function formatPlanTotal(km: number, minutes: number): string {
-  if (minutes && !km) return `${minutes} min`;
-  return minutes ? `${formatPlanKm(km)} km + ${minutes} min` : `${formatPlanKm(km)} km`;
+  if (minutes && !km) return planMinutesText(minutes);
+  return minutes ? `${formatPlanKm(km)} km + ${planMinutesText(minutes)}` : `${formatPlanKm(km)} km`;
 }
 
 /** A planned total with swims counted apart: "13 km · 2 swims", "2 swims", "13 km + 45 min". */

@@ -13,7 +13,7 @@ import {
 } from './analysis/workout';
 import type { WorkoutItem, WorkoutStep } from './model/plan';
 import { findZonedWorkout, zonedLibrary, type ZonedWorkout } from './import/zonedCatalogue';
-import { plansFromZoned, ZonedError } from './import/zonedPlan';
+import { plansFromZoned, ZonedError, zonedPlanByTime } from './import/zonedPlan';
 import { backupFileName, BackupError, makeBackup, newItems, parseBackup } from './import/backup';
 import { dayKey, startOfWeek } from './analysis/weeks';
 import { movePlan, planForDay, runDay } from './analysis/plans';
@@ -26,7 +26,7 @@ import { attachInterval } from './ui/intervalControl';
 import { todayPageHtml } from './ui/todayPage';
 import { newSwimDraft, swimDetailHtml, swimDraftFor, swimFormHtml, swimFromDraft, type SwimDraft } from './ui/swimPage';
 import { addedSheetHtml } from './ui/addedSheet';
-import { draftFor, emptyDraft, planFormHtml, planPageHtml, planPreviewHtml, type PlanDraft } from './ui/planPage';
+import { draftFor, emptyDraft, planFormHtml, planPageHtml, planPreviewHtml, planViewHtml, type PlanDraft } from './ui/planPage';
 import { showRouteMap, type RouteMap } from './ui/runMap';
 import { showRouteDrawing } from './ui/routeDrawing';
 import { attachReplay, type Replay } from './ui/routeReplay';
@@ -64,6 +64,7 @@ const state = {
   storage: {} as Pick<SettingsInfo, 'persisted' | 'usage'>,
   lastBackup: undefined as number | undefined,
   planDraft: undefined as PlanDraft | undefined, // the plan form, when open
+  planViewId: undefined as string | undefined, // a planned activity's info page, when open (the form goes on top of it)
   planError: '',
   swimDraft: undefined as SwimDraft | undefined, // the form to log or edit a swim, when open
   swimError: '',
@@ -131,6 +132,8 @@ function render() {
   } else if (state.planDraft) {
     content = planFormHtml(state.planDraft, state.planError, now, state.plans);
     activeTab = 'plan';
+  } else if (state.planViewId && state.plans.some((p) => p.id === state.planViewId)) {
+    content = planViewHtml(state.plans.find((p) => p.id === state.planViewId)!, state.runs, now);
   } else if (state.tab === 'runs') content = runsPageHtml(state.runs, now, state.chartMetric, state.statsSlide);
   else if (state.tab === 'plan') content = planPageHtml(state.runs, state.plans, state.calendars.plan, now, state.planTrail);
   else content = todayPageHtml(state.runs, state.plans, state.calendars.today, now, needsBackupReminder(state.runs.length, state.lastBackup, now), state.drawings, state.todayPick);
@@ -189,6 +192,12 @@ function render() {
 
 async function reload() {
   [state.runs, state.plans] = await Promise.all([runStore.allRuns(), planStore.allPlans()]);
+  // Plans imported from Zoned by km before 2026-12-19: switch them to time once (see zonedPlanByTime).
+  const byTime = state.plans.map(zonedPlanByTime).filter((p): p is PlannedRun => !!p);
+  if (byTime.length) {
+    for (const p of byTime) await planStore.putPlan(p);
+    state.plans = await planStore.allPlans();
+  }
   render();
 }
 
@@ -230,6 +239,7 @@ function clearOverlay() {
   state.interval = undefined;
   state.settingsOpen = false;
   state.planDraft = undefined;
+  state.planViewId = undefined;
   state.planError = '';
   state.swimDraft = undefined;
   state.swimError = '';
@@ -238,8 +248,11 @@ function clearOverlay() {
 window.addEventListener('popstate', () => {
   // Back from editing a swim returns to that swim (unless it was just deleted).
   const keepRun = state.swimDraft?.id && state.openRunId;
+  // Back from the plan form returns to that plan's info page (unless it was just deleted).
+  const keepPlan = state.planDraft && state.planViewId;
   clearOverlay();
   if (keepRun && state.runs.some((r) => r.id === keepRun)) state.openRunId = keepRun;
+  if (keepPlan && state.plans.some((p) => p.id === keepPlan)) state.planViewId = keepPlan;
   render();
 });
 
@@ -399,6 +412,13 @@ app.addEventListener('click', async (e) => {
       if (el.dataset.date) openOverlay(() => (state.planDraft = emptyDraft(el.dataset.date)));
       break;
     case 'edit-plan': {
+      // Tapping a plan (calendar, list, trail, Today's card) opens its info page first;
+      // its "Edit" button (plan-edit) opens the form on top. (The action keeps its old name.)
+      const plan = state.plans.find((p) => p.id === id);
+      if (plan) openOverlay(() => (state.planViewId = plan.id));
+      break;
+    }
+    case 'plan-edit': {
       const plan = state.plans.find((p) => p.id === id);
       if (plan) openOverlay(() => (state.planDraft = draftFor(plan)));
       break;

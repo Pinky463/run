@@ -16,7 +16,7 @@ import type { PlannedRun } from '../model/plan';
 import type { RunType } from '../model/run';
 import { dayKey } from '../analysis/weeks';
 import { fitToTime } from '../analysis/fitToTime';
-import { zonedCode } from '../analysis/workout';
+import { flatSteps, workoutItems, workoutSeconds, zonedCode } from '../analysis/workout';
 import type { ZonedWorkout } from './zonedCatalogue';
 
 /** Zoned's session types → our run types. Types not listed (strength, cycling, yoga, rest…) are skipped. */
@@ -136,10 +136,11 @@ export function plansFromZoned(
           continue;
         }
         const km = Number(s.targetDistanceKm) || 0;
-        const minutes = Math.round(Number(s.targetDurationMin) || Number(s.estimatedDurationMin) || 0);
-        // Runs by distance when Zoned gives one; swims (and runs without a distance) by time.
-        if (type !== 'Swim' && km > 0) p = { id: '', date, type, distance: Math.round(km * 10) / 10 };
-        else if (minutes > 0) p = { id: '', date, type, distance: 0, minutes };
+        // Zoned plans its sessions by time (the km are only its guess), so they're planned by time here
+        // too (2026-12-19): the same time the workout is fitted to below.
+        const minutes = Math.round(Number(s.estimatedDurationMin) || Number(s.targetDurationMin) || 0);
+        if (minutes > 0) p = { id: '', date, type, distance: 0, minutes };
+        else if (type !== 'Swim' && km > 0) p = { id: '', date, type, distance: Math.round(km * 10) / 10 };
         else {
           result.other++;
           continue;
@@ -149,9 +150,8 @@ export function plansFromZoned(
         const pace = typeof s.notesEn === 'string' && s.notesEn.trim() ? s.notesEn.trim() : undefined;
         if (w) {
           p.name = w.name;
-          const planMinutes = Number(s.estimatedDurationMin) || Number(s.targetDurationMin) || 0;
           p.workout = {
-            items: planMinutes ? fitToTime(w.items, planMinutes) : w.items,
+            items: minutes ? fitToTime(w.items, minutes) : w.items,
             link: zonedCode(w.id).link,
             about: w.about || undefined,
             tips: w.tips.length ? w.tips : undefined,
@@ -176,4 +176,15 @@ export function plansFromZoned(
   }
   result.plans.sort((a, b) => a.date.localeCompare(b.date));
   return result;
+}
+
+/**
+ * Plans imported from a Zoned plan before 2026-12-19 were planned by km. Zoned plans by time, so
+ * such a plan (recognised by its pace note, which only the plan import sets) is switched to the
+ * time of its workout. Returns the changed plan, or undefined when nothing needs to change.
+ */
+export function zonedPlanByTime(p: PlannedRun): PlannedRun | undefined {
+  if (!p.workout?.pace || p.minutes || !(p.distance > 0)) return undefined;
+  const minutes = Math.round(workoutSeconds(flatSteps(workoutItems(p.workout))) / 60);
+  return minutes > 0 ? { ...p, distance: 0, minutes } : undefined;
 }
