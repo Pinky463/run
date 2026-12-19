@@ -12,7 +12,8 @@ import {
   codeFromLink, ungroup, updateStep, workoutMetres, workoutSeconds, zonedCode,
 } from './analysis/workout';
 import type { WorkoutItem, WorkoutStep } from './model/plan';
-import { findZonedWorkout, type ZonedWorkout } from './import/zonedCatalogue';
+import { findZonedWorkout, zonedLibrary, type ZonedWorkout } from './import/zonedCatalogue';
+import { plansFromZoned, ZonedError } from './import/zonedPlan';
 import { backupFileName, BackupError, makeBackup, newItems, parseBackup } from './import/backup';
 import { dayKey, startOfWeek } from './analysis/weeks';
 import { movePlan, planForDay, runDay } from './analysis/plans';
@@ -827,6 +828,8 @@ zonedInput.addEventListener('change', async () => {
   const file = zonedInput.files?.[0];
   zonedInput.value = '';
   if (!file) return;
+  // A whole plan (Zoned → plan → Export → JSON) is text starting with "{"; a workout is a .fit file.
+  if ((await file.slice(0, 64).text()).trimStart().startsWith('{')) return importZonedPlan(file);
   try {
     const info = zonedCode(file.name);
     if (info.bike) throw new Error('This is a bike workout; only runs and swims can be planned here.');
@@ -860,6 +863,34 @@ zonedInput.addEventListener('change', async () => {
     render();
   }
 });
+
+// Plan → Import with a Zoned plan (.json): every run and swim session becomes a planned activity,
+// with its workout from Zoned's library fitted to the plan's time (see zonedPlan.ts).
+async function importZonedPlan(file: File) {
+  try {
+    const z = plansFromZoned(await file.text(), state.plans, Date.now(), newId, await zonedLibrary());
+    const left = [
+      z.taken && `${z.taken} on days that already have a plan`,
+      z.past && `${z.past} in the past`,
+      z.other && `${z.other} that aren’t a run or swim`,
+    ].filter(Boolean);
+    const leftOut = left.length ? ` Left out: ${left.join(', ')}.` : '';
+    if (!z.plans.length) {
+      state.message = `<strong>Nothing to add from this Zoned plan.</strong>${leftOut}`;
+    } else {
+      const n = z.plans.length;
+      const from = new Date(z.plans[0].date + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+      const to = new Date(z.plans[n - 1].date + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+      const question = `Add ${n} planned activit${n === 1 ? 'y' : 'ies'} from Zoned${z.name ? ` (“${z.name}”)` : ''}, ${from} – ${to}?${leftOut}`;
+      if (!confirm(question)) return;
+      for (const p of z.plans) await planStore.putPlan(p);
+      state.message = `<strong>Added ${n} planned activit${n === 1 ? 'y' : 'ies'} from Zoned.</strong>${leftOut}`;
+    }
+  } catch (err) {
+    state.message = err instanceof ZonedError ? esc(err.message) : `Could not read the plan: ${esc((err as Error).message)}`;
+  }
+  await reload();
+}
 
 fileInput.addEventListener('change', async () => {
   const files = Array.from(fileInput.files ?? []);

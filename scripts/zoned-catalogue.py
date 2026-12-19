@@ -60,6 +60,8 @@ def step(seg, part):
     out = {'name': name(seg), 'seconds': 0 if metres else round(seconds), 'kind': kind}
     if metres:
         out['metres'] = round(metres)
+        if seconds:
+            out['est'] = round(seconds)  # Zoned's time estimate, to fit a workout to a plan's time
     z = zone(seg.get('zone'))
     if z:
         out['zone'] = z

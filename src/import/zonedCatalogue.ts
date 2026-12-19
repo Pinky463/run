@@ -16,11 +16,16 @@ export interface ZonedWorkout {
 
 let catalogue: Promise<Map<string, ZonedWorkout>> | undefined;
 
-/** The workout with this code (any capitals), or undefined. Loads the list (~40 kB) the first time. */
-export async function findZonedWorkout(code: string | undefined): Promise<ZonedWorkout | undefined> {
-  if (!code) return undefined;
+/** The whole library, by code ("VMA-001"). Loads the list (~40 kB) the first time. */
+export function zonedLibrary(): Promise<Map<string, ZonedWorkout>> {
   catalogue ??= import('../data/zonedWorkouts.json').then(
     (m) => new Map((m.default.workouts as ZonedWorkout[]).map((w) => [w.id, w])),
   );
-  return (await catalogue).get(code.toUpperCase());
+  return catalogue;
+}
+
+/** The workout with this code (any capitals), or undefined. */
+export async function findZonedWorkout(code: string | undefined): Promise<ZonedWorkout | undefined> {
+  if (!code) return undefined;
+  return (await zonedLibrary()).get(code.toUpperCase());
 }

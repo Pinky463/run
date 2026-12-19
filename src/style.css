@@ -2956,3 +2956,9 @@ body.is-drag-active {
 .wk-label {
   overflow-wrap: anywhere;
 }
+
+/* From a Zoned plan: the pace to run at, above the description */
+.wk-pace {
+  font-weight: 600;
+  color: var(--heading);
+}

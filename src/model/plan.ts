@@ -27,6 +27,8 @@ export interface WorkoutStep {
   seconds: number;
   /** A distance instead, in metres (since 2026-12-11, for blocks you make yourself). */
   metres?: number;
+  /** For a distance block from Zoned's library: Zoned's estimate of its time in seconds (used to fit a workout to a plan's time). */
+  est?: number;
   /** Heart-rate zone 1–5, if wanted. */
   zone?: number;
   kind: 'warmup' | 'active' | 'rest' | 'cooldown';
@@ -50,6 +52,8 @@ export interface PlanWorkout {
   /** From Zoned's library (2026-12-19): what the workout is for, and its coaching tips, in English. */
   about?: string;
   tips?: string[];
+  /** From a Zoned plan: the pace to run at, e.g. "Easy pace: 7:31 - 8:47/km" (2026-12-19). */
+  pace?: string;
   /** Old shape (Zoned imports of 11 Dec 2026, before the builder): every step written out. Read by `workoutItems`. */
   steps?: WorkoutStep[];
 }

@@ -49,10 +49,10 @@ export const draftFor = (p: PlannedRun): PlanDraft => ({
   workout: p.workout ? { items: workoutItems(p.workout), link: p.workout.link } : undefined, // (old imports are converted)
 });
 
-/** The Plan page title with its buttons: Import (a Zoned workout, see fitWorkout.ts) and + Plan. */
+/** The Plan page title with its buttons: Import (a Zoned plan .json or workout .fit, see zonedPlan.ts / fitWorkout.ts) and + Plan. */
 const planHeadHtml = () =>
   `<header class="page-head"><h1>Plan</h1><span class="head-buttons">` +
-  `<button class="btn btn-light btn-small" data-action="import-zoned" aria-label="Import a workout from Zoned">${icons.import}Import</button>` +
+  `<button class="btn btn-light btn-small" data-action="import-zoned" aria-label="Import a plan or workout from Zoned">${icons.import}Import</button>` +
   `<button class="btn btn-primary btn-small" data-action="new-plan">+ Plan</button></span></header>`;
 
 export function planPageHtml(
@@ -280,9 +280,10 @@ export function workoutHtml(w: PlanWorkout | undefined, ui: WorkoutUi = {}, type
   // The Zoned code (e.g. VMA-001, or a pasted zoned.run link): fills in that workout from Zoned's library.
   const code = ui.select ? '' : codeFieldHtml(codeFromLink(w.link));
   // From Zoned's library: what it's for and its tips, in English, with the credit the licence asks for.
-  const about = w.about && !ui.select
+  const about = (w.about || w.pace) && !ui.select
     ? `<div class="wk-about">
-          <p>${esc(w.about)}</p>
+          ${w.pace ? `<p class="wk-pace">${w.pace.split('\n').map(esc).join('<br>')}</p>` : ''}
+          ${w.about ? `<p>${esc(w.about)}</p>` : ''}
           ${w.tips?.length ? `<ul>${w.tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
           <p class="muted small">Workout by Zoned (zoned.run), CC BY 4.0</p>
         </div>`
